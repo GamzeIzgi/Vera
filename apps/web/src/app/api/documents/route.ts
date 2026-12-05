@@ -58,7 +58,14 @@ export async function POST(request: Request) {
         fileType === "pdf"
           ? splitPdfIntoSections(extracted.pages)
           : splitPptxIntoSections(extracted.pages);
-      sections = draft;
+      // Postgres text can't hold NUL (\u0000) characters, which some PDFs'
+      // extracted text contains; saving them fails with "invalid byte sequence".
+      const clean = (t: string) => t.replace(/\u0000/g, "");
+      sections = draft.map((d) => ({
+        ...d,
+        title: clean(d.title),
+        content: clean(d.content),
+      }));
       status = sections.length > 0 ? "ready" : "error";
       if (sections.length === 0)
         errorMessage = "Belgede okunabilir metin bulunamadı";
