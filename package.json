@@ -1,0 +1,71 @@
+{
+  "workspaces": [
+    "apps/*"
+  ],
+  "devDependencies": {
+    "eslint": "^9.27.0",
+    "oxfmt": "^0.61.0",
+    "oxlint": "^1.50.0",
+    "pg": "^8.18.0",
+    "pg-copy-streams": "^7.0.0",
+    "typescript-eslint": "^8.33.0"
+  },
+  "resolutions": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-community/netinfo": "patch:@react-native-community/netinfo@npm%3A12.0.1#~/.yarn/patches/@react-native-community+netinfo+12.0.1.patch",
+    "@react-native-masked-view/masked-view": "0.3.2",
+    "@react-native-menu/menu": "patch:@react-native-menu/menu@npm%3A2.0.0#~/.yarn/patches/@react-native-menu+menu+2.0.0.patch",
+    "@sentry/react-native": "~8.28.0",
+    "@shopify/flash-list": "2.3.2",
+    "expo": "58.0.19",
+    "expo-apple-authentication": "~58.0.2",
+    "expo-application": "~58.1.2",
+    "expo-auth-session": "~58.0.14",
+    "expo-blur": "~58.0.5",
+    "expo-clipboard": "~58.0.4",
+    "expo-constants": "~58.0.13",
+    "expo-crypto": "~58.0.7",
+    "expo-file-system": "~58.0.11",
+    "expo-font": "~58.0.10",
+    "expo-glass-effect": "~58.0.5",
+    "expo-haptics": "~58.0.7",
+    "expo-image": "~58.0.17",
+    "expo-image-picker": "~58.0.10",
+    "expo-linear-gradient": "~58.0.3",
+    "expo-linking": "~58.0.14",
+    "expo-location": "~58.0.19",
+    "expo-mail-composer": "~58.0.3",
+    "expo-media-library": "~58.0.12",
+    "expo-router": "patch:expo-router@npm%3A58.0.26#~/.yarn/patches/expo-router+58.0.26.patch",
+    "expo-secure-store": "~58.0.2",
+    "expo-speech-recognition": "patch:expo-speech-recognition@npm%3A58.0.0#~/.yarn/patches/expo-speech-recognition+58.0.0.patch",
+    "expo-status-bar": "~58.0.4",
+    "expo-store-review": "patch:expo-store-review@npm%3A58.0.2#~/.yarn/patches/expo-store-review+58.0.2.patch",
+    "expo-video": "~58.0.12",
+    "expo-web-browser": "~58.0.6",
+    "framer-motion": "12.40.0",
+    "lottie-react-native": "~7.5.0",
+    "motion": "12.40.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.0",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-keyboard-controller": "1.22.7",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.10.1",
+    "react-native-screens": "~4.30.0",
+    "react-native-svg": "15.16.0",
+    "react-native-webview": "14.0.1",
+    "react-native-mmkv": "3.3.3",
+    "@gorhom/bottom-sheet": "~5.2.14",
+    "react-native-google-mobile-ads": "16.3.2"
+  },
+  "packageManager": "yarn@4.14.1",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "db:setup": "node scripts/setup-dev-database.mjs"
+  },
+  "dependencies": {}
+}

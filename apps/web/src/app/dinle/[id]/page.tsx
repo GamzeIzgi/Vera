@@ -1,0 +1,437 @@
+"use client";
+
+// Vera — Oynatıcı: bölümleri sırayla çalar, gerekirse sunucudan üretmesini ister,
+// hız, 15 sn geri/ileri, kaldığı yerden devam.
+
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  api,
+  fmtTime,
+  modeLabel,
+  Shell,
+  Card,
+  type Mode,
+} from "@/components/vera/shared";
+
+interface Segment {
+  id: string;
+  idx: number;
+  title: string;
+  audio_url: string | null;
+  duration: number | null;
+  status: "pending" | "generating" | "ready" | "error";
+}
+
+interface NarrationDetail {
+  narration: { id: string; mode: Mode; style: string | null; status: string };
+  segments: Segment[];
+  progress: { segment_idx: number; position_seconds: number } | null;
+}
+
+const SPEEDS = [0.8, 1, 1.2, 1.5, 2];
+
+export default function PlayerPage() {
+  const { id } = useParams<{ id: string }>();
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [segmentIdx, setSegmentIdx] = useState(0);
+  const [speedIdx, setSpeedIdx] = useState(1);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const resumedRef = useRef(false);
+  const pendingSeekRef = useRef<number | null>(null);
+  const autoPlayRef = useRef(false);
+  const requestedRef = useRef<Set<number>>(new Set());
+  const [segErrors, setSegErrors] = useState<Record<number, string>>({});
+  // Segments this tab is currently generating (shown as "hazırlanıyor" with a timer).
+  const [inFlight, setInFlight] = useState<Record<number, number>>({}); // idx -> start time
+  const [now, setNow] = useState(() => Date.now());
+  // When this tab's last request for a segment ended (to tell "server still working
+  // after a gateway timeout" apart from "really stuck").
+  const [lastEnd, setLastEnd] = useState<Record<number, number>>({});
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const q = useQuery({
+    queryKey: ["narration", id],
+    queryFn: () => api<NarrationDetail>(`/api/narrations/${id}`),
+    enabled: !!id,
+    refetchInterval: (query) => {
+      const d = query.state.data as NarrationDetail | undefined;
+      if (!d) return 3000;
+      return d.segments.some(
+        (s) => s.status === "pending" || s.status === "generating"
+      )
+        ? 4000
+        : false;
+    },
+  });
+  const refetch = q.refetch;
+  const segments = q.data?.segments || [];
+  const current = segments[segmentIdx];
+  const audioUrl = current?.status === "ready" ? current.audio_url : null;
+
+  // Resume once: jump to the saved segment/position.
+  useEffect(() => {
+    if (resumedRef.current || !q.data) return;
+    resumedRef.current = true;
+    const p = q.data.progress;
+    if (p && p.segment_idx < q.data.segments.length) {
+      setSegmentIdx(p.segment_idx);
+      if (p.position_seconds > 1) pendingSeekRef.current = p.position_seconds;
+    }
+  }, [q.data]);
+
+  // Ask the server to generate the current and the next segment.
+  // force=true also restarts a segment stuck in "generating".
+  const requestGenerate = useCallback(
+    (idx: number, force = false) => {
+      if (requestedRef.current.has(idx)) return;
+      requestedRef.current.add(idx);
+      setInFlight((f) => ({ ...f, [idx]: Date.now() }));
+      setSegErrors((e) => {
+        const next = { ...e };
+        delete next[idx];
+        return next;
+      });
+      api<{ result: string; error: string | null }>(
+        `/api/narrations/${id}/generate`,
+        {
+          method: "POST",
+          body: JSON.stringify({ idx, force }),
+        }
+      )
+        .then((r) => {
+          setSegErrors((e) => {
+            const next = { ...e };
+            if (r.error) next[idx] = r.error;
+            else delete next[idx];
+            return next;
+          });
+        })
+        .catch((err: Error) => {
+          // 502/504/524: the gateway gave up waiting, but the server usually keeps
+          // working and saves the result → keep polling instead of showing an error.
+          if (/\((502|504|520|522|524)\)/.test(err.message)) return;
+          setSegErrors((e) => ({ ...e, [idx]: err.message }));
+        })
+        .finally(() => {
+          requestedRef.current.delete(idx);
+          setInFlight((f) => {
+            const next = { ...f };
+            delete next[idx];
+            return next;
+          });
+          setLastEnd((m) => ({ ...m, [idx]: Date.now() }));
+          void refetch();
+        });
+    },
+    [id, refetch]
+  );
+
+  useEffect(() => {
+    for (const i of [segmentIdx, segmentIdx + 1]) {
+      if (segments[i]?.status === "pending") requestGenerate(i);
+    }
+  }, [segments, segmentIdx, requestGenerate]);
+
+  // Load a new audio source when the segment changes / becomes ready.
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (!audioUrl) {
+      a.removeAttribute("src");
+      a.load();
+      setTime(0);
+      setDuration(0);
+      return;
+    }
+    if (a.src !== audioUrl) {
+      a.src = audioUrl;
+      a.load();
+    }
+  }, [audioUrl]);
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.playbackRate = SPEEDS[speedIdx];
+  }, [speedIdx, audioUrl]);
+
+  // Save progress every 5 s.
+  useEffect(() => {
+    if (!id) return;
+    const save = () => {
+      const a = audioRef.current;
+      if (!a || !audioUrl) return;
+      void api("/api/playback", {
+        method: "POST",
+        body: JSON.stringify({
+          narrationId: id,
+          segmentIdx,
+          positionSeconds: Math.floor(a.currentTime || 0),
+        }),
+      }).catch(() => {});
+    };
+    const t = setInterval(save, 5000);
+    return () => {
+      clearInterval(t);
+      save();
+    };
+  }, [id, segmentIdx, audioUrl]);
+
+  const onLoaded = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    a.playbackRate = SPEEDS[speedIdx];
+    setDuration(a.duration || 0);
+    if (pendingSeekRef.current != null) {
+      a.currentTime = pendingSeekRef.current;
+      pendingSeekRef.current = null;
+    }
+    if (autoPlayRef.current) {
+      autoPlayRef.current = false;
+      void a.play().catch(() => {});
+    }
+  };
+
+  const onEnded = () => {
+    if (segmentIdx < segments.length - 1) {
+      autoPlayRef.current = true;
+      setSegmentIdx(segmentIdx + 1);
+    }
+  };
+
+  const toggle = () => {
+    const a = audioRef.current;
+    if (!a || !audioUrl) return;
+    if (a.paused) void a.play().catch(() => {});
+    else a.pause();
+  };
+
+  const seekBy = (s: number) => {
+    const a = audioRef.current;
+    if (a)
+      a.currentTime = Math.max(
+        0,
+        Math.min((a.duration || 0) - 0.5, a.currentTime + s)
+      );
+  };
+
+  // A segment marked "generating" that no request of this tab is working on was cut off
+  // (e.g. page reloaded or the server time limit was hit) → offer a restart.
+  const currentInFlight = inFlight[segmentIdx];
+  const STUCK_AFTER_MS = 120_000;
+  const endedAt = lastEnd[segmentIdx];
+  const waitingOnServer =
+    current?.status === "generating" &&
+    currentInFlight === undefined &&
+    endedAt !== undefined &&
+    now - endedAt < STUCK_AFTER_MS;
+  const stuck =
+    current?.status === "generating" &&
+    currentInFlight === undefined &&
+    !waitingOnServer;
+  const waitedSec = currentInFlight
+    ? Math.floor((now - currentInFlight) / 1000)
+    : 0;
+
+  const goTo = (idx: number) => {
+    autoPlayRef.current = playing;
+    setSegmentIdx(idx);
+  };
+
+  const narration = q.data?.narration;
+  const readyCount = segments.filter((s) => s.status === "ready").length;
+  const generating = segments.some(
+    (s) => s.status === "pending" || s.status === "generating"
+  );
+
+  return (
+    <Shell back="/">
+      <audio
+        ref={audioRef}
+        preload="auto"
+        onLoadedMetadata={onLoaded}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={onEnded}
+      />
+
+      {q.isLoading && <p className="text-[#8A94A6]">Yükleniyor…</p>}
+      {q.isError && (
+        <p className="text-[#FF5A6E]">{(q.error as Error).message}</p>
+      )}
+
+      {narration && (
+        <>
+          <div className="text-[13px] text-[#8A94A6]">
+            {modeLabel(narration.mode, narration.style)}
+          </div>
+          {generating && (
+            <div className="text-[13px] text-[#F5B759]">
+              Bölümler hazırlanıyor… ({readyCount}/{segments.length})
+            </div>
+          )}
+
+          <Card className="mt-4 text-center">
+            <div className="text-[22px] font-extrabold">
+              {current?.title || "…"}
+            </div>
+            <div className="mt-1 text-[14px] text-[#8A94A6]">
+              Bölüm {segmentIdx + 1}/{segments.length || 1} · {fmtTime(time)} /{" "}
+              {fmtTime(duration || current?.duration)}
+            </div>
+
+            <input
+              type="range"
+              min={0}
+              max={duration || 0}
+              step={1}
+              value={Math.min(time, duration || 0)}
+              onChange={(e) => {
+                if (audioRef.current)
+                  audioRef.current.currentTime = Number(e.target.value);
+              }}
+              disabled={!audioUrl}
+              className="mt-4 w-full accent-[#4F8CFF]"
+            />
+
+            {!audioUrl && current && (
+              <div className="mt-3 text-[14px] text-[#F5B759]">
+                {current.status === "error"
+                  ? "Bu bölüm üretilemedi."
+                  : waitingOnServer
+                  ? "Sunucu yanıtı gecikti; bölüm arka planda hazırlanıyor olabilir, bekleniyor…"
+                  : stuck
+                  ? "Bu bölümün hazırlanması yarıda kesilmiş."
+                  : `Bu bölüm hazırlanıyor… ${
+                      waitedSec > 0 ? `(${waitedSec} sn)` : ""
+                    }`}
+              </div>
+            )}
+            {!audioUrl && current && (current.status === "error" || stuck) && (
+              <button
+                onClick={() => requestGenerate(current.idx, true)}
+                className="mt-3 rounded-xl bg-[#F5B759] px-5 py-2 text-[14px] font-bold text-[#0B0F14]"
+              >
+                ↻ Tekrar dene
+              </button>
+            )}
+            {!audioUrl &&
+              current?.status === "error" &&
+              segErrors[segmentIdx] && (
+                <div className="mt-2 break-words rounded-lg bg-[#3A1D24] p-3 text-left font-mono text-[12px] text-[#FF5A6E]">
+                  Hata: {segErrors[segmentIdx]}
+                </div>
+              )}
+
+            <div className="mt-5 flex items-center justify-center gap-3">
+              <button
+                onClick={() =>
+                  segmentIdx > 0 ? goTo(segmentIdx - 1) : seekBy(-9999)
+                }
+                className="whitespace-nowrap rounded-xl bg-[#1E2836] px-4 py-3 text-[15px]"
+              >
+                ⏮
+              </button>
+              <button
+                onClick={() => seekBy(-15)}
+                className="whitespace-nowrap rounded-xl bg-[#1E2836] px-4 py-3 text-[15px]"
+              >
+                −15 sn
+              </button>
+              <button
+                onClick={toggle}
+                disabled={!audioUrl}
+                className="h-16 w-16 rounded-full bg-[#4F8CFF] text-[24px] font-bold text-white disabled:opacity-40"
+              >
+                {playing ? "❚❚" : "▶"}
+              </button>
+              <button
+                onClick={() => seekBy(15)}
+                className="whitespace-nowrap rounded-xl bg-[#1E2836] px-4 py-3 text-[15px]"
+              >
+                +15 sn
+              </button>
+              <button
+                onClick={() =>
+                  segmentIdx < segments.length - 1 && goTo(segmentIdx + 1)
+                }
+                className="whitespace-nowrap rounded-xl bg-[#1E2836] px-4 py-3 text-[15px]"
+              >
+                ⏭
+              </button>
+            </div>
+
+            <button
+              onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
+              className="mt-4 rounded-lg px-3 py-1 text-[14px] font-bold text-[#8A94A6] hover:text-white"
+            >
+              Hız: {SPEEDS[speedIdx]}x
+            </button>
+          </Card>
+
+          <h2 className="mt-7 mb-1 text-[16px] font-bold text-[#8A94A6]">
+            Bölümler
+          </h2>
+          <p className="mb-3 text-[13px] text-[#8A94A6]">
+            Dinlemek istediğiniz bölüme tıklayın.
+          </p>
+          <div className="flex flex-col gap-2">
+            {segments.map((s) => {
+              const active = s.idx === segmentIdx;
+              const icon =
+                s.status === "ready"
+                  ? "✓"
+                  : s.status === "error"
+                  ? "!"
+                  : s.status === "generating"
+                  ? "…"
+                  : "○";
+              const color =
+                s.status === "ready"
+                  ? "text-[#3ECF8E]"
+                  : s.status === "error"
+                  ? "text-[#FF5A6E]"
+                  : "text-[#F5B759]";
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => goTo(s.idx)}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 text-left transition-colors ${
+                    active
+                      ? "border-[#4F8CFF] bg-[#22334D]"
+                      : "border-transparent bg-[#151C26] hover:border-[#2E3A4D] hover:bg-[#1B2431]"
+                  }`}
+                >
+                  <span className={`w-5 text-center font-bold ${color}`}>
+                    {icon}
+                  </span>
+                  <span className="flex-1 font-semibold">{s.title}</span>
+                  {active && (
+                    <span className="rounded-md bg-[#4F8CFF] px-2 py-0.5 text-[11px] font-bold text-white">
+                      {playing ? "ÇALIYOR" : "SEÇİLİ"}
+                    </span>
+                  )}
+                  <span className="text-[13px] text-[#8A94A6]">
+                    {s.status === "ready"
+                      ? fmtTime(s.duration)
+                      : s.status === "error"
+                      ? "Hata"
+                      : s.status === "generating"
+                      ? "Hazırlanıyor"
+                      : "Sırada"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </Shell>
+  );
+}

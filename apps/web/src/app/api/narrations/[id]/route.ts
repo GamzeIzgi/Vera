@@ -1,0 +1,54 @@
+import sql from "@/app/api/utils/sql";
+import { getUserId } from "@/app/api/utils/authUser";
+
+// GET /api/narrations/[id] — narration with its segments (polled by the player)
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const userId = await getUserId();
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const { id } = await params;
+
+  const narrations = await sql`
+    SELECT id, "documentId", mode, style, length, language, status, created_at
+    FROM narrations WHERE id = ${id} AND "userId" = ${userId}
+  `;
+  if (narrations.length === 0)
+    return Response.json({ error: "Anlatım bulunamadı" }, { status: 404 });
+
+  const segments = await sql`
+    SELECT id, idx, title, audio_url, duration, status
+    FROM narration_segments WHERE "narrationId" = ${id} ORDER BY idx
+  `;
+
+  const progress = await sql`
+    SELECT segment_idx, position_seconds FROM playback_progress
+    WHERE "narrationId" = ${id} AND "userId" = ${userId}
+  `;
+
+  return Response.json({
+    narration: narrations[0],
+    segments,
+    progress: progress[0] || null,
+  });
+}
+// DELETE /api/narrations/[id] — delete a narration with its segments and progress
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const userId = await getUserId();
+  if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const { id } = await params;
+
+  const owned =
+    await sql`SELECT id FROM narrations WHERE id = ${id} AND "userId" = ${userId}`;
+  if (owned.length === 0)
+    return Response.json({ error: "Anlatım bulunamadı" }, { status: 404 });
+
+  await sql`DELETE FROM playback_progress WHERE "narrationId" = ${id}`;
+  await sql`DELETE FROM narration_segments WHERE "narrationId" = ${id}`;
+  await sql`DELETE FROM narrations WHERE id = ${id}`;
+  return Response.json({ ok: true });
+}
