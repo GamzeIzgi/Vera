@@ -151,11 +151,11 @@ async function callGeminiTts(
   throw lastError || new Error("All TTS models failed");
 }
 
-// Single-speaker TTS. Returns WAV buffer + duration in seconds.
+// Single-speaker TTS. Returns MP3 buffer + duration in seconds.
 export async function synthesizeSpeech(
   text: string,
   language: "tr" | "en"
-): Promise<{ wav: Buffer; duration: number }> {
+): Promise<{ mp3: Buffer; duration: number }> {
   const voice = language === "tr" ? VOICE_TR : VOICE_EN;
   const speechConfig = {
     voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } },
@@ -171,15 +171,15 @@ export async function synthesizeSpeech(
     pcmParts.push(pcm);
   }
   const allPcm = Buffer.concat(pcmParts);
-  return { wav: pcmToWav(allPcm), duration: allPcm.length / (SAMPLE_RATE * 2) };
+  return { mp3: pcmToMp3(allPcm, SAMPLE_RATE), duration: allPcm.length / (SAMPLE_RATE * 2) };
 }
 
 // Multi-speaker TTS for Podcast style. Script contains "HOST_A: ..." / "HOST_B: ..." lines.
-// Returns WAV buffer + duration in seconds.
+// Returns MP3 buffer + duration in seconds.
 export async function synthesizeDialogue(
   script: string,
   _language: "tr" | "en"
-): Promise<{ wav: Buffer; duration: number }> {
+): Promise<{ mp3: Buffer; duration: number }> {
   const speechConfig = {
     multiSpeakerVoiceConfig: {
       speakerVoiceConfigs: [
@@ -202,6 +202,7 @@ export async function synthesizeDialogue(
     pcmParts.push(pcm);
   }
   const allPcm = Buffer.concat(pcmParts);
-  return { wav: pcmToWav(allPcm), duration: allPcm.length / (SAMPLE_RATE * 2) };
+  return { mp3: pcmToMp3(allPcm, SAMPLE_RATE), duration: allPcm.length / (SAMPLE_RATE * 2) };
 }
 import { exportFetch as exportFetch } from "../../../lib/export-server-fetch";
+import { pcmToMp3 } from "./mp3";

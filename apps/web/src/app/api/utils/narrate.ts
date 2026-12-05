@@ -429,13 +429,13 @@ export async function generateSegment(
 
     if (!script.trim()) throw new Error("Bu bölümde okunacak metin yok");
 
-    // STEP 2: TTS (WAV) + upload
+    // STEP 2: TTS (MP3) + upload
     const audio =
       mode === "explain" && style === "podcast"
         ? await synthesizeDialogue(script, language)
         : await synthesizeSpeech(script, language);
 
-    const up = await upload({ buffer: audio.wav });
+    const up = await upload({ buffer: audio.mp3, contentType: "audio/mpeg" });
     if ("error" in up) throw new Error(`Audio upload failed: ${up.error}`);
 
     await sql`

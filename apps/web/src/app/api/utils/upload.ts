@@ -6,6 +6,8 @@ import {
 interface UploadInput {
   url?: string;
   buffer?: Buffer;
+  /** Content type of `buffer`; detected from its bytes when omitted. */
+  contentType?: string;
   base64?: string;
 }
 
@@ -18,10 +20,11 @@ interface UploadResult {
 const toSource = ({
   url,
   buffer,
+  contentType,
   base64,
 }: UploadInput): UploadSource | null => {
   if (buffer) {
-    return { kind: 'bytes', bytes: buffer, contentType: null };
+    return { kind: 'bytes', bytes: buffer, contentType: contentType ?? null };
   }
   if (base64) {
     return { kind: 'base64', base64 };
