@@ -116,6 +116,9 @@ export default function PlayerScreen() {
   // On-demand generation: when the current or next segment is pending, ask the
   // backend to generate it (never twice at the same time for the same idx).
   const generatingRef = useRef<Set<number>>(new Set());
+  // Bumped after every generate call, so a segment that is still "pending" after a
+  // step (LLM script written, TTS next) is requested again.
+  const [generateTick, setGenerateTick] = useState(0);
   const segmentsRef = useRef<Segment[]>([]);
   segmentsRef.current = segments;
 
@@ -131,6 +134,7 @@ export default function PlayerScreen() {
         .catch((e) => console.error('Generate error', e))
         .finally(() => {
           generatingRef.current.delete(idx);
+          setGenerateTick((t) => t + 1);
           narrationQuery.refetch();
         });
     },
@@ -145,7 +149,7 @@ export default function PlayerScreen() {
         triggerGenerate(idx);
       }
     }
-  }, [segmentIdx, segments, triggerGenerate]);
+  }, [segmentIdx, segments, triggerGenerate, generateTick]);
 
   // Resume from saved position once first segment loads
   useEffect(() => {

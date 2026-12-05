@@ -133,11 +133,14 @@ export default function PlayerPage() {
     [id, refetch]
   );
 
+  // lastEnd is a dependency so a segment that comes back "pending" after a step
+  // (the LLM step returns "scripted"; TTS is the next call) is requested again even
+  // when the polled data looks unchanged.
   useEffect(() => {
     for (const i of [segmentIdx, segmentIdx + 1]) {
       if (segments[i]?.status === "pending") requestGenerate(i);
     }
-  }, [segments, segmentIdx, requestGenerate]);
+  }, [segments, segmentIdx, requestGenerate, lastEnd]);
 
   // Load a new audio source when the segment changes / becomes ready.
   useEffect(() => {
