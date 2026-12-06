@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Vera: Voice Enhanced Reading Assistant",
+    "name": "HeyVera",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -9,20 +9,25 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "audio"
+        ]
       },
       "bundleIdentifier": "live.heyvera.app"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#85CED1"
       },
       "permissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
-      "package": "live.heyvera.app"
+      "package": "live.heyvera.app",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       [
@@ -36,7 +41,8 @@
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
-          "resizeMode": "contain"
+          "resizeMode": "contain",
+          "backgroundColor": "#0B0F14"
         }
       ],
       "expo-audio",
@@ -59,13 +65,6 @@
       "expo-secure-store",
       "expo-web-browser",
       "@sentry/react-native/expo",
-      [
-        "react-native-google-mobile-ads",
-        {
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
-        }
-      ],
       "./plugins/with-min-ios-deployment-target",
       "./plugins/with-gradle-build-concurrency",
       "./plugins/with-menu-pod-headers"
@@ -80,8 +79,12 @@
     "extra": {
       "router": {
         "origin": false
+      },
+      "eas": {
+        "projectId": "b79064cd-5c61-4d01-baca-5b370c628bd7"
       }
     },
-    "slug": "vera-voice-enhanced-reading-assistant"
+    "slug": "vera",
+    "owner": "gamzeizgis-team"
   }
 }

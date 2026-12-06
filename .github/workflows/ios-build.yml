@@ -1,0 +1,66 @@
+# Builds the HeyVera iPhone app on EAS (Expo) and, optionally, sends it to TestFlight.
+# Run it by hand: GitHub → Actions → "iOS build" → Run workflow.
+#
+# Secrets used (Settings → Secrets and variables → Actions):
+#   EXPO_TOKEN       Expo access token (gamzeizgis-team)
+#   ASC_API_KEY_P8   App Store Connect API key (.p8 file contents)
+#   ASC_KEY_ID       key ID of that API key
+#   ASC_ISSUER_ID    issuer ID shown on the App Store Connect "Keys" page
+#   APPLE_TEAM_ID    Apple Developer team ID
+name: iOS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: "Send the build to TestFlight when it is ready"
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+      EXPO_ASC_API_KEY_PATH: ${{ runner.temp }}/asc_api_key.p8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install packages
+        working-directory: .
+        run: node .yarn/releases/yarn-4.14.1.cjs install
+
+      - name: Set up EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Write App Store Connect key
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: printf '%s\n' "$ASC_API_KEY_P8" > "$EXPO_ASC_API_KEY_PATH"
+
+      - name: Build on EAS
+        run: |
+          if [ "${{ inputs.submit }}" = "true" ]; then
+            eas build -p ios --profile production --non-interactive --auto-submit
+          else
+            eas build -p ios --profile production --non-interactive
+          fi
+
+      - name: Remove key file
+        if: always()
+        run: rm -f "$EXPO_ASC_API_KEY_PATH"

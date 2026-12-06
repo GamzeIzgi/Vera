@@ -209,7 +209,8 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
 - [x] **App Store öncesi zorunlu:** uygulama içinden hesap silme (Apple kuralı 5.1.1(v)) — v0.9.
 - [x] Belge silinince R2'deki dosyalarının da silinmesi — v0.9. (v0.9 öncesi silinen
       belgelerin dosyaları R2'de kalmış olabilir; istenirse ayrıca temizlenebilir.)
-- [ ] Mobil: Expo hesabı, EAS build (GitHub bağlantısıyla web'den), App Store Connect kaydı.
+- [x] Mobil: Expo hesabı, derleme hattı (v2.0).
+- [ ] App Store Connect uygulama kaydı, `ascAppId`, TestFlight; sonra RevenueCat (2. aşama).
 - [ ] İsteğe bağlı: R2 için r2.dev yerine kendi alt alan adı (ör. `files.heyvera.live`);
       r2.dev hız sınırlıdır.
 - [ ] Gizlilik politikasındaki iletişim adresi ve şirket bilgisi gözden geçirilmeli.

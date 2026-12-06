@@ -121,16 +121,22 @@ export default function PlayerScreen() {
   const [generateTick, setGenerateTick] = useState(0);
   const segmentsRef = useRef<Segment[]>([]);
   segmentsRef.current = segments;
+  // Set when the listening allowance is used up: stop asking for new parts.
+  const [limitReached, setLimitReached] = useState(false);
 
   const triggerGenerate = useCallback(
     (idx: number) => {
-      if (!narrationId || generatingRef.current.has(idx)) return;
+      if (!narrationId || limitReached || generatingRef.current.has(idx)) return;
       generatingRef.current.add(idx);
       authFetch(`/api/narrations/${narrationId}/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idx }),
       })
+        .then(async (res) => {
+          const data = await res.json().catch(() => null);
+          if (data?.result === 'limit') setLimitReached(true);
+        })
         .catch((e) => console.error('Generate error', e))
         .finally(() => {
           generatingRef.current.delete(idx);
@@ -138,7 +144,7 @@ export default function PlayerScreen() {
           narrationQuery.refetch();
         });
     },
-    [narrationId, narrationQuery]
+    [narrationId, narrationQuery, limitReached]
   );
 
   useEffect(() => {
@@ -249,8 +255,9 @@ export default function PlayerScreen() {
   const totalDuration = segments.reduce((acc, s) => acc + (s.duration || 0), 0);
   const readyCount = segments.filter((s) => s.status === 'ready').length;
   const generating =
-    narration?.status === 'generating' ||
-    segments.some((s) => s.status === 'pending' || s.status === 'generating');
+    !limitReached &&
+    (narration?.status === 'generating' ||
+      segments.some((s) => s.status === 'pending' || s.status === 'generating'));
 
   const segStatusIcon = (s: Segment) => {
     if (s.status === 'ready') return <CheckCircle2 size={16} color={colors.success} />;
@@ -285,6 +292,11 @@ export default function PlayerScreen() {
           {generating && (
             <Text style={{ color: colors.warning, fontSize: 12 }}>
               Preparing parts in the background… ({readyCount}/{segments.length})
+            </Text>
+          )}
+          {limitReached && (
+            <Text style={{ color: colors.warning, fontSize: 12 }}>
+              Your listening time for this period is used up. Parts already made still play.
             </Text>
           )}
         </View>

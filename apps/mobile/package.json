@@ -131,5 +131,21 @@
   },
   "jest": {
     "preset": "jest-expo"
+  },
+  "expo": {
+    "autolinking": {
+      "exclude": [
+        "expo-battery",
+        "expo-calendar",
+        "expo-camera",
+        "expo-contacts",
+        "expo-gl",
+        "expo-image-picker",
+        "expo-location",
+        "expo-notifications",
+        "expo-sensors",
+        "expo-speech"
+      ]
+    }
   }
 }
