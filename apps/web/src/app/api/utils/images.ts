@@ -195,11 +195,11 @@ function chartToText(xml: string): string | null {
       return c ? `${c}: ${shown}` : shown;
     });
     series.push(
-      `${name || "Seri"} — ${pairs.join(", ")}${vals.length > 12 ? " …" : ""}`
+      `${name || "Series"} — ${pairs.join(", ")}${vals.length > 12 ? " …" : ""}`
     );
   }
   if (series.length === 0) return null;
-  return `Grafik${title ? ` "${title}"` : ""}. ${series
+  return `Chart${title ? ` "${title}"` : ""}. ${series
     .slice(0, 5)
     .join("; ")}.`;
 }
@@ -290,14 +290,17 @@ async function uploadAll(assets: ImageAsset[]): Promise<(string | null)[]> {
 // text. Returns the number of visuals added. Failures never break the text extraction.
 export async function attachVisuals(
   buffer: Buffer,
-  doc: ExtractedDoc
+  doc: ExtractedDoc,
+  preRendered?: Map<number, ImageAsset>
 ): Promise<number> {
+  if (doc.fileType === "docx") return attachDocxVisuals(buffer, doc);
+  if (doc.fileType !== "pdf" && doc.fileType !== "pptx") return 0;
   try {
     const items: { page: number; asset: ImageAsset }[] = [];
     const chartMarkers = new Map<number, string[]>();
 
     if (doc.fileType === "pdf") {
-      const shots = await renderPdfPages(buffer);
+      const shots = preRendered ?? (await renderPdfPages(buffer));
       for (const [page, asset] of shots) items.push({ page, asset });
     } else {
       const visuals = await extractPptxVisuals(buffer);
@@ -346,4 +349,79 @@ export async function attachVisuals(
     console.error("attachVisuals failed (continuing without visuals)", e);
     return 0;
   }
+}
+// ---------- Word (.docx): pictures and charts where they appear in the text ----------
+
+const DOCX_TOKEN_RE = /\[\[DOCX:([^\]]+)\]\]/g;
+
+// extractDocx leaves "[[DOCX:<relationship id>]]" where a picture or chart sits. Pictures
+// are uploaded and become image markers; charts become text markers from their data;
+// small images (icons), repeated images (logos) and unsupported formats are dropped.
+async function attachDocxVisuals(buffer: Buffer, doc: ExtractedDoc): Promise<number> {
+  const replacements = new Map<string, string>(); // rId → marker ("" = drop)
+  try {
+    const zip = await JSZip.loadAsync(buffer);
+    const relsFile = zip.files["word/_rels/document.xml.rels"];
+    const rels = new Map<string, { type: string; path: string }>();
+    if (relsFile) {
+      for (const r of (await relsFile.async("string")).matchAll(/<Relationship\b[^>]*>/g)) {
+        const id = r[0].match(/Id="([^"]+)"/)?.[1];
+        const type = r[0].match(/Type="([^"]+)"/)?.[1] ?? "";
+        const target = r[0].match(/Target="([^"]+)"/)?.[1] ?? "";
+        if (id) rels.set(id, { type, path: "word/" + target.replace(/^\.?\//, "") });
+      }
+    }
+    const ids: string[] = [];
+    const uses = new Map<string, number>();
+    for (const page of doc.pages)
+      for (const m of page.text.matchAll(DOCX_TOKEN_RE)) {
+        if (!uses.has(m[1])) ids.push(m[1]);
+        uses.set(m[1], (uses.get(m[1]) ?? 0) + 1);
+      }
+
+    const images: { id: string; asset: ImageAsset }[] = [];
+    const seen = new Set<string>();
+    for (const id of ids) {
+      const rel = rels.get(id);
+      const file = rel && zip.files[rel.path];
+      if (!rel || !file) continue;
+      if (rel.type.endsWith("/chart")) {
+        const text = chartToText(await file.async("string"));
+        if (text) replacements.set(id, imageMarker(`chart-docx-${id}`, text));
+        continue;
+      }
+      if (!rel.type.endsWith("/image") || (uses.get(id) ?? 0) >= 3) continue; // logo in every header
+      const mimeType = mimeFromName(rel.path);
+      if (!mimeType) continue;
+      const data = Buffer.from(await file.async("uint8array"));
+      if (data.length < MIN_IMAGE_BYTES) continue;
+      const size = imageSize(data);
+      if (size && (size.w < MIN_IMAGE_SIDE || size.h < MIN_IMAGE_SIDE)) continue;
+      const hash = createHash("sha1").update(data).digest("hex");
+      if (seen.has(hash)) continue;
+      seen.add(hash);
+      images.push({ id, asset: { data, mimeType } });
+    }
+    const limited = images.slice(0, MAX_IMAGES_PER_DOCUMENT);
+    const urls = await uploadAll(limited.map((x) => x.asset));
+    limited.forEach((x, i) => {
+      if (urls[i]) replacements.set(x.id, imageMarker(urls[i]!));
+    });
+  } catch (e) {
+    console.error("attachDocxVisuals failed (continuing without visuals)", e);
+  }
+  // Always remove the tokens; unresolved ones are dropped.
+  let added = 0;
+  for (const page of doc.pages) {
+    page.text = page.text
+      .replace(DOCX_TOKEN_RE, (_all, id: string) => {
+        const marker = replacements.get(id) ?? "";
+        if (marker) added++;
+        return marker;
+      })
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+  doc.pages = doc.pages.filter((p) => p.text);
+  return added;
 }

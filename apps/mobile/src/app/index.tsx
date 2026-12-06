@@ -102,6 +102,11 @@ export default function LibraryScreen() {
         type: [
           'application/pdf',
           'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'text/plain',
+          'text/markdown',
+          'application/rtf',
+          'text/rtf',
         ],
         copyToCacheDirectory: true,
       });
@@ -112,8 +117,14 @@ export default function LibraryScreen() {
         return;
       }
       const name = asset.name || 'Document';
-      const isPdf = name.toLowerCase().endsWith('.pdf') || asset.mimeType === 'application/pdf';
-      const fileType = isPdf ? 'pdf' : 'pptx';
+      const lower = name.toLowerCase();
+      const fileType =
+        ['pdf', 'pptx', 'docx', 'txt', 'md', 'rtf'].find((t) => lower.endsWith(`.${t}`)) ??
+        (asset.mimeType === 'application/pdf' ? 'pdf' : null);
+      if (!fileType) {
+        setUploadError('Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF.');
+        return;
+      }
 
       setUploading(true);
       // Straight to storage (R2) with a presigned URL, so files over 4 MB work too.

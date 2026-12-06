@@ -3,6 +3,7 @@
 
 import JSZip from "jszip";
 import { pageMarker } from "./pages";
+import { extractDocx, extractPlain } from "./extract-flow";
 
 export interface ExtractedPage {
   pageNumber: number;
@@ -10,9 +11,16 @@ export interface ExtractedPage {
   notes?: string; // speaker notes (pptx)
 }
 
+export type DocFileType = "pdf" | "pptx" | "docx" | "txt" | "md" | "rtf" | "web";
+export const DOC_FILE_TYPES: DocFileType[] = ["pdf", "pptx", "docx", "txt", "md", "rtf", "web"];
+// Formats with real pages/slides; the others are cut into numbered sections.
+export const PAGED_FILE_TYPES: DocFileType[] = ["pdf", "pptx"];
+
 export interface ExtractedDoc {
-  fileType: "pdf" | "pptx";
+  fileType: DocFileType;
   pages: ExtractedPage[];
+  // PDF: total number of pages (also those without a text layer).
+  totalPages?: number;
 }
 
 function decodeXmlText(s: string): string {
@@ -63,7 +71,8 @@ export async function extractPdf(buffer: Buffer): Promise<ExtractedDoc> {
       if (!text) continue; // skip empty pages
       pages.push({ pageNumber: p.num, text });
     }
-    return { fileType: "pdf", pages };
+    const totalPages = result.pages.reduce((m, p) => Math.max(m, p.num), 0);
+    return { fileType: "pdf", pages, totalPages };
   } finally {
     await parser.destroy();
   }
@@ -112,10 +121,12 @@ export async function extractPptx(buffer: Buffer): Promise<ExtractedDoc> {
 
 export async function extractDocument(
   buffer: Buffer,
-  fileType: "pdf" | "pptx"
+  fileType: Exclude<DocFileType, "web">
 ): Promise<ExtractedDoc> {
   if (fileType === "pdf") return extractPdf(buffer);
-  return extractPptx(buffer);
+  if (fileType === "pptx") return extractPptx(buffer);
+  if (fileType === "docx") return extractDocx(buffer);
+  return extractPlain(buffer, fileType);
 }
 
 // ---------- Section splitting ----------

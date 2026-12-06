@@ -96,6 +96,16 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   konuşmacı notu etiketleri dinleme dilinde. Yeni bölüm başlıkları İngilizce
   ("Section n", "Slide n", "Summary"); eski kayıtlardaki Türkçe başlıklar aynen kalır.
   **Gerekli migration:** `2026-12-06_document_language.sql`.
+- **v0.8 (yeni belge türleri):** Word (.docx), TXT, Markdown, RTF yükleme ve **link ekleme**
+  (web makalesi, PDF/Word/PowerPoint linki, herkese açık Google Docs/Slides linki →
+  export ile indirilir). Linkler `lib/public-fetch.ts` ile (özel ağ adresleri engelli, 25 MB
+  sınırı) indiriliyor; makale metni jsdom ile çıkarılıyor (`api/utils/extract-flow.ts`).
+  Sayfası olmayan türler başlıklardan ~700 kelimelik **bölümlere** ayrılıyor; mod ekranında
+  "Selected sections" ile başlık listesinden seçiliyor (`documents/[id]` → `parts`).
+  Word'deki resimler ve grafikler bulundukları yerde görsel olarak işleniyor.
+  **Taranmış PDF (OCR):** sayfa başına ortalama 40 kelimeden az metin varsa ilk 30 sayfanın
+  görüntüsü Gemini ile okunuyor (`ocrPageImage`, 5 paralel). Her sayfa bir LLM çağrısı.
+  **Gerekli migration:** `2026-12-06_document_file_types.sql`.
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 
@@ -127,6 +137,7 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
 | Dosya | Ne yapar | Canlıda çalıştırıldı mı |
 |---|---|---|
 | `2026-12-06_narrations_describe_images_pages.sql` | `narrations.describe_images`, `narrations.pages` | [x] canlı (2026-12-06) · test dalı [ ] |
+| `2026-12-06_document_file_types.sql` | `documents.file_type` üzerindeki pdf/pptx kısıtını (varsa) kaldırır | [ ] |
 | `2026-12-06_document_language.sql` | `documents.detected_language`; `narrations.language` üzerindeki tr/en kısıtını (varsa) kaldırır | [x] canlı (2026-12-06) · test dalı [ ] |
 
 ## Yapılacaklar

@@ -21,6 +21,7 @@ const nextConfig = {
     "kysely",
     "pdf-parse",
     "@napi-rs/canvas", // used by pdf-parse; must not be bundled on Vercel
+    "jsdom", // web page reading (extract-flow.ts); loads files at runtime
   ],
   // Resolve leftover `@auth/create` imports to local shims (see src/lib/auth-create-compat).
   turbopack: {

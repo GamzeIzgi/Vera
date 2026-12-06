@@ -12,7 +12,7 @@ export type Mode = "read" | "explain" | "abstract";
 export interface Doc {
   id: string;
   title: string;
-  file_type: "pdf" | "pptx";
+  file_type: string; // pdf, pptx, docx, txt, md, rtf, web
   page_count: number;
   status: "processing" | "ready" | "error";
   error_message: string | null;
@@ -141,6 +141,19 @@ export async function uploadFile(file: File): Promise<string> {
   if (data?.url) return data.url as string;
   throw new Error("The file was sent but no address came back. Please try again.");
 }
+
+// Document types: badge text and colour; paged = real pages/slides (others have parts).
+export const FILE_TYPE_INFO: Record<string, { label: string; color: string; paged: boolean }> = {
+  pdf: { label: "PDF", color: "text-[#4F8CFF]", paged: true },
+  pptx: { label: "PPTX", color: "text-[#F5B759]", paged: true },
+  docx: { label: "DOCX", color: "text-[#6FA8FF]", paged: false },
+  txt: { label: "TXT", color: "text-[#8A94A6]", paged: false },
+  md: { label: "MD", color: "text-[#8A94A6]", paged: false },
+  rtf: { label: "RTF", color: "text-[#8A94A6]", paged: false },
+  web: { label: "WEB", color: "text-[#3ECF8E]", paged: false },
+};
+export const fileTypeInfo = (t: string) =>
+  FILE_TYPE_INFO[t] ?? { label: t.toUpperCase(), color: "text-[#8A94A6]", paged: false };
 
 export function fmtTime(sec: number | null | undefined): string {
   if (sec == null || !isFinite(sec)) return "–:––";

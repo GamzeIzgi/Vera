@@ -4,6 +4,8 @@ import { readS3Config } from '@/lib/uploads/s3-storage';
 import { presignS3Url } from '@/lib/uploads/sigv4';
 import { MAX_DOCUMENT_BYTES, MAX_DOCUMENT_MB } from '@/lib/uploads/document-limits';
 
+const UPLOAD_EXTENSIONS = ['pdf', 'pptx', 'docx', 'txt', 'md', 'rtf'];
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -18,9 +20,12 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { fileName?: unknown; size?: unknown };
   const fileName = typeof body.fileName === 'string' ? body.fileName.toLowerCase() : '';
   const size = typeof body.size === 'number' ? body.size : 0;
-  const ext = fileName.endsWith('.pdf') ? 'pdf' : fileName.endsWith('.pptx') ? 'pptx' : null;
+  const ext = UPLOAD_EXTENSIONS.find((e) => fileName.endsWith(`.${e}`)) ?? null;
   if (!ext) {
-    return Response.json({ error: 'Only PDF or PPTX files can be uploaded.' }, { status: 400 });
+    return Response.json(
+      { error: 'Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF.' },
+      { status: 400 }
+    );
   }
   if (size <= 0 || size > MAX_DOCUMENT_BYTES) {
     return Response.json(

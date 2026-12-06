@@ -40,6 +40,7 @@ interface DocDetail {
     image_count?: number;
     page_selectable?: boolean;
     language?: LangCode | null;
+    parts?: { n: number; title: string }[];
   };
   sections: { id: string; idx: number; title: string; word_count: number }[];
 }
@@ -93,6 +94,18 @@ function parsePages(
   return { pages: [...set].sort((x, y) => x - y), error: null };
 }
 
+// [1,2,3,5] → "1-3, 5"
+function formatPages(pages: number[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < pages.length; i++) {
+    let j = i;
+    while (j + 1 < pages.length && pages[j + 1] === pages[j] + 1) j++;
+    out.push(i === j ? `${pages[i]}` : `${pages[i]}-${pages[j]}`);
+    i = j;
+  }
+  return out.join(", ");
+}
+
 export default function ModePage() {
   const { id } = useParams<{ id: string }>();
   const [mode, setMode] = useState<Mode>("explain");
@@ -129,7 +142,9 @@ export default function ModePage() {
 
   async function start() {
     if (pageMode === "some" && pageCheck.error) {
-      setError(pageCheck.error);
+      setError(
+        !paged && !pageSpec ? "Choose at least one section." : pageCheck.error
+      );
       return;
     }
     setStarting(true);
@@ -156,6 +171,8 @@ export default function ModePage() {
 
   const doc = docQuery.data?.document;
   const sections = docQuery.data?.sections || [];
+  // PDF/PPTX have pages; Word, text and web documents have numbered sections.
+  const paged = doc ? ["pdf", "pptx"].includes(doc.file_type) : true;
 
   return (
     <Shell back="/">
@@ -167,9 +184,10 @@ export default function ModePage() {
         <>
           <h1 className="text-[24px] font-extrabold [overflow-wrap:anywhere]">{doc.title}</h1>
           <p className="mt-1 text-[13px] text-[#8A94A6]">
-            {doc.file_type.toUpperCase()} · {doc.page_count}{" "}
-            {doc.page_count === 1 ? "page" : "pages"} · {sections.length}{" "}
-            {sections.length === 1 ? "section" : "sections"}
+            {doc.file_type === "web" ? "Web page" : doc.file_type.toUpperCase()} ·{" "}
+            {paged
+              ? `${doc.page_count} ${doc.page_count === 1 ? "page" : "pages"}`
+              : `${doc.page_count} ${doc.page_count === 1 ? "section" : "sections"}`}
             {doc.language ? ` · ${langName(doc.language)}` : ""}
           </p>
 
@@ -245,7 +263,10 @@ export default function ModePage() {
           {doc.page_selectable && maxPage > 1 && (
             <>
               <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
-                Pages <span className="font-normal">({maxPage} pages)</span>
+                {paged ? "Pages" : "Sections"}{" "}
+                <span className="font-normal">
+                  ({maxPage} {paged ? "pages" : "sections"})
+                </span>
               </h3>
               <div className="flex gap-2">
                 <Choice
@@ -261,10 +282,47 @@ export default function ModePage() {
                   selected={pageMode === "some"}
                   onClick={() => setPageMode("some")}
                 >
-                  Selected pages
+                  {paged ? "Selected pages" : "Selected sections"}
                 </Choice>
               </div>
-              {pageMode === "some" && (
+              {pageMode === "some" && !paged && doc.parts && (
+                <div className="mt-2 flex max-h-[320px] flex-col gap-1 overflow-y-auto rounded-xl bg-[#151C26] p-2">
+                  {doc.parts.map((p) => {
+                    const on = (pageCheck.pages ?? []).includes(p.n);
+                    return (
+                      <label
+                        key={p.n}
+                        className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-[#1B2431]"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          onChange={() => {
+                            const set = new Set(pageCheck.pages ?? []);
+                            if (on) set.delete(p.n);
+                            else set.add(p.n);
+                            setPageSpec(formatPages([...set].sort((a, b) => a - b)));
+                            setError(null);
+                          }}
+                          className="mt-1 h-4 w-4 shrink-0 accent-[#4F8CFF]"
+                        />
+                        <span className="min-w-0 text-[14px] [overflow-wrap:anywhere]">
+                          <span className="text-[#8A94A6]">{p.n}. </span>
+                          {p.title}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              {pageMode === "some" && !paged && doc.parts && (
+                <p className={`mt-1 text-[12px] ${pageSpec ? "text-[#8A94A6]" : "text-[#FF5A6E]"}`}>
+                  {pageCheck.pages
+                    ? `${pageCheck.pages.length} ${pageCheck.pages.length === 1 ? "section" : "sections"} selected`
+                    : "Choose at least one section."}
+                </p>
+              )}
+              {pageMode === "some" && (paged || !doc.parts) && (
                 <div className="mt-2">
                   <input
                     value={pageSpec}

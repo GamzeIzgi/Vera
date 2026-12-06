@@ -144,6 +144,21 @@ export async function generateTextWithImages(
   return callGemini([...images, { text: prompt }], opts);
 }
 
+// Scanned PDFs (v0.8): read the text of one page image (OCR). Returns "" for a page
+// without text.
+export async function ocrPageImage(image: { data: Buffer; mimeType: string }): Promise<string> {
+  const text = await callGemini(
+    [
+      { inlineData: { mimeType: image.mimeType, data: image.data.toString("base64") } },
+      {
+        text: `This is a scanned page of a document. Transcribe ALL of its text exactly as written, in the original language, in natural reading order (follow columns). Put headings on their own line and keep paragraph breaks as blank lines. Do not translate, summarize, comment or describe pictures. Skip page numbers and running headers/footers. If the page has no text, answer only EMPTY.`,
+      },
+    ],
+    { maxTokens: 8192 }
+  );
+  return /^\s*EMPTY\s*$/i.test(text) ? "" : text.trim();
+}
+
 // Describe one visual for a listener who cannot see it. Returns "SKIP" when the image
 // has nothing worth saying (logo, decoration, a page with only plain text).
 export async function describeImage(
