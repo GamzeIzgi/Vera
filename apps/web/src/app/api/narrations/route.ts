@@ -18,6 +18,7 @@ import { renderImages } from "@/app/api/utils/images";
 import { randomUUID } from "crypto";
 import { isLanguage } from "@/app/api/utils/lang";
 import { documentLanguage } from "@/app/api/utils/doc-language";
+import { planStatus, limitMessage } from "@/app/api/utils/plan";
 
 export const maxDuration = 60;
 
@@ -74,6 +75,22 @@ export async function POST(request: Request) {
       }
     }
     const pagesText = pageList ? formatPages(pageList) : null;
+
+    // Plan limits (v1.3)
+    const plan = await planStatus(userId);
+    if (plan.remainingSeconds !== null && plan.remainingSeconds <= 0) {
+      return Response.json({ error: limitMessage(plan), limit: true }, { status: 402 });
+    }
+    if (mode === "explain" && style === "podcast" && !plan.podcast) {
+      return Response.json(
+        {
+          error:
+            "The two-host podcast style is part of the trial and the Plus and Pro plans. Choose Single narrator to listen now.",
+          limit: true,
+        },
+        { status: 403 }
+      );
+    }
 
     const narrationLanguage = wantsAuto ? await documentLanguage(documentId) : language;
 

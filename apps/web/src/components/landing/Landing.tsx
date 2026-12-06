@@ -37,6 +37,33 @@ const STEPS = [
   ["Press play", "The first part starts in moments; the rest is prepared while you listen."],
 ];
 
+const PLANS = [
+  {
+    name: "Trial week",
+    price: "Free",
+    note: "for 7 days after you sign up",
+    points: ["3 hours of new audio", "Every mode, including the two-host podcast", "Photos and scanned PDFs up to 30 pages"],
+  },
+  {
+    name: "Free",
+    price: "€0",
+    note: "after the trial week",
+    points: ["30 minutes of new audio a month", "Read, Explain and Abstract with one narrator", "Photos and scanned PDFs up to 5 pages"],
+  },
+  {
+    name: "Plus",
+    price: "€7.99",
+    note: "a month, or €59 a year. Coming soon",
+    points: ["8 hours of new audio a month", "Two-host podcast", "Photos and scanned PDFs up to 30 pages"],
+  },
+  {
+    name: "Pro",
+    price: "€14.99",
+    note: "a month, or €119 a year. Coming soon",
+    points: ["25 hours of new audio a month", "Everything in Plus"],
+  },
+];
+
 const FAQ = [
   [
     "Who can see my documents?",
@@ -49,6 +76,10 @@ const FAQ = [
   [
     "What about charts, images and scanned pages?",
     "Charts, diagrams and photos are described aloud if you want them. Scanned PDFs and photos of printed pages are read too: take a picture of a page and listen to it.",
+  ],
+  [
+    "Is Vera free?",
+    "Every account starts with a free trial week with 3 hours of audio. After that you keep 30 free minutes of new audio every month. Listening again to audio you already made is always free.",
   ],
   [
     "How large can a document be?",
@@ -227,6 +258,31 @@ export default function Landing({
             printed pages, web articles, and shared Google Docs and Slides. Speaks English, Turkish, German, French,
             Spanish, Italian, Portuguese, Dutch, Polish and Indonesian.
           </p>
+        </section>
+
+        <section className={s.section} aria-labelledby="plans">
+          <h2 id="plans" className={s.h2}>
+            Plans
+          </h2>
+          <div>
+            <div className={s.plans}>
+              {PLANS.map((p) => (
+                <div key={p.name} className={s.plan}>
+                  <h3 className={s.planName}>{p.name}</h3>
+                  <p className={s.planPrice}>{p.price}</p>
+                  <p className={s.planNote}>{p.note}</p>
+                  <ul>
+                    {p.points.map((pt) => (
+                      <li key={pt}>{pt}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <p className={s.planFoot}>
+              Only new audio counts. Listening again is always free. Prices in euros.
+            </p>
+          </div>
         </section>
 
         <section className={s.section} aria-labelledby="faq">

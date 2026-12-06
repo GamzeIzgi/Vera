@@ -11,6 +11,7 @@ import {
   uploadFile,
   friendlyError,
   fileTypeInfo,
+  UsageNote,
   modeLabel,
   Shell,
   Card,
@@ -258,6 +259,7 @@ export default function Library() {
       <p className="mt-1 text-[14px] text-[#8A94A6]">
         Listen to your documents and web articles.
       </p>
+      <UsageNote className="mt-4" />
 
       <input
         ref={inputRef}

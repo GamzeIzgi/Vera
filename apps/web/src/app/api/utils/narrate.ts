@@ -24,6 +24,7 @@ import {
   type Language,
 } from "./lang";
 import { documentLanguage } from "./doc-language";
+import { planStatus, limitMessage, recordUsage } from "./plan";
 
 // Length targets for Explain mode, as a share of the original section length.
 const LENGTH_SHARE: Record<string, string> = {
@@ -389,7 +390,7 @@ export async function generateSegment(
   idx: number,
   force = false
 ): Promise<{
-  result: "ready" | "scripted" | "error" | "busy";
+  result: "ready" | "scripted" | "error" | "busy" | "limit";
   error?: string;
 }> {
   const claimed = (await sql`
@@ -424,6 +425,16 @@ export async function generateSegment(
       mode,
       narration.describe_images as boolean | null
     );
+
+    // Plan limits (v1.3): no new audio once the trial/monthly allowance is used up.
+    // The part goes back to "pending", so it can be made later (next month / paid plan).
+    const userId = String(narration.userId);
+    const plan = await planStatus(userId);
+    if (plan.remainingSeconds !== null && plan.remainingSeconds <= 0) {
+      await sql`UPDATE narration_segments SET status = 'pending' WHERE id = ${segmentId}`;
+      await updateNarrationStatus(narrationId);
+      return { result: "limit", error: limitMessage(plan) };
+    }
 
     let script: string;
 
@@ -623,6 +634,7 @@ export async function generateSegment(
       SET script = ${script}, audio_url = ${up.url}, duration = ${audio.duration}, status = 'ready'
       WHERE id = ${segmentId}
     `;
+    await recordUsage(userId, narrationId, audio.duration);
 
     await updateNarrationStatus(narrationId);
     return { result: "ready" };

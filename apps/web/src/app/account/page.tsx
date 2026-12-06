@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { api, friendlyError, Shell, Card } from "@/components/vera/shared";
+import { api, friendlyError, Shell, Card, UsageNote } from "@/components/vera/shared";
 
 export default function AccountPage() {
   const { data: session, isPending } = authClient.useSession();
@@ -54,6 +54,12 @@ export default function AccountPage() {
           Sign out
         </button>
       </Card>
+
+      <h2 className="mt-6 text-[15px] font-bold text-[#8A94A6]">Plan</h2>
+      <UsageNote className="mt-2" />
+      <p className="mt-2 text-[13px] text-[#8A94A6]">
+        Plus (8 hours a month) and Pro (25 hours a month) are coming soon.
+      </p>
 
       <Card className="mt-5 border-2 border-[#3A1D24]">
         <h2 className="text-[18px] font-bold text-[#FF5A6E]">Delete account</h2>

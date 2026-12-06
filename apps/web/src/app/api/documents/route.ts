@@ -19,6 +19,7 @@ import { ocrPageImage } from "@/app/api/utils/llm";
 import { randomUUID } from "crypto";
 import { detectLanguage } from "@/app/api/utils/lang";
 import { removeFiles } from "@/app/api/utils/cleanup";
+import { planStatus } from "@/app/api/utils/plan";
 import {
   MAX_DOCUMENT_BYTES,
   MAX_DOCUMENT_MB,
@@ -146,14 +147,14 @@ async function downloadLink(raw: string): Promise<{
 
 // Scanned PDFs: pages without a text layer are read from their image (first 30 pages).
 // Returns the page images so the visuals step can reuse them.
-async function ocrScannedPages(buffer: Buffer, doc: ExtractedDoc) {
+async function ocrScannedPages(buffer: Buffer, doc: ExtractedDoc, maxPages: number) {
   const total = Math.max(doc.totalPages ?? 0, ...doc.pages.map((p) => p.pageNumber), 0);
   if (total === 0) return undefined;
   const textWords = doc.pages.reduce((n, p) => n + words(p.text), 0);
   // Mostly-text PDFs: nothing to do (picture pages are described as visuals).
   if (total > 0 && textWords / total >= 40) return undefined;
   const shots = await renderPdfPages(buffer);
-  const todo = [...shots.keys()].filter((n) => {
+  const todo = [...shots.keys()].slice(0, maxPages).filter((n) => {
     const page = doc.pages.find((p) => p.pageNumber === n);
     return !page || words(page.text) < OCR_MIN_WORDS;
   });
@@ -301,9 +302,13 @@ export async function POST(request: Request) {
 
     if (body.fileType === "images") {
       // Photos of pages: read later by OCR, one page per photo (in the order given).
-      const urls = (body.fileUrls ?? []).filter((u) => typeof u === "string").slice(0, MAX_PHOTOS);
-      if (urls.length === 0)
+      const all = (body.fileUrls ?? []).filter((u) => typeof u === "string");
+      if (all.length === 0)
         return Response.json({ error: "fileUrls are required" }, { status: 400 });
+      // Plan: how many pages may be read by OCR per document (Free: 5, trial: 30).
+      const maxPhotos = Math.min(MAX_PHOTOS, (await planStatus(userId)).ocrPages);
+      const urls = all.slice(0, maxPhotos);
+      if (all.length > maxPhotos) await removeFiles(all.slice(maxPhotos));
       return await createFromPhotos(userId, urls, title);
     }
 
@@ -369,7 +374,9 @@ export async function POST(request: Request) {
       }
       // Scanned PDFs: read the text from the page images.
       const shots =
-        fileType === "pdf" ? await ocrScannedPages(buffer, extracted) : undefined;
+        fileType === "pdf"
+          ? await ocrScannedPages(buffer, extracted, (await planStatus(userId)).ocrPages)
+          : undefined;
       // Visuals (PDF page images, PPTX/Word pictures and charts) → markers in the text.
       // Described later, at the first narration that uses them.
       await attachVisuals(buffer, extracted, shots);

@@ -141,6 +141,15 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   gösterir); kütüphane `/library`'ye taşındı. Uygulama üst çubuğunda logo `/`'a, "← Library"
   `/library`'ye gider; bağlantılar düz `<a>` (tam sayfa yükleme, telefonda eski sayfa açıkken de
   çalışır). `/about` → `/`. Giriş/kayıt bağlantıları `callbackUrl=/library` ile.
+- **v1.3 (planlar ve limitler):** Yeni hesap 7 günlük deneme ile başlar (3 saat yeni ses, tüm
+  özellikler); sonra Free: ayda 30 dk yeni ses (UTC takvim ayı), podcast yok, OCR belge başına
+  5 sayfa. Limit öncesi hesaplar için deneme 6 Aralık 2026'dan başlar. Sadece üretilen ses
+  sayılır (`usage_events`, `api/utils/plan.ts`); tekrar dinleme sayılmaz. Limit dolunca yeni
+  dinleme başlatılamaz (402) ve oynatıcı yeni parça üretmez, mesaj gösterir. `GET /api/usage`;
+  kütüphane, mod ekranı ve Account'ta kalan süre. Tanıtım sayfasında "Plans" bölümü (Plus
+  €7,99/ay · €59/yıl, Pro €14,99/ay · €119/yıl, "coming soon"). Vercel'de `UNLIMITED_EMAILS`
+  (virgülle) limitsiz hesaplar (ör. sahibinin). **Gerekli migration:**
+  `2026-12-06_usage_events.sql`.
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 
@@ -172,6 +181,7 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
 | Dosya | Ne yapar | Canlıda çalıştırıldı mı |
 |---|---|---|
 | `2026-12-06_narrations_describe_images_pages.sql` | `narrations.describe_images`, `narrations.pages` | [x] canlı (2026-12-06) · test dalı [ ] |
+| `2026-12-06_usage_events.sql` | `usage_events` tablosu (üretilen ses süresi) | [ ] |
 | `2026-12-06_document_file_types.sql` | `documents.file_type` üzerindeki pdf/pptx kısıtını (varsa) kaldırır | [x] canlı (2026-12-06) · test dalı [ ] |
 | `2026-12-06_document_language.sql` | `documents.detected_language`; `narrations.language` üzerindeki tr/en kısıtını (varsa) kaldırır | [x] canlı (2026-12-06) · test dalı [ ] |
 

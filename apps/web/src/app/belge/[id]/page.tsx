@@ -10,6 +10,8 @@ import {
   MODE_INFO,
   Shell,
   Card,
+  UsageNote,
+  useUsage,
   type Mode,
 } from "@/components/vera/shared";
 
@@ -110,6 +112,10 @@ export default function ModePage() {
   const { id } = useParams<{ id: string }>();
   const [mode, setMode] = useState<Mode>("explain");
   const [style, setStyle] = useState<"single" | "podcast">("single");
+  const [podcastNote, setPodcastNote] = useState(false);
+  const usage = useUsage().data;
+  const podcastAllowed = usage ? usage.podcast : true;
+  const noAllowance = usage ? usage.remainingSeconds !== null && usage.remainingSeconds <= 0 : false;
   const [length, setLength] = useState<"short" | "normal" | "full">("normal");
   // "auto" = the document's own language. Read in another language = translated.
   const [language, setLanguage] = useState<"auto" | LangCode>("auto");
@@ -234,11 +240,17 @@ export default function ModePage() {
                 </Choice>
                 <Choice
                   selected={style === "podcast"}
-                  onClick={() => setStyle("podcast")}
+                  onClick={() => (podcastAllowed ? setStyle("podcast") : setPodcastNote(true))}
                 >
-                  Podcast (two hosts)
+                  Podcast (two hosts){podcastAllowed ? "" : " · Plus"}
                 </Choice>
               </div>
+              {!podcastAllowed && podcastNote && (
+                <p className="mt-2 text-[12px] text-[#8A94A6]">
+                  The two-host podcast is part of the trial week and the Plus and Pro plans
+                  (coming soon).
+                </p>
+              )}
               <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
                 Length
               </h3>
@@ -422,10 +434,11 @@ export default function ModePage() {
             </div>
           )}
 
+          <UsageNote className="mt-7" />
           <button
             onClick={() => void start()}
-            disabled={starting}
-            className="mt-7 w-full rounded-2xl bg-[#85CED1] py-4 text-[18px] font-bold text-[#0B0F14] disabled:opacity-60"
+            disabled={starting || noAllowance}
+            className="mt-3 w-full rounded-2xl bg-[#85CED1] py-4 text-[18px] font-bold text-[#0B0F14] disabled:opacity-60"
           >
             {starting ? "Starting…" : "▶ Listen now"}
           </button>

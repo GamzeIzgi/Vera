@@ -88,6 +88,8 @@ export default function PlayerPage() {
 
   // Ask the server to generate the current and the next segment.
   // force=true also restarts a segment stuck in "generating".
+  // Set when the plan's allowance of new audio is used up (from the server).
+  const [limitMsg, setLimitMsg] = useState<string | null>(null);
   const requestGenerate = useCallback(
     (idx: number, force = false) => {
       if (requestedRef.current.has(idx)) return;
@@ -106,6 +108,11 @@ export default function PlayerPage() {
         }
       )
         .then((r) => {
+          if (r.result === "limit") {
+            // Allowance used up: stop asking for new parts (they stay "pending").
+            setLimitMsg(r.error || "You have used your free audio for now.");
+            return;
+          }
           setSegErrors((e) => {
             const next = { ...e };
             if (r.error) next[idx] = r.error;
@@ -137,10 +144,11 @@ export default function PlayerPage() {
   // (the LLM step returns "scripted"; TTS is the next call) is requested again even
   // when the polled data looks unchanged.
   useEffect(() => {
+    if (limitMsg) return;
     for (const i of [segmentIdx, segmentIdx + 1]) {
       if (segments[i]?.status === "pending") requestGenerate(i);
     }
-  }, [segments, segmentIdx, requestGenerate, lastEnd]);
+  }, [segments, segmentIdx, requestGenerate, lastEnd, limitMsg]);
 
   // Load a new audio source when the segment changes / becomes ready.
   useEffect(() => {
@@ -303,7 +311,12 @@ export default function PlayerPage() {
               className="mt-4 w-full accent-[#85CED1]"
             />
 
-            {!audioUrl && current && (
+            {!audioUrl && current && limitMsg && (
+              <div className="mt-3 rounded-xl bg-[#1B3538] p-3 text-left text-[14px] text-[#CFEFF0]">
+                {limitMsg}
+              </div>
+            )}
+            {!audioUrl && current && !limitMsg && (
               <div className="mt-3 text-[14px] text-[#F5B759]">
                 {current.status === "error"
                   ? "This part could not be prepared."

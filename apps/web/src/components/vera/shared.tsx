@@ -5,6 +5,7 @@
 import { MAX_DOCUMENT_MB, MAX_PROXY_UPLOAD_BYTES } from "@/lib/uploads/document-limits";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
 import { LogoMark } from "@/components/landing/Logo";
 
@@ -218,6 +219,69 @@ export function Card({
   return (
     <div className={`rounded-2xl bg-[#151C26] p-5 ${className}`}>
       {children}
+    </div>
+  );
+}
+// ---------- plan & usage (v1.3) ----------
+
+export interface Usage {
+  plan: "trial" | "free" | "unlimited";
+  limitSeconds: number | null;
+  usedSeconds: number;
+  remainingSeconds: number | null;
+  periodEndsAt: string | null;
+  podcast: boolean;
+  ocrPages: number;
+}
+
+export function useUsage() {
+  return useQuery({
+    queryKey: ["usage"],
+    queryFn: () => api<Usage>("/api/usage"),
+    staleTime: 30_000,
+  });
+}
+
+// "2 h 40 min", "18 min", "0 min"
+export function fmtAllowance(seconds: number): string {
+  const min = Math.floor(seconds / 60);
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+const fmtDay = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+
+// One line about the plan, e.g. "Trial: 2 h 40 min of new audio left, until 13 December."
+export function usageLine(u: Usage): string | null {
+  if (u.plan === "unlimited" || u.remainingSeconds === null) return null;
+  const left = fmtAllowance(u.remainingSeconds);
+  if (u.plan === "trial")
+    return `Trial week: ${left} of new audio left, until ${fmtDay(u.periodEndsAt!)}.`;
+  return `Free plan: ${left} of new audio left this month (renews ${fmtDay(u.periodEndsAt!)}).`;
+}
+
+export function UsageNote({ className = "" }: { className?: string }) {
+  const { data } = useUsage();
+  if (!data) return null;
+  const line = usageLine(data);
+  if (!line) return null;
+  const empty = (data.remainingSeconds ?? 1) <= 0;
+  const pct =
+    data.limitSeconds && data.limitSeconds > 0
+      ? Math.min(100, (data.usedSeconds / data.limitSeconds) * 100)
+      : 0;
+  return (
+    <div className={`rounded-xl bg-[#151C26] px-4 py-3 text-[13px] ${className}`}>
+      <div className={empty ? "text-[#F5B759]" : "text-[#8A94A6]"}>
+        {line}
+        {empty ? " Listening again to what you already made stays free." : ""}
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#1E2836]">
+        <div className="h-full rounded-full bg-[#85CED1]" style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }
