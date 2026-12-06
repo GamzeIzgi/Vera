@@ -26,27 +26,29 @@ Gizli değerler (şifreler, anahtarlar) burada YOK; hepsi Vercel'de.
 
 Bir ortam değişkeni değişince Vercel'de **Redeploy** gerekir.
 
-## Test ortamı (test.heyvera.live)
+## Test ortamı (test dalı)
 
-Yeni özellikler önce `test` dalına alınır, `test.heyvera.live`'da e-posta + şifre ile
-denenir, sonra `main`'e (canlıya) alınır. Google girişi testte kapalıdır (Google'da
-yönlendirme adresi sadece heyvera.live için tanımlı); e-posta girişi her ortamda çalışır.
+Yeni özellikler önce `test` dalına alınır, Vercel'in bu dal için verdiği sabit adreste
+e-posta + şifre ile denenir, sonra `main`'e (canlıya) alınır. Google girişi testte
+kapalıdır (Google'da yönlendirme adresi sadece heyvera.live için tanımlı).
+
+Test adresi: Vercel → vera → Deployments → `test` dalının kurulumu → **Domains** altında
+`vera-git-test-....vercel.app` biçimindeki adres (dal değişmedikçe sabit kalır).
+Vercel önizlemeleri varsayılan olarak sadece Vercel hesabına giriş yapmış ekip
+üyelerine açıktır (Settings → Deployment Protection).
 
 Bir kez yapılacak kurulum:
 
 1. **Neon:** vera projesinde `production`'dan bir dal aç, adı `test`. Bağlantı adresini
    (pooled) kopyala.
-2. **Alan adı:** Vercel → vera → Settings → **Domains** → `test.heyvera.live` ekle,
-   "Git Branch" olarak `test` seç. Vercel'in verdiği CNAME kaydını alan adı panelinde
-   (cPanel → Zone Editor) ekle: `test` → `cname.vercel-dns.com`.
-3. **Ortam değişkenleri:** Vercel → Settings → Environment Variables. Aşağıdakileri
-   **sadece Preview** için (isteğe bağlı: "Branch = test") ekle:
+2. **Ortam değişkenleri:** Vercel → Settings → Environment Variables. Aşağıdakileri
+   **sadece Preview** için ekle:
    - `DATABASE_URL` = Neon `test` dalının adresi
-   - `APP_URL` = `BETTER_AUTH_URL` = `https://test.heyvera.live`
+   - `APP_URL` = `BETTER_AUTH_URL` = yukarıdaki test adresi (`https://` ile, sonda `/` yok)
    - `NEXT_PUBLIC_AUTH_PROVIDERS` = boş bırak (Google butonu gizlenir)
-   Diğerleri (`BETTER_AUTH_SECRET`, Gemini, R2) Production ile aynı değerle Preview'da
-   da işaretli olsun. Sonra `test` dalının son kurulumunda **Redeploy**.
-4. Migration dosyalarını Neon'un `test` dalında da çalıştır.
+   Diğerleri (`BETTER_AUTH_SECRET`, Gemini, R2) Preview'da da işaretli olsun.
+   Sonra `test` dalının son kurulumunda **Redeploy**.
+3. Migration dosyalarını Neon'un `test` dalında da çalıştır.
 
 Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmiyor).
 
