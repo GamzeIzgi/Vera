@@ -51,12 +51,12 @@ function SignInForm() {
   };
 
   return (
-    <main className="flex min-h-screen w-full items-center justify-center bg-gray-50 p-[16px]">
+    <main className="flex min-h-screen w-full items-center justify-center bg-[var(--c-bg)] p-[16px] text-[var(--c-text)]">
       <form
         onSubmit={(e) => {
           void onSubmit(e);
         }}
-        className="flex w-full max-w-[400px] flex-col gap-[16px] rounded-[12px] bg-white p-[24px] shadow"
+        className="flex w-full max-w-[400px] flex-col gap-[16px] rounded-[16px] bg-[var(--c-surface)] p-[24px] shadow"
       >
         <h1 className="text-[24px] font-semibold">Sign in</h1>
 
@@ -67,7 +67,7 @@ function SignInForm() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-[8px] border border-gray-300 p-[10px] text-[16px] outline-none focus:border-blue-500"
+            className="rounded-[10px] border border-[var(--c-line)] bg-[var(--c-bg)] p-[10px] text-[16px] text-[var(--c-text)] outline-none focus:border-[#85CED1]"
           />
         </label>
 
@@ -78,18 +78,18 @@ function SignInForm() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded-[8px] border border-gray-300 p-[10px] text-[16px] outline-none focus:border-blue-500"
+            className="rounded-[10px] border border-[var(--c-line)] bg-[var(--c-bg)] p-[10px] text-[16px] text-[var(--c-text)] outline-none focus:border-[#85CED1]"
           />
         </label>
 
         {error && (
-          <div className="rounded-[8px] bg-red-50 p-[10px] text-[14px] text-red-600">{error}</div>
+          <div className="rounded-[8px] bg-[var(--c-danger-soft)] p-[10px] text-[14px] text-[var(--c-danger)]">{error}</div>
         )}
 
         <button
           type="submit"
           disabled={loading}
-          className="rounded-[8px] bg-blue-600 p-[12px] text-[16px] font-medium text-white disabled:opacity-50"
+          className="rounded-[12px] bg-[#85CED1] p-[12px] text-[16px] font-bold text-[#0B0F14] disabled:opacity-50"
         >
           {loading ? 'Signing in…' : 'Sign In'}
         </button>
@@ -98,7 +98,7 @@ function SignInForm() {
 
         <a
           href={`/account/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`}
-          className="text-center text-[14px] text-blue-600 hover:underline"
+          className="text-center text-[14px] text-[var(--c-accent-text)] hover:underline"
         >
           No account? Sign up
         </a>

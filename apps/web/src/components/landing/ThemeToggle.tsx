@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
-const KEY = "vera-theme";
+import { THEME_KEY as KEY } from "./theme-script";
 
 function currentTheme(): Theme {
   const set = document.documentElement.dataset.theme;
@@ -45,6 +45,3 @@ export function ThemeToggle({ className }: { className?: string }) {
     </button>
   );
 }
-
-// Runs before the page paints, so a remembered theme never flashes the wrong colours.
-export const themeInitScript = `try{var t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;

@@ -61,19 +61,19 @@ export function PlanPicker() {
   return (
     <div className="mt-3">
       {notice && (
-        <div className="mb-3 rounded-xl bg-[#1B3538] px-4 py-3 text-[14px] text-[#CFEFF0]">{notice}</div>
+        <div className="mb-3 rounded-xl bg-[var(--c-accent-soft)] px-4 py-3 text-[14px] text-[var(--c-accent-soft-text)]">{notice}</div>
       )}
 
       {!b.enabled ? (
-        <p className="text-[13px] text-[#8A94A6]">
+        <p className="text-[13px] text-[var(--c-muted)]">
           Plus (8 hours a month) and Pro (25 hours a month) are coming soon.
         </p>
       ) : subscribed ? (
-        <div className="rounded-2xl bg-[#151C26] p-4">
+        <div className="rounded-2xl bg-[var(--c-surface)] p-4">
           <div className="font-semibold">
             {PLANS[b.plan!].name}, {b.interval === "year" ? "yearly" : "monthly"}
           </div>
-          <div className="mt-1 text-[13px] text-[#8A94A6]">
+          <div className="mt-1 text-[13px] text-[var(--c-muted)]">
             {b.status === "past_due"
               ? "The last payment did not go through. Update your card to keep your plan."
               : b.renewsAt
@@ -83,16 +83,16 @@ export function PlanPicker() {
           <button
             onClick={() => void go("/api/billing/portal")}
             disabled={busy}
-            className="mt-3 rounded-xl bg-[#1E2836] px-5 py-2 text-[14px] font-bold text-white disabled:opacity-60"
+            className="mt-3 rounded-xl bg-[var(--c-surface2)] px-5 py-2 text-[14px] font-bold text-[var(--c-text)] disabled:opacity-60"
           >
             {busy ? "Opening…" : "Manage subscription"}
           </button>
-          <p className="mt-2 text-[12px] text-[#8A94A6]">
+          <p className="mt-2 text-[12px] text-[var(--c-muted)]">
             Change plan, update your card, see invoices or cancel.
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl bg-[#151C26] p-4">
+        <div className="rounded-2xl bg-[var(--c-surface)] p-4">
           <div className="flex gap-2" role="radiogroup" aria-label="Billing period">
             {(["year", "month"] as const).map((iv) => (
               <button
@@ -102,8 +102,8 @@ export function PlanPicker() {
                 onClick={() => setInterval(iv)}
                 className={`flex-1 rounded-xl border-2 px-3 py-2 text-[14px] font-semibold ${
                   interval === iv
-                    ? "border-[#85CED1] bg-[#1B3538] text-white"
-                    : "border-transparent bg-[#1E2836] text-[#8A94A6]"
+                    ? "border-[#85CED1] bg-[var(--c-accent-soft)] text-[var(--c-text)]"
+                    : "border-transparent bg-[var(--c-surface2)] text-[var(--c-muted)]"
                 }`}
               >
                 {iv === "year" ? "Yearly (save up to 38%)" : "Monthly"}
@@ -118,18 +118,18 @@ export function PlanPicker() {
                 aria-checked={plan === p}
                 onClick={() => setPlan(p)}
                 className={`flex items-center justify-between rounded-xl border-2 px-4 py-3 text-left ${
-                  plan === p ? "border-[#85CED1] bg-[#1B3538]" : "border-transparent bg-[#1E2836]"
+                  plan === p ? "border-[#85CED1] bg-[var(--c-accent-soft)]" : "border-transparent bg-[var(--c-surface2)]"
                 }`}
               >
                 <span>
                   <span className="block font-bold">{PLANS[p].name}</span>
-                  <span className="block text-[13px] text-[#8A94A6]">
+                  <span className="block text-[13px] text-[var(--c-muted)]">
                     {PLANS[p].hours} of new audio. {PLANS[p].extra}.
                   </span>
                 </span>
                 <span className="shrink-0 pl-3 text-right">
                   <span className="block font-bold">{PLANS[p][interval]}</span>
-                  <span className="block text-[12px] text-[#8A94A6]">
+                  <span className="block text-[12px] text-[var(--c-muted)]">
                     {interval === "year" ? "a year" : "a month"}
                   </span>
                 </span>
@@ -143,14 +143,20 @@ export function PlanPicker() {
           >
             {busy ? "Opening…" : `Continue with ${PLANS[plan].name}`}
           </button>
-          <p className="mt-2 text-[12px] text-[#8A94A6]">
+          <p className="mt-2 text-[12px] text-[var(--c-muted)]">
             Secure payment by Stripe. Cancel anytime; your plan stays until the end of the
             paid period.
           </p>
         </div>
       )}
+      {b.setup && (
+        <p className="mt-3 text-[12px] text-[var(--c-muted)]">
+          Payments setup (visible only to you): Stripe key: {b.setup.key}; webhook secret:{" "}
+          {b.setup.webhook ? "set" : "missing"}.
+        </p>
+      )}
       {error && (
-        <div className="mt-3 rounded-xl bg-[#3A1D24] p-3 text-[14px] text-[#FF5A6E]">{error}</div>
+        <div className="mt-3 rounded-xl bg-[var(--c-danger-soft)] p-3 text-[14px] text-[var(--c-danger)]">{error}</div>
       )}
     </div>
   );

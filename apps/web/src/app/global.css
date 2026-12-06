@@ -120,3 +120,77 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ---------- Vera app colours (v1.5): dark and light ----------
+   Default follows the device; html[data-theme] (set by the theme switch and
+   remembered in the browser) wins. Text on the aqua brand colour is always dark ink. */
+:root {
+  --c-bg: #f6f7f9;
+  --c-surface: #ffffff;
+  --c-surface2: #eceff4;
+  --c-line: #d5dbe4;
+  --c-text: #141a2b;
+  --c-muted: #59627a;
+  --c-accent: #85ced1;
+  --c-accent-text: #1f6b70;
+  --c-accent-soft: #e1f3f4;
+  --c-accent-soft-text: #1f5457;
+  --c-danger: #c8283e;
+  --c-danger-soft: #fce8eb;
+  --c-warn: #9a6200;
+  --c-ok: #1c8a5a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: #0b0f14;
+    --c-surface: #151c26;
+    --c-surface2: #1e2836;
+    --c-line: #2e3a4d;
+    --c-text: #f2f5f7;
+    --c-muted: #8a94a6;
+    --c-accent: #85ced1;
+    --c-accent-text: #85ced1;
+    --c-accent-soft: #1b3538;
+    --c-accent-soft-text: #cfeff0;
+    --c-danger: #ff5a6e;
+    --c-danger-soft: #3a1d24;
+    --c-warn: #f5b759;
+    --c-ok: #3ecf8e;
+    color-scheme: dark;
+  }
+}
+html[data-theme="light"] {
+  --c-bg: #f6f7f9;
+  --c-surface: #ffffff;
+  --c-surface2: #eceff4;
+  --c-line: #d5dbe4;
+  --c-text: #141a2b;
+  --c-muted: #59627a;
+  --c-accent: #85ced1;
+  --c-accent-text: #1f6b70;
+  --c-accent-soft: #e1f3f4;
+  --c-accent-soft-text: #1f5457;
+  --c-danger: #c8283e;
+  --c-danger-soft: #fce8eb;
+  --c-warn: #9a6200;
+  --c-ok: #1c8a5a;
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --c-bg: #0b0f14;
+  --c-surface: #151c26;
+  --c-surface2: #1e2836;
+  --c-line: #2e3a4d;
+  --c-text: #f2f5f7;
+  --c-muted: #8a94a6;
+  --c-accent: #85ced1;
+  --c-accent-text: #85ced1;
+  --c-accent-soft: #1b3538;
+  --c-accent-soft-text: #cfeff0;
+  --c-danger: #ff5a6e;
+  --c-danger-soft: #3a1d24;
+  --c-warn: #f5b759;
+  --c-ok: #3ecf8e;
+  color-scheme: dark;
+}

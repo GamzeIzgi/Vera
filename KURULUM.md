@@ -163,6 +163,11 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   `https://heyvera.live/api/billing/webhook` (olaylar: `checkout.session.completed`,
   `customer.subscription.created`, `.updated`, `.deleted`); Settings → Billing → Customer portal
   bir kez kaydedilmeli. **Gerekli migration:** `2026-12-06_billing.sql`.
+- **v1.5 (tema):** Açık/koyu tema tüm sayfalarda: renkler `global.css` içindeki `--c-*`
+  değişkenleri; varsayılan cihaz ayarı, seçim (üst çubuktaki ay/güneş düğmesi) tarayıcıda
+  `vera-theme` olarak saklanıyor ve kök layout'taki betikle her sayfada uygulanıyor. Giriş/kayıt
+  sayfaları marka renginde. My account'ta (sadece `UNLIMITED_EMAILS` hesaplarına) Stripe
+  kurulum durumu: anahtar türü ve webhook sırrı var mı.
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 

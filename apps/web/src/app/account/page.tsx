@@ -43,41 +43,41 @@ export default function AccountPage() {
       <h1 className="text-[28px] font-extrabold">My account</h1>
 
       <Card className="mt-5">
-        <div className="text-[13px] text-[#8A94A6]">Signed in as</div>
+        <div className="text-[13px] text-[var(--c-muted)]">Signed in as</div>
         <div className="mt-1 font-semibold [overflow-wrap:anywhere]">
           {session.user.name ? `${session.user.name} · ` : ""}
           {session.user.email}
         </div>
         <button
           onClick={() => void signOut()}
-          className="mt-4 rounded-xl bg-[#1E2836] px-5 py-2 text-[14px] font-bold text-white"
+          className="mt-4 rounded-xl bg-[var(--c-surface2)] px-5 py-2 text-[14px] font-bold text-[var(--c-text)]"
         >
           Sign out
         </button>
       </Card>
 
-      <h2 id="plans" className="mt-6 text-[15px] font-bold text-[#8A94A6]">Plan</h2>
+      <h2 id="plans" className="mt-6 text-[15px] font-bold text-[var(--c-muted)]">Plan</h2>
       <UsageNote className="mt-2" />
       <PlanPicker />
 
-      <Card className="mt-5 border-2 border-[#3A1D24]">
-        <h2 className="text-[18px] font-bold text-[#FF5A6E]">Delete account</h2>
-        <p className="mt-2 text-[14px] text-[#8A94A6]">
+      <Card className="mt-5 border-2 border-[var(--c-danger-soft)]">
+        <h2 className="text-[18px] font-bold text-[var(--c-danger)]">Delete account</h2>
+        <p className="mt-2 text-[14px] text-[var(--c-muted)]">
           This permanently deletes your account and everything in it: your documents,
           listens, audio files and listening progress. This cannot be undone.
         </p>
-        <label className="mt-4 block text-[13px] text-[#8A94A6]">
-          Type <span className="font-bold text-white">DELETE</span> to confirm
+        <label className="mt-4 block text-[13px] text-[var(--c-muted)]">
+          Type <span className="font-bold text-[var(--c-text)]">DELETE</span> to confirm
         </label>
         <input
           value={confirm}
           onChange={(e) => setConfirm(e.target.value.trim().toUpperCase())}
           autoComplete="off"
           autoCapitalize="characters"
-          className="mt-1 w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#FF5A6E]"
+          className="mt-1 w-full rounded-xl border-2 border-[var(--c-line)] bg-[var(--c-surface)] px-4 py-3 text-[16px] text-[var(--c-text)] outline-none focus:border-[var(--c-danger)]"
         />
         {error && (
-          <div className="mt-3 rounded-xl bg-[#3A1D24] p-3 text-[14px] text-[#FF5A6E]">{error}</div>
+          <div className="mt-3 rounded-xl bg-[var(--c-danger-soft)] p-3 text-[14px] text-[var(--c-danger)]">{error}</div>
         )}
         <button
           onClick={() => void deleteAccount()}
@@ -88,7 +88,7 @@ export default function AccountPage() {
         </button>
       </Card>
 
-      <p className="mt-6 text-center text-[12px] text-[#8A94A6]">
+      <p className="mt-6 text-center text-[12px] text-[var(--c-muted)]">
         <a href="/" className="underline">
           About Vera
         </a>

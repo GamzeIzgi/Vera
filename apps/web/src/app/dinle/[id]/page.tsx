@@ -272,18 +272,18 @@ export default function PlayerPage() {
         onEnded={onEnded}
       />
 
-      {q.isLoading && <p className="text-[#8A94A6]">Loading…</p>}
+      {q.isLoading && <p className="text-[var(--c-muted)]">Loading…</p>}
       {q.isError && (
-        <p className="text-[#FF5A6E]">{(q.error as Error).message}</p>
+        <p className="text-[var(--c-danger)]">{(q.error as Error).message}</p>
       )}
 
       {narration && (
         <>
-          <div className="text-[13px] text-[#8A94A6]">
+          <div className="text-[13px] text-[var(--c-muted)]">
             {modeLabel(narration.mode, narration.style)}
           </div>
           {generating && (
-            <div className="text-[13px] text-[#F5B759]">
+            <div className="text-[13px] text-[var(--c-warn)]">
               Preparing parts… ({readyCount}/{segments.length})
             </div>
           )}
@@ -292,7 +292,7 @@ export default function PlayerPage() {
             <div className="text-[22px] font-extrabold [overflow-wrap:anywhere]">
               {current?.title || "…"}
             </div>
-            <div className="mt-1 text-[14px] text-[#8A94A6]">
+            <div className="mt-1 text-[14px] text-[var(--c-muted)]">
               Part {segmentIdx + 1}/{segments.length || 1} · {fmtTime(time)} /{" "}
               {fmtTime(duration || current?.duration)}
             </div>
@@ -312,7 +312,7 @@ export default function PlayerPage() {
             />
 
             {!audioUrl && current && limitMsg && (
-              <div className="mt-3 rounded-xl bg-[#1B3538] p-3 text-left text-[14px] text-[#CFEFF0]">
+              <div className="mt-3 rounded-xl bg-[var(--c-accent-soft)] p-3 text-left text-[14px] text-[var(--c-accent-soft-text)]">
                 {limitMsg}{" "}
                 <a href="/account#plans" className="font-bold underline">
                   See plans
@@ -320,7 +320,7 @@ export default function PlayerPage() {
               </div>
             )}
             {!audioUrl && current && !limitMsg && (
-              <div className="mt-3 text-[14px] text-[#F5B759]">
+              <div className="mt-3 text-[14px] text-[var(--c-warn)]">
                 {current.status === "error"
                   ? "This part could not be prepared."
                   : waitingOnServer
@@ -343,7 +343,7 @@ export default function PlayerPage() {
             {!audioUrl &&
               current?.status === "error" &&
               segErrors[segmentIdx] && (
-                <div className="mt-2 break-words rounded-lg bg-[#3A1D24] p-3 text-left font-mono text-[12px] text-[#FF5A6E]">
+                <div className="mt-2 break-words rounded-lg bg-[var(--c-danger-soft)] p-3 text-left font-mono text-[12px] text-[var(--c-danger)]">
                   Error: {segErrors[segmentIdx]}
                 </div>
               )}
@@ -353,13 +353,13 @@ export default function PlayerPage() {
                 onClick={() =>
                   segmentIdx > 0 ? goTo(segmentIdx - 1) : seekBy(-9999)
                 }
-                className="whitespace-nowrap rounded-xl bg-[#1E2836] px-4 py-3 text-[15px]"
+                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-4 py-3 text-[15px]"
               >
                 ⏮
               </button>
               <button
                 onClick={() => seekBy(-15)}
-                className="whitespace-nowrap rounded-xl bg-[#1E2836] px-4 py-3 text-[15px]"
+                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-4 py-3 text-[15px]"
               >
                 −15 s
               </button>
@@ -372,7 +372,7 @@ export default function PlayerPage() {
               </button>
               <button
                 onClick={() => seekBy(15)}
-                className="whitespace-nowrap rounded-xl bg-[#1E2836] px-4 py-3 text-[15px]"
+                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-4 py-3 text-[15px]"
               >
                 +15 s
               </button>
@@ -380,7 +380,7 @@ export default function PlayerPage() {
                 onClick={() =>
                   segmentIdx < segments.length - 1 && goTo(segmentIdx + 1)
                 }
-                className="whitespace-nowrap rounded-xl bg-[#1E2836] px-4 py-3 text-[15px]"
+                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-4 py-3 text-[15px]"
               >
                 ⏭
               </button>
@@ -388,16 +388,16 @@ export default function PlayerPage() {
 
             <button
               onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
-              className="mt-4 rounded-lg px-3 py-1 text-[14px] font-bold text-[#8A94A6] hover:text-white"
+              className="mt-4 rounded-lg px-3 py-1 text-[14px] font-bold text-[var(--c-muted)] hover:text-[var(--c-text)]"
             >
               Speed: {SPEEDS[speedIdx]}x
             </button>
           </Card>
 
-          <h2 className="mt-7 mb-1 text-[16px] font-bold text-[#8A94A6]">
+          <h2 className="mt-7 mb-1 text-[16px] font-bold text-[var(--c-muted)]">
             Parts
           </h2>
-          <p className="mb-3 text-[13px] text-[#8A94A6]">
+          <p className="mb-3 text-[13px] text-[var(--c-muted)]">
             Tap a part to listen to it.
           </p>
           <div className="flex flex-col gap-2">
@@ -413,18 +413,18 @@ export default function PlayerPage() {
                   : "○";
               const color =
                 s.status === "ready"
-                  ? "text-[#3ECF8E]"
+                  ? "text-[var(--c-ok)]"
                   : s.status === "error"
-                  ? "text-[#FF5A6E]"
-                  : "text-[#F5B759]";
+                  ? "text-[var(--c-danger)]"
+                  : "text-[var(--c-warn)]";
               return (
                 <button
                   key={s.id}
                   onClick={() => goTo(s.idx)}
                   className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 text-left transition-colors ${
                     active
-                      ? "border-[#85CED1] bg-[#1B3538]"
-                      : "border-transparent bg-[#151C26] hover:border-[#2E3A4D] hover:bg-[#1B2431]"
+                      ? "border-[#85CED1] bg-[var(--c-accent-soft)]"
+                      : "border-transparent bg-[var(--c-surface)] hover:border-[var(--c-line)] hover:bg-[var(--c-surface2)]"
                   }`}
                 >
                   <span className={`w-5 text-center font-bold ${color}`}>
@@ -436,7 +436,7 @@ export default function PlayerPage() {
                       {playing ? "PLAYING" : "SELECTED"}
                     </span>
                   )}
-                  <span className="text-[13px] text-[#8A94A6]">
+                  <span className="text-[13px] text-[var(--c-muted)]">
                     {s.status === "ready"
                       ? fmtTime(s.duration)
                       : s.status === "error"

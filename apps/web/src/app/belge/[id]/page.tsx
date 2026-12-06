@@ -61,8 +61,8 @@ function Choice({
       onClick={onClick}
       className={`flex-1 rounded-xl border-2 px-3 py-3 text-[14px] font-semibold ${
         selected
-          ? "border-[#85CED1] bg-[#1B3538] text-white"
-          : "border-transparent bg-[#1E2836] text-[#8A94A6]"
+          ? "border-[#85CED1] bg-[var(--c-accent-soft)] text-[var(--c-text)]"
+          : "border-transparent bg-[var(--c-surface2)] text-[var(--c-muted)]"
       }`}
     >
       {children}
@@ -182,14 +182,14 @@ export default function ModePage() {
 
   return (
     <Shell back="/library">
-      {docQuery.isLoading && <p className="text-[#8A94A6]">Loading…</p>}
+      {docQuery.isLoading && <p className="text-[var(--c-muted)]">Loading…</p>}
       {docQuery.isError && (
-        <p className="text-[#FF5A6E]">{(docQuery.error as Error).message}</p>
+        <p className="text-[var(--c-danger)]">{(docQuery.error as Error).message}</p>
       )}
       {doc && (
         <>
           <h1 className="text-[24px] font-extrabold [overflow-wrap:anywhere]">{doc.title}</h1>
-          <p className="mt-1 text-[13px] text-[#8A94A6]">
+          <p className="mt-1 text-[13px] text-[var(--c-muted)]">
             {doc.file_type === "web"
               ? "Web page"
               : doc.file_type === "images"
@@ -202,7 +202,7 @@ export default function ModePage() {
             {doc.language ? ` · ${langName(doc.language)}` : ""}
           </p>
 
-          <h2 className="mt-7 mb-3 text-[16px] font-bold text-[#8A94A6]">
+          <h2 className="mt-7 mb-3 text-[16px] font-bold text-[var(--c-muted)]">
             How would you like to listen?
           </h2>
           <div className="flex flex-col gap-3">
@@ -211,14 +211,14 @@ export default function ModePage() {
                 <Card
                   className={`border-2 ${
                     mode === m
-                      ? "border-[#85CED1] bg-[#1B3538]"
+                      ? "border-[#85CED1] bg-[var(--c-accent-soft)]"
                       : "border-transparent"
                   }`}
                 >
                   <div className="text-[20px] font-extrabold">
                     {MODE_INFO[m].name}
                   </div>
-                  <div className="text-[14px] text-[#8A94A6]">
+                  <div className="text-[14px] text-[var(--c-muted)]">
                     {MODE_INFO[m].desc}
                   </div>
                 </Card>
@@ -228,7 +228,7 @@ export default function ModePage() {
 
           {mode === "explain" && (
             <>
-              <h3 className="mt-6 mb-2 text-[14px] font-bold text-[#8A94A6]">
+              <h3 className="mt-6 mb-2 text-[14px] font-bold text-[var(--c-muted)]">
                 Style
               </h3>
               <div className="flex gap-2">
@@ -246,12 +246,12 @@ export default function ModePage() {
                 </Choice>
               </div>
               {!podcastAllowed && podcastNote && (
-                <p className="mt-2 text-[12px] text-[#8A94A6]">
+                <p className="mt-2 text-[12px] text-[var(--c-muted)]">
                   The two-host podcast is part of the trial week and the Plus and Pro plans
                   (coming soon).
                 </p>
               )}
-              <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
+              <h3 className="mt-5 mb-2 text-[14px] font-bold text-[var(--c-muted)]">
                 Length
               </h3>
               <div className="flex gap-2">
@@ -279,7 +279,7 @@ export default function ModePage() {
 
           {doc.page_selectable && maxPage > 1 && (
             <>
-              <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
+              <h3 className="mt-5 mb-2 text-[14px] font-bold text-[var(--c-muted)]">
                 {paged ? "Pages" : "Sections"}{" "}
                 <span className="font-normal">
                   ({maxPage} {paged ? "pages" : "sections"})
@@ -303,13 +303,13 @@ export default function ModePage() {
                 </Choice>
               </div>
               {pageMode === "some" && !paged && doc.parts && (
-                <div className="mt-2 flex max-h-[320px] flex-col gap-1 overflow-y-auto rounded-xl bg-[#151C26] p-2">
+                <div className="mt-2 flex max-h-[320px] flex-col gap-1 overflow-y-auto rounded-xl bg-[var(--c-surface)] p-2">
                   {doc.parts.map((p) => {
                     const on = (pageCheck.pages ?? []).includes(p.n);
                     return (
                       <label
                         key={p.n}
-                        className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-[#1B2431]"
+                        className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-[var(--c-surface2)]"
                       >
                         <input
                           type="checkbox"
@@ -324,7 +324,7 @@ export default function ModePage() {
                           className="mt-1 h-4 w-4 shrink-0 accent-[#85CED1]"
                         />
                         <span className="min-w-0 text-[14px] [overflow-wrap:anywhere]">
-                          <span className="text-[#8A94A6]">{p.n}. </span>
+                          <span className="text-[var(--c-muted)]">{p.n}. </span>
                           {p.title}
                         </span>
                       </label>
@@ -333,7 +333,7 @@ export default function ModePage() {
                 </div>
               )}
               {pageMode === "some" && !paged && doc.parts && (
-                <p className={`mt-1 text-[12px] ${pageSpec ? "text-[#8A94A6]" : "text-[#FF5A6E]"}`}>
+                <p className={`mt-1 text-[12px] ${pageSpec ? "text-[var(--c-muted)]" : "text-[var(--c-danger)]"}`}>
                   {pageCheck.pages
                     ? `${pageCheck.pages.length} ${pageCheck.pages.length === 1 ? "section" : "sections"} selected`
                     : "Choose at least one section."}
@@ -354,11 +354,11 @@ export default function ModePage() {
                     autoCapitalize="off"
                     spellCheck={false}
                     placeholder="e.g. 1-3, 5, 8"
-                    className="w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#85CED1]"
+                    className="w-full rounded-xl border-2 border-[var(--c-line)] bg-[var(--c-surface)] px-4 py-3 text-[16px] text-[var(--c-text)] outline-none focus:border-[#85CED1]"
                   />
                   <p
                     className={`mt-1 text-[12px] ${
-                      pageHintIsError ? "text-[#FF5A6E]" : "text-[#8A94A6]"
+                      pageHintIsError ? "text-[var(--c-danger)]" : "text-[var(--c-muted)]"
                     }`}
                   >
                     {pageHint}
@@ -370,7 +370,7 @@ export default function ModePage() {
 
           {(doc.image_count ?? 0) > 0 && mode !== "abstract" && (
             <>
-              <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
+              <h3 className="mt-5 mb-2 text-[14px] font-bold text-[var(--c-muted)]">
                 Describe images{" "}
                 <span className="font-normal">
                   ({doc.image_count}{" "}
@@ -395,20 +395,20 @@ export default function ModePage() {
                   Off
                 </Choice>
               </div>
-              <p className="mt-2 text-[12px] text-[#8A94A6]">
+              <p className="mt-2 text-[12px] text-[var(--c-muted)]">
                 Charts, diagrams and photos are briefly described aloud. The
                 first listen takes a few extra seconds to prepare.
               </p>
             </>
           )}
 
-          <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
+          <h3 className="mt-5 mb-2 text-[14px] font-bold text-[var(--c-muted)]">
             {mode === "read" ? "Read in" : "Listening language"}
           </h3>
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as "auto" | LangCode)}
-            className="w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#85CED1]"
+            className="w-full rounded-xl border-2 border-[var(--c-line)] bg-[var(--c-surface)] px-4 py-3 text-[16px] text-[var(--c-text)] outline-none focus:border-[#85CED1]"
           >
             <option value="auto">
               {doc.language
@@ -422,14 +422,14 @@ export default function ModePage() {
             ))}
           </select>
           {mode === "read" && language !== "auto" && (
-            <p className="mt-2 text-[12px] text-[#8A94A6]">
+            <p className="mt-2 text-[12px] text-[var(--c-muted)]">
               The text is translated into {langName(language)} and then read
               aloud. Preparing takes a little longer.
             </p>
           )}
 
           {error && (
-            <div className="mt-4 rounded-xl bg-[#3A1D24] p-3 text-[14px] text-[#FF5A6E]">
+            <div className="mt-4 rounded-xl bg-[var(--c-danger-soft)] p-3 text-[14px] text-[var(--c-danger)]">
               {error}
             </div>
           )}

@@ -54,10 +54,10 @@ export function SocialSignInButtons({ callbackUrl }: { callbackUrl: string }) {
 
   return (
     <div className="flex flex-col gap-[12px]">
-      <div className="flex items-center gap-[8px] text-[12px] text-gray-400">
-        <span className="h-px flex-1 bg-gray-200" />
+      <div className="flex items-center gap-[8px] text-[12px] text-[var(--c-muted)]">
+        <span className="h-px flex-1 bg-[var(--c-line)]" />
         or
-        <span className="h-px flex-1 bg-gray-200" />
+        <span className="h-px flex-1 bg-[var(--c-line)]" />
       </div>
 
       {enabledProviders.map((provider) => (
@@ -68,14 +68,14 @@ export function SocialSignInButtons({ callbackUrl }: { callbackUrl: string }) {
           onClick={() => {
             void onClick(provider);
           }}
-          className="flex items-center justify-center gap-[8px] rounded-[8px] border border-gray-300 bg-white p-[12px] text-[16px] font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          className="flex items-center justify-center gap-[8px] rounded-[12px] border border-[var(--c-line)] bg-[var(--c-surface)] p-[12px] text-[16px] font-medium text-[var(--c-text)] hover:bg-[var(--c-surface2)] disabled:opacity-50"
         >
           {pending === provider ? 'Redirecting…' : `Continue with ${PROVIDER_LABELS[provider]}`}
         </button>
       ))}
 
       {error && (
-        <div className="rounded-[8px] bg-red-50 p-[10px] text-[14px] text-red-600">{error}</div>
+        <div className="rounded-[8px] bg-[var(--c-danger-soft)] p-[10px] text-[14px] text-[var(--c-danger)]">{error}</div>
       )}
     </div>
   );

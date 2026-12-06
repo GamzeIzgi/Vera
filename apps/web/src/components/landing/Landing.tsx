@@ -1,7 +1,7 @@
 // Vera — public home page for visitors who are not signed in (server-rendered for SEO).
 
 import { Logo, LogoMark } from "./Logo";
-import { ThemeToggle, themeInitScript } from "./ThemeToggle";
+import { ThemeToggle } from "./ThemeToggle";
 import s from "./landing.module.css";
 
 const CONTACT = "info@heyvera.live";
@@ -129,7 +129,6 @@ export default function Landing({
 }) {
   return (
     <div className={s.page}>
-      <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
 

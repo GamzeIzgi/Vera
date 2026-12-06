@@ -30,9 +30,9 @@ const MAX_PHOTOS = 30;
 
 function StatusBadge({ status }: { status: Doc["status"] }) {
   const map = {
-    processing: ["Processing", "text-[#F5B759]"],
-    ready: ["Ready", "text-[#3ECF8E]"],
-    error: ["Error", "text-[#FF5A6E]"],
+    processing: ["Processing", "text-[var(--c-warn)]"],
+    ready: ["Ready", "text-[var(--c-ok)]"],
+    error: ["Error", "text-[var(--c-danger)]"],
   } as const;
   const [label, color] = map[status];
   return <span className={`shrink-0 text-[12px] font-semibold ${color}`}>{label}</span>;
@@ -222,12 +222,12 @@ export default function Library() {
       <Shell>
         <div className="flex flex-col items-center gap-4 py-24 text-center">
           {deletedNotice && (
-              <div className="rounded-xl bg-[#1E2836] px-4 py-3 text-[14px] text-[#3ECF8E]">
+              <div className="rounded-xl bg-[var(--c-surface2)] px-4 py-3 text-[14px] text-[var(--c-ok)]">
                 Your account and all of its data have been deleted.
               </div>
             )}
           <h1 className="text-[34px] font-extrabold">Vera</h1>
-          <p className="max-w-[380px] text-[15px] text-[#8A94A6]">
+          <p className="max-w-[380px] text-[15px] text-[var(--c-muted)]">
             Listen to your PDFs and PowerPoint decks on the go: read word for
             word, explained, or summed up in 5 minutes.
           </p>
@@ -240,7 +240,7 @@ export default function Library() {
             </a>
             <a
               href="/account/signup?callbackUrl=/library"
-              className="rounded-2xl bg-[#1E2836] px-8 py-3 text-[16px] font-bold"
+              className="rounded-2xl bg-[var(--c-surface2)] px-8 py-3 text-[16px] font-bold"
             >
               Sign up
             </a>
@@ -256,7 +256,7 @@ export default function Library() {
   return (
     <Shell>
       <h1 className="text-[28px] font-extrabold">Library</h1>
-      <p className="mt-1 text-[14px] text-[#8A94A6]">
+      <p className="mt-1 text-[14px] text-[var(--c-muted)]">
         Listen to your documents and web articles.
       </p>
       <UsageNote className="mt-4" />
@@ -291,7 +291,7 @@ export default function Library() {
           disabled={!!busy}
           aria-label="Take a photo of a page"
           title="Take a photo of a page"
-          className="flex w-[60px] shrink-0 items-center justify-center rounded-2xl bg-[#1E2836] text-white disabled:opacity-60"
+          className="flex w-[60px] shrink-0 items-center justify-center rounded-2xl bg-[var(--c-surface2)] text-[var(--c-text)] disabled:opacity-60"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" />
@@ -299,7 +299,7 @@ export default function Library() {
           </svg>
         </button>
       </div>
-      <p className="mt-2 text-center text-[12px] text-[#8A94A6]">
+      <p className="mt-2 text-center text-[12px] text-[var(--c-muted)]">
         PDF, Word, PowerPoint, TXT, Markdown, RTF or photos of pages · up to {MAX_DOCUMENT_MB} MB
       </p>
       <form
@@ -317,37 +317,37 @@ export default function Library() {
           autoComplete="off"
           autoCapitalize="off"
           placeholder="…or paste a link: article, PDF, Google Doc"
-          className="min-w-0 flex-1 rounded-2xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[15px] text-white outline-none focus:border-[#85CED1]"
+          className="min-w-0 flex-1 rounded-2xl border-2 border-[var(--c-line)] bg-[var(--c-surface)] px-4 py-3 text-[15px] text-[var(--c-text)] outline-none focus:border-[#85CED1]"
         />
         <button
           type="submit"
           disabled={!!busy || !link.trim()}
-          className="shrink-0 rounded-2xl bg-[#1E2836] px-5 text-[15px] font-bold text-white disabled:opacity-50"
+          className="shrink-0 rounded-2xl bg-[var(--c-surface2)] px-5 text-[15px] font-bold text-[var(--c-text)] disabled:opacity-50"
         >
           Add
         </button>
       </form>
 
       {error && (
-        <div className="mt-3 rounded-xl bg-[#3A1D24] p-3 text-[14px] text-[#FF5A6E]">
+        <div className="mt-3 rounded-xl bg-[var(--c-danger-soft)] p-3 text-[14px] text-[var(--c-danger)]">
           {error}
         </div>
       )}
 
       {narrations.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 text-[16px] font-bold text-[#8A94A6]">
+          <h2 className="mb-3 text-[16px] font-bold text-[var(--c-muted)]">
             Recent listens
           </h2>
           <div className="flex flex-col gap-2">
             {narrations.slice(0, 5).map((n) => (
               <Link key={n.id} href={`/dinle/${n.id}`}>
-                <Card className="flex items-center gap-3 py-4 hover:bg-[#1E2836]">
+                <Card className="flex items-center gap-3 py-4 hover:bg-[var(--c-surface2)]">
                   <div className="min-w-0 flex-1">
                     <div className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">
                       {n.document_title}
                     </div>
-                    <div className="text-[13px] text-[#8A94A6]">
+                    <div className="text-[13px] text-[var(--c-muted)]">
                       {modeLabel(n.mode, n.style)} · {Number(n.ready_count)}/
                       {Number(n.total_count)} parts ready
                     </div>
@@ -359,11 +359,11 @@ export default function Library() {
                       e.stopPropagation();
                       void remove("narrations", n.id, n.document_title);
                     }}
-                    className="shrink-0 rounded-lg px-2 py-1 text-[13px] text-[#8A94A6] hover:bg-[#3A1D24] hover:text-[#FF5A6E]"
+                    className="shrink-0 rounded-lg px-2 py-1 text-[13px] text-[var(--c-muted)] hover:bg-[var(--c-danger-soft)] hover:text-[var(--c-danger)]"
                   >
                     Delete
                   </button>
-                  <span className="shrink-0 text-[#85CED1]">▶</span>
+                  <span className="shrink-0 text-[var(--c-accent-text)]">▶</span>
                 </Card>
               </Link>
             ))}
@@ -372,13 +372,13 @@ export default function Library() {
       )}
 
       <section className="mt-8">
-        <h2 className="mb-3 text-[16px] font-bold text-[#8A94A6]">Documents</h2>
+        <h2 className="mb-3 text-[16px] font-bold text-[var(--c-muted)]">Documents</h2>
         {docsQuery.isLoading ? (
-          <p className="text-[#8A94A6]">Loading…</p>
+          <p className="text-[var(--c-muted)]">Loading…</p>
         ) : docsQuery.isError ? (
-          <p className="text-[#FF5A6E]">{(docsQuery.error as Error).message}</p>
+          <p className="text-[var(--c-danger)]">{(docsQuery.error as Error).message}</p>
         ) : docs.length === 0 ? (
-          <p className="py-10 text-center text-[#8A94A6]">
+          <p className="py-10 text-center text-[var(--c-muted)]">
             No documents yet. Add your first one with the button above.
           </p>
         ) : (
@@ -387,12 +387,12 @@ export default function Library() {
               const body = (
                 <Card
                   className={
-                    d.status === "ready" ? "hover:bg-[#1E2836]" : "opacity-70"
+                    d.status === "ready" ? "hover:bg-[var(--c-surface2)]" : "opacity-70"
                   }
                 >
                   <div className="flex items-center gap-4">
                     <div
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#1E2836] text-[12px] font-bold ${
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--c-surface2)] text-[12px] font-bold ${
                         fileTypeInfo(d.file_type).color
                       }`}
                     >
@@ -402,7 +402,7 @@ export default function Library() {
                       <div className="line-clamp-2 font-bold [overflow-wrap:anywhere]">
                         {d.title}
                       </div>
-                      <div className="text-[13px] text-[#8A94A6]">
+                      <div className="text-[13px] text-[var(--c-muted)]">
                         {fileTypeInfo(d.file_type).paged
                           ? `${d.page_count} ${Number(d.page_count) === 1 ? "page" : "pages"}`
                           : `${d.page_count} ${Number(d.page_count) === 1 ? "section" : "sections"}`}
@@ -416,13 +416,13 @@ export default function Library() {
                         e.stopPropagation();
                         void remove("documents", d.id, d.title);
                       }}
-                      className="shrink-0 rounded-lg px-2 py-1 text-[13px] text-[#8A94A6] hover:bg-[#3A1D24] hover:text-[#FF5A6E]"
+                      className="shrink-0 rounded-lg px-2 py-1 text-[13px] text-[var(--c-muted)] hover:bg-[var(--c-danger-soft)] hover:text-[var(--c-danger)]"
                     >
                       Delete
                     </button>
                   </div>
                   {d.status === "error" && d.error_message && (
-                    <div className="mt-2 text-[12px] text-[#FF5A6E] [overflow-wrap:anywhere]">
+                    <div className="mt-2 text-[12px] text-[var(--c-danger)] [overflow-wrap:anywhere]">
                       {d.error_message}
                     </div>
                   )}
@@ -439,12 +439,12 @@ export default function Library() {
           </div>
         )}
       </section>
-      <p className="mt-10 text-center text-[13px] text-[#8A94A6]">
-        <a href="/" className="underline-offset-4 hover:text-white hover:underline">
+      <p className="mt-10 text-center text-[13px] text-[var(--c-muted)]">
+        <a href="/" className="underline-offset-4 hover:text-[var(--c-text)] hover:underline">
           About Vera
         </a>
         <span className="mx-2">·</span>
-        <a href="/privacy" className="underline-offset-4 hover:text-white hover:underline">
+        <a href="/privacy" className="underline-offset-4 hover:text-[var(--c-text)] hover:underline">
           Privacy
         </a>
       </p>

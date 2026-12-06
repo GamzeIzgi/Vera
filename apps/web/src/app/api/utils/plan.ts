@@ -43,6 +43,8 @@ export interface PlanStatus {
     status: string | null;
     cancelAtPeriodEnd: boolean;
     renewsAt: string | null;
+    /** only for UNLIMITED_EMAILS accounts: what the server sees of the Stripe setup */
+    setup?: { key: string; webhook: boolean };
   };
 }
 
@@ -81,6 +83,20 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
   };
 
   if (email && unlimitedEmails().includes(email)) {
+    const key = process.env.STRIPE_SECRET_KEY || "";
+    billing.setup = {
+      // Never the key itself: only which kind it is.
+      key: !key
+        ? "missing"
+        : /^(sk|rk)_live_/.test(key)
+        ? "live secret key"
+        : /^(sk|rk)_test_/.test(key)
+        ? "test secret key"
+        : key.startsWith("pk_")
+        ? "publishable key (wrong one: use the secret key sk_live_…)"
+        : "unknown format",
+      webhook: !!process.env.STRIPE_WEBHOOK_SECRET,
+    };
     return {
       plan: "unlimited",
       limitSeconds: null,

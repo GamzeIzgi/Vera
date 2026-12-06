@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { themeInitScript } from "@/components/landing/theme-script";
 import type { Metadata } from "next";
 import "./global.css";
 import { Providers } from "./providers";
@@ -62,8 +63,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Applies the remembered light/dark choice before the page paints (all pages). */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link
           rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
@@ -71,7 +74,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Vercel Web Analytics: cookieless visitor counts (enabled in the Vercel project). */}
         <script defer src="/_vercel/insights/script.js" />
       </head>
-      <body className="bg-[#0B0F14]">
+      <body className="bg-[var(--c-bg)] text-[var(--c-text)]">
         <Providers>{children}</Providers>
       </body>
     </html>

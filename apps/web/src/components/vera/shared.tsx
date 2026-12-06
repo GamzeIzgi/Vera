@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
 import { LogoMark } from "@/components/landing/Logo";
+import { ThemeToggle } from "@/components/landing/ThemeToggle";
 
 export type Mode = "read" | "explain" | "abstract";
 
@@ -146,17 +147,17 @@ export async function uploadFile(file: File): Promise<string> {
 
 // Document types: badge text and colour; paged = real pages/slides (others have parts).
 export const FILE_TYPE_INFO: Record<string, { label: string; color: string; paged: boolean }> = {
-  pdf: { label: "PDF", color: "text-[#85CED1]", paged: true },
-  pptx: { label: "PPTX", color: "text-[#F5B759]", paged: true },
+  pdf: { label: "PDF", color: "text-[var(--c-accent-text)]", paged: true },
+  pptx: { label: "PPTX", color: "text-[var(--c-warn)]", paged: true },
   docx: { label: "DOCX", color: "text-[#6FA8FF]", paged: false },
-  txt: { label: "TXT", color: "text-[#8A94A6]", paged: false },
-  md: { label: "MD", color: "text-[#8A94A6]", paged: false },
-  rtf: { label: "RTF", color: "text-[#8A94A6]", paged: false },
-  web: { label: "WEB", color: "text-[#3ECF8E]", paged: false },
-  images: { label: "PHOTO", color: "text-[#F5B759]", paged: true },
+  txt: { label: "TXT", color: "text-[var(--c-muted)]", paged: false },
+  md: { label: "MD", color: "text-[var(--c-muted)]", paged: false },
+  rtf: { label: "RTF", color: "text-[var(--c-muted)]", paged: false },
+  web: { label: "WEB", color: "text-[var(--c-ok)]", paged: false },
+  images: { label: "PHOTO", color: "text-[var(--c-warn)]", paged: true },
 };
 export const fileTypeInfo = (t: string) =>
-  FILE_TYPE_INFO[t] ?? { label: t.toUpperCase(), color: "text-[#8A94A6]", paged: false };
+  FILE_TYPE_INFO[t] ?? { label: t.toUpperCase(), color: "text-[var(--c-muted)]", paged: false };
 
 export function fmtTime(sec: number | null | undefined): string {
   if (sec == null || !isFinite(sec)) return "–:––";
@@ -173,16 +174,16 @@ export function Shell({
 }) {
   const { data: session } = authClient.useSession();
   return (
-    <div className="min-h-screen bg-[#0B0F14] text-[#F2F5F7]">
+    <div className="min-h-screen bg-[var(--c-bg)] text-[var(--c-text)]">
       {/* Sticky, so the way back to the library is always one tap away (also on long pages). */}
       {/* Plain links (full page loads): they always work, also right after a new
           version goes live while an older page is still open on the phone. */}
-      <header className="sticky top-0 z-20 border-b border-[#1B2330] bg-[#0B0F14]/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-[var(--c-line)] bg-[color-mix(in_srgb,var(--c-bg)_95%,transparent)] backdrop-blur">
         <div className="mx-auto flex max-w-[760px] items-center gap-3 px-5 py-3">
           {back ? (
             <a
               href={back}
-              className="rounded-lg px-2 py-2 text-[15px] text-[#8A94A6] hover:text-white"
+              className="rounded-lg px-2 py-2 text-[15px] text-[var(--c-muted)] hover:text-[var(--c-text)]"
             >
               ← {back === "/library" ? "Library" : "Back"}
             </a>
@@ -197,8 +198,9 @@ export function Shell({
             vera
           </a>
           <div className="flex-1" />
+          <ThemeToggle className="grid h-9 w-9 place-items-center rounded-full text-[var(--c-muted)] hover:bg-[var(--c-surface2)] hover:text-[var(--c-text)]" />
           {session?.user ? (
-            <a href="/account" className="px-1 py-2 text-[13px] text-[#8A94A6] hover:text-white">
+            <a href="/account" className="px-1 py-2 text-[13px] text-[var(--c-muted)] hover:text-[var(--c-text)]">
               My account
             </a>
           ) : null}
@@ -217,7 +219,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={`rounded-2xl bg-[#151C26] p-5 ${className}`}>
+    <div className={`rounded-2xl bg-[var(--c-surface)] p-5 ${className}`}>
       {children}
     </div>
   );
@@ -239,6 +241,7 @@ export interface Usage {
     status: string | null;
     cancelAtPeriodEnd: boolean;
     renewsAt: string | null;
+    setup?: { key: string; webhook: boolean };
   };
 }
 
@@ -284,12 +287,12 @@ export function UsageNote({ className = "" }: { className?: string }) {
       ? Math.min(100, (data.usedSeconds / data.limitSeconds) * 100)
       : 0;
   return (
-    <div className={`rounded-xl bg-[#151C26] px-4 py-3 text-[13px] ${className}`}>
-      <div className={empty ? "text-[#F5B759]" : "text-[#8A94A6]"}>
+    <div className={`rounded-xl bg-[var(--c-surface)] px-4 py-3 text-[13px] ${className}`}>
+      <div className={empty ? "text-[var(--c-warn)]" : "text-[var(--c-muted)]"}>
         {line}
         {empty ? " Listening again to what you already made stays free." : ""}
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#1E2836]">
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--c-surface2)]">
         <div className="h-full rounded-full bg-[#85CED1]" style={{ width: `${pct}%` }} />
       </div>
     </div>
