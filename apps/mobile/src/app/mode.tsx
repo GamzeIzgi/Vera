@@ -36,6 +36,10 @@ const LANGS: [string, string][] = [
   ['fr', 'French'],
   ['es', 'Spanish'],
   ['it', 'Italian'],
+  ['pt', 'Portuguese'],
+  ['nl', 'Dutch'],
+  ['pl', 'Polish'],
+  ['id', 'Indonesian'],
 ];
 
 function languageOptions(docLanguage?: string | null): { code: string; label: string }[] {

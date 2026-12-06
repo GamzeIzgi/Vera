@@ -21,6 +21,10 @@ const LANGS = [
   ["fr", "French"],
   ["es", "Spanish"],
   ["it", "Italian"],
+  ["pt", "Portuguese"],
+  ["nl", "Dutch"],
+  ["pl", "Polish"],
+  ["id", "Indonesian"],
 ] as const;
 type LangCode = (typeof LANGS)[number][0];
 const langName = (code: string | null | undefined) =>

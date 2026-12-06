@@ -1,6 +1,6 @@
 // Languages Vera can read and speak (v0.7), and a light document-language detector.
 
-export const LANGUAGES = ['en', 'tr', 'de', 'fr', 'es', 'it'] as const;
+export const LANGUAGES = ['en', 'tr', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'pl', 'id'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 export function isLanguage(v: unknown): v is Language {
@@ -15,6 +15,10 @@ export const LANG_NAME_TR: Record<Language, string> = {
   fr: 'Fransızca',
   es: 'İspanyolca',
   it: 'İtalyanca',
+  pt: 'Portekizce',
+  nl: 'Felemenkçe',
+  pl: 'Lehçe',
+  id: 'Endonezce',
 };
 
 // Label for a spoken visual description ("Image: …") in each language.
@@ -25,6 +29,10 @@ export const IMAGE_LABEL: Record<Language, string> = {
   fr: 'Image',
   es: 'Imagen',
   it: 'Immagine',
+  pt: 'Imagem',
+  nl: 'Afbeelding',
+  pl: 'Obraz',
+  id: 'Gambar',
 };
 
 // Spoken when a part has nothing to read aloud.
@@ -35,6 +43,10 @@ export const NOTHING_TO_READ: Record<Language, string> = {
   fr: "Cette partie ne contient pas de texte à lire à voix haute.",
   es: 'En esta parte no hay texto para leer en voz alta.',
   it: 'In questa parte non c’è testo da leggere ad alta voce.',
+  pt: 'Nesta parte não há texto para ler em voz alta.',
+  nl: 'In dit deel staat geen tekst om voor te lezen.',
+  pl: 'W tej części nie ma tekstu do przeczytania na głos.',
+  id: 'Bagian ini tidak berisi teks untuk dibacakan.',
 };
 
 // Frequent short words per language. Counting them is enough to tell these
@@ -46,6 +58,10 @@ const STOPWORDS: Record<Language, string[]> = {
   fr: ['le', 'la', 'les', 'et', 'des', 'est', 'une', 'du', 'que', 'pour', 'dans', 'qui', 'pas', 'sur', 'au', 'avec', 'sont', 'nous', 'vous', 'par'],
   es: ['el', 'la', 'los', 'las', 'y', 'que', 'es', 'por', 'para', 'con', 'una', 'del', 'se', 'no', 'su', 'al', 'como', 'más', 'pero', 'sus'],
   it: ['il', 'la', 'che', 'di', 'e', 'per', 'non', 'una', 'sono', 'con', 'del', 'della', 'gli', 'le', 'si', 'più', 'come', 'anche', 'nel', 'questo'],
+  pt: ['não', 'são', 'uma', 'com', 'para', 'os', 'do', 'da', 'dos', 'das', 'em', 'no', 'na', 'ao', 'mais', 'também', 'pelo', 'pela', 'você', 'é', 'o', 'a', 'e', 'de', 'que', 'as', 'seu', 'sua', 'ele', 'ela'],
+  nl: ['het', 'een', 'van', 'en', 'is', 'dat', 'op', 'te', 'zijn', 'voor', 'met', 'niet', 'ook', 'aan', 'er', 'wordt', 'worden', 'bij', 'naar', 'wij'],
+  pl: ['i', 'w', 'z', 'na', 'się', 'nie', 'do', 'to', 'że', 'jest', 'jak', 'od', 'po', 'dla', 'przez', 'oraz', 'są', 'czy', 'tym', 'jego'],
+  id: ['yang', 'dan', 'di', 'ini', 'itu', 'dengan', 'untuk', 'dari', 'dalam', 'tidak', 'ke', 'akan', 'pada', 'adalah', 'juga', 'atau', 'oleh', 'sebagai', 'kami', 'dapat'],
 };
 
 // Most likely language of a text, or null when there is too little text to tell.
@@ -63,6 +79,9 @@ export function detectLanguage(text: string): Language | null {
   for (const w of words) for (const l of LANGUAGES) if (sets[l].has(w)) score[l]++;
   // Letters only Turkish uses are a strong hint.
   score.tr += (sample.match(/[ğış]/g) || []).length * 0.5;
+  // Portuguese and Spanish share many words; their own letters tell them apart.
+  score.pt += (sample.match(/[ãõ]|ção/g) || []).length * 0.5;
+  score.es += (sample.match(/[ñ¿¡]|ción/g) || []).length * 0.5;
   let best: Language = 'en';
   for (const l of LANGUAGES) if (score[l] > score[best]) best = l;
   return score[best] > 0 ? best : null;
@@ -76,6 +95,10 @@ export const SLIDE_WORD: Record<Language, string> = {
   fr: 'Diapositive',
   es: 'Diapositiva',
   it: 'Diapositiva',
+  pt: 'Slide',
+  nl: 'Dia',
+  pl: 'Slajd',
+  id: 'Slide',
 };
 export const NOTES_LABEL: Record<Language, string> = {
   en: 'Speaker notes',
@@ -84,4 +107,8 @@ export const NOTES_LABEL: Record<Language, string> = {
   fr: 'Notes de l’orateur',
   es: 'Notas del orador',
   it: 'Note del relatore',
+  pt: 'Notas do apresentador',
+  nl: 'Sprekersnotities',
+  pl: 'Notatki prelegenta',
+  id: 'Catatan pembicara',
 };

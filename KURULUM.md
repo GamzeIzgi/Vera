@@ -89,7 +89,7 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
 - **v0.7 (diller + İngilizce arayüz):** Arayüz tamamen İngilizce (web ve mobil, sunucu hata
   mesajları dahil). Gizlilik politikası `/privacy` (önce İngilizce, altında Türkçe);
   `/gizlilik` oraya yönlendiriyor. Desteklenen diller: en, tr, de, fr, es, it
-  (`api/utils/lang.ts`). Belge dili yüklemede tespit edilip `documents.detected_language`'e
+  (v0.7.1 ile pt, nl, pl, id de eklendi; `api/utils/lang.ts`). Belge dili yüklemede tespit edilip `documents.detected_language`'e
   yazılıyor (eski belgelerde ilk dinlemede). Dinleme dili seçimi her modda: varsayılan
   "Document language"; Read'de başka bir dil seçilirse metin önce birebir çevrilip okunuyor
   (çeviri adımı LLM ile, sonra ses). Explain/Abstract istenen dilde anlatıyor. Slayt ve
