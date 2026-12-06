@@ -11,13 +11,16 @@
 import { randomUUID } from "crypto";
 import sql from "./sql";
 import { auth } from "@/lib/auth";
+import { billingEnabled } from "@/lib/stripe";
+import { ACTIVE_STATUSES, billingRow, type BillingRow } from "./billing";
 
-export type PlanId = "trial" | "free" | "unlimited";
+export type PlanId = "trial" | "free" | "plus" | "pro" | "unlimited";
 
 export const TRIAL_DAYS = 7;
 export const TRIAL_SECONDS = 3 * 3600;
 export const FREE_MONTHLY_SECONDS = 30 * 60;
-export const OCR_PAGES = { trial: 30, free: 5, unlimited: 30 } as const;
+export const OCR_PAGES = { trial: 30, free: 5, plus: 30, pro: 30, unlimited: 30 } as const;
+export const PAID_SECONDS = { plus: 8 * 3600, pro: 25 * 3600 } as const;
 // Accounts created before limits existed get their trial from this day on.
 const LIMITS_START = Date.parse("2026-12-06T00:00:00Z");
 
@@ -32,6 +35,15 @@ export interface PlanStatus {
   periodEndsAt: string | null;
   podcast: boolean;
   ocrPages: number;
+  /** payments: whether they are switched on, and the user's subscription if any */
+  billing: {
+    enabled: boolean;
+    plan: "plus" | "pro" | null;
+    interval: "month" | "year" | null;
+    status: string | null;
+    cancelAtPeriodEnd: boolean;
+    renewsAt: string | null;
+  };
 }
 
 function unlimitedEmails(): string[] {
@@ -58,6 +70,16 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
   } | null;
   const email = (user?.email || "").toLowerCase();
 
+  const row = await billingRow(userId);
+  const billing: PlanStatus["billing"] = {
+    enabled: billingEnabled(email),
+    plan: row?.plan ?? null,
+    interval: row?.billing_interval ?? null,
+    status: row?.status ?? null,
+    cancelAtPeriodEnd: !!row?.cancel_at_period_end,
+    renewsAt: row?.current_period_end ? new Date(row.current_period_end).toISOString() : null,
+  };
+
   if (email && unlimitedEmails().includes(email)) {
     return {
       plan: "unlimited",
@@ -67,6 +89,30 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
       periodEndsAt: null,
       podcast: true,
       ocrPages: OCR_PAGES.unlimited,
+      billing,
+    };
+  }
+
+  // Paid plan: allowance per billing month (a yearly plan still gets it per month).
+  if (
+    row?.plan &&
+    row.status &&
+    ACTIVE_STATUSES.includes(row.status) &&
+    row.current_period_end &&
+    new Date(row.current_period_end) > now
+  ) {
+    const { start, end } = paidMonth(row, now);
+    const limit = PAID_SECONDS[row.plan];
+    const used = await usedSince(userId, start, end);
+    return {
+      plan: row.plan,
+      limitSeconds: limit,
+      usedSeconds: used,
+      remainingSeconds: Math.max(0, limit - used),
+      periodEndsAt: end.toISOString(),
+      podcast: true,
+      ocrPages: OCR_PAGES[row.plan],
+      billing,
     };
   }
 
@@ -84,6 +130,7 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
       periodEndsAt: trialEnd.toISOString(),
       podcast: true,
       ocrPages: OCR_PAGES.trial,
+      billing,
     };
   }
 
@@ -103,7 +150,24 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
     periodEndsAt: nextMonth.toISOString(),
     podcast: false,
     ocrPages: OCR_PAGES.free,
+    billing,
   };
+}
+
+// The current month of a subscription: monthly plans use the billing period; yearly plans
+// are split into months counted from the period start.
+function paidMonth(row: BillingRow, now: Date): { start: Date; end: Date } {
+  const periodStart = new Date(row.current_period_start ?? now);
+  const periodEnd = new Date(row.current_period_end!);
+  if (row.billing_interval !== "year") return { start: periodStart, end: periodEnd };
+  let start = periodStart;
+  for (let i = 0; i < 12; i++) {
+    const next = new Date(start);
+    next.setUTCMonth(next.getUTCMonth() + 1);
+    if (now < next || next >= periodEnd) return { start, end: next < periodEnd ? next : periodEnd };
+    start = next;
+  }
+  return { start, end: periodEnd };
 }
 
 // Message when no new audio can be made (shown in the app).
@@ -115,9 +179,17 @@ export function limitMessage(status: PlanStatus): string {
         timeZone: "UTC",
       })
     : "";
-  return status.plan === "trial"
-    ? "You have used the 3 hours of your trial week. Plus and Pro plans are coming soon; until then you can listen again to everything you have already made."
-    : `You have used this month's 30 free minutes. They renew on ${when}. Plus and Pro plans are coming soon; you can still listen again to everything you have already made.`;
+  const again = "You can still listen again to everything you have already made.";
+  const upgrade = status.billing.enabled
+    ? "Upgrade on your Account page to keep listening."
+    : "Plus and Pro plans are coming soon.";
+  if (status.plan === "trial")
+    return `You have used the 3 hours of your trial week. ${upgrade} ${again}`;
+  if (status.plan === "plus")
+    return `You have used this month's 8 hours of Plus. They renew on ${when}, or switch to Pro on your Account page. ${again}`;
+  if (status.plan === "pro")
+    return `You have used this month's 25 hours of Pro. They renew on ${when}. ${again}`;
+  return `You have used this month's 30 free minutes. They renew on ${when}. ${upgrade} ${again}`;
 }
 
 export async function recordUsage(userId: string, narrationId: string, seconds: number) {

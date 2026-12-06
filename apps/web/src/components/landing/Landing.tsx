@@ -121,9 +121,11 @@ const faqLd = {
 export default function Landing({
   signedIn = false,
   accountDeleted = false,
+  paymentsOpen = false,
 }: {
   signedIn?: boolean;
   accountDeleted?: boolean;
+  paymentsOpen?: boolean;
 }) {
   return (
     <div className={s.page}>
@@ -270,7 +272,9 @@ export default function Landing({
                 <div key={p.name} className={s.plan}>
                   <h3 className={s.planName}>{p.name}</h3>
                   <p className={s.planPrice}>{p.price}</p>
-                  <p className={s.planNote}>{p.note}</p>
+                  <p className={s.planNote}>
+                    {paymentsOpen ? p.note.replace(". Coming soon", "") : p.note}
+                  </p>
                   <ul>
                     {p.points.map((pt) => (
                       <li key={pt}>{pt}</li>
@@ -281,6 +285,14 @@ export default function Landing({
             </div>
             <p className={s.planFoot}>
               Only new audio counts. Listening again is always free. Prices in euros.
+              {paymentsOpen && (
+                <>
+                  {" "}
+                  <a href={signedIn ? "/account#plans" : "/account/signup?callbackUrl=/account%23plans"}>
+                    Choose a plan
+                  </a>
+                </>
+              )}
             </p>
           </div>
         </section>

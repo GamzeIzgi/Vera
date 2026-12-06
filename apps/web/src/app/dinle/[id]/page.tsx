@@ -313,7 +313,10 @@ export default function PlayerPage() {
 
             {!audioUrl && current && limitMsg && (
               <div className="mt-3 rounded-xl bg-[#1B3538] p-3 text-left text-[14px] text-[#CFEFF0]">
-                {limitMsg}
+                {limitMsg}{" "}
+                <a href="/account#plans" className="font-bold underline">
+                  See plans
+                </a>
               </div>
             )}
             {!audioUrl && current && !limitMsg && (

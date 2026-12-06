@@ -150,6 +150,19 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   €7,99/ay · €59/yıl, Pro €14,99/ay · €119/yıl, "coming soon"). Vercel'de `UNLIMITED_EMAILS`
   (virgülle) limitsiz hesaplar (ör. sahibinin). **Gerekli migration:**
   `2026-12-06_usage_events.sql`.
+- **v1.4 (Stripe ödeme):** Ayrı Stripe hesabı (aposto.biz organizasyonunda), **Managed Payments**
+  (Stripe satıcı: KDV, dolandırıcılık, itiraz Stripe'ta; işlem başına +%3,5). SDK yok, REST
+  (`lib/stripe.ts`, API sürümü `2026-04-22.dahlia`). Ürünler ilk kullanımda otomatik
+  oluşturuluyor: `vera_plus`, `vera_pro` (vergi kodu `txcd_10103000`), fiyatlar lookup key
+  `vera_{plus|pro}_{month|year}`, EUR, KDV dahil (€7,99/€59, €14,99/€119). Rotalar:
+  `/api/billing/checkout`, `/portal`, `/sync`, `/webhook`. Abonelik `billing` tablosunda;
+  Plus ayda 8 saat, Pro ayda 25 saat (yıllık planda da aylık). Hesap silinince abonelik hemen
+  iptal ediliyor. **Test anahtarıyla (`sk_test_`) ödeme ekranı sadece `UNLIMITED_EMAILS`
+  hesaplarına görünür**; canlı anahtar (`sk_live_`) girilince herkese açılır.
+  Vercel: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Stripe: webhook
+  `https://heyvera.live/api/billing/webhook` (olaylar: `checkout.session.completed`,
+  `customer.subscription.created`, `.updated`, `.deleted`); Settings → Billing → Customer portal
+  bir kez kaydedilmeli. **Gerekli migration:** `2026-12-06_billing.sql`.
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 
@@ -181,6 +194,7 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
 | Dosya | Ne yapar | Canlıda çalıştırıldı mı |
 |---|---|---|
 | `2026-12-06_narrations_describe_images_pages.sql` | `narrations.describe_images`, `narrations.pages` | [x] canlı (2026-12-06) · test dalı [ ] |
+| `2026-12-06_billing.sql` | `billing` tablosu (Stripe müşteri ve abonelik) | [ ] |
 | `2026-12-06_usage_events.sql` | `usage_events` tablosu (üretilen ses süresi) | [x] canlı (2026-12-06) · test dalı [ ] |
 | `2026-12-06_document_file_types.sql` | `documents.file_type` üzerindeki pdf/pptx kısıtını (varsa) kaldırır | [x] canlı (2026-12-06) · test dalı [ ] |
 | `2026-12-06_document_language.sql` | `documents.detected_language`; `narrations.language` üzerindeki tr/en kısıtını (varsa) kaldırır | [x] canlı (2026-12-06) · test dalı [ ] |

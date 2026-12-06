@@ -225,13 +225,21 @@ export function Card({
 // ---------- plan & usage (v1.3) ----------
 
 export interface Usage {
-  plan: "trial" | "free" | "unlimited";
+  plan: "trial" | "free" | "plus" | "pro" | "unlimited";
   limitSeconds: number | null;
   usedSeconds: number;
   remainingSeconds: number | null;
   periodEndsAt: string | null;
   podcast: boolean;
   ocrPages: number;
+  billing: {
+    enabled: boolean;
+    plan: "plus" | "pro" | null;
+    interval: "month" | "year" | null;
+    status: string | null;
+    cancelAtPeriodEnd: boolean;
+    renewsAt: string | null;
+  };
 }
 
 export function useUsage() {
@@ -260,6 +268,8 @@ export function usageLine(u: Usage): string | null {
   const left = fmtAllowance(u.remainingSeconds);
   if (u.plan === "trial")
     return `Trial week: ${left} of new audio left, until ${fmtDay(u.periodEndsAt!)}.`;
+  if (u.plan === "plus" || u.plan === "pro")
+    return `${u.plan === "plus" ? "Plus" : "Pro"}: ${left} of new audio left this month (renews ${fmtDay(u.periodEndsAt!)}).`;
   return `Free plan: ${left} of new audio left this month (renews ${fmtDay(u.periodEndsAt!)}).`;
 }
 

@@ -2,6 +2,8 @@ import sql from "@/app/api/utils/sql";
 import { getUserId } from "@/app/api/utils/authUser";
 import { deleteDocuments, removeFiles } from "@/app/api/utils/cleanup";
 import { auth } from "@/lib/auth";
+import { stripe } from "@/lib/stripe";
+import { billingRow } from "@/app/api/utils/billing";
 
 export const maxDuration = 300;
 
@@ -35,6 +37,24 @@ export async function DELETE(request: Request) {
     `;
     await sql`DELETE FROM narrations WHERE "userId" = ${userId}`;
     await removeFiles(leftover.map((r) => r.audio_url));
+
+    // A running subscription is cancelled right away, so the person is not charged again.
+    const bill = await billingRow(userId);
+    if (bill?.stripe_subscription_id && bill.status && bill.status !== "canceled") {
+      try {
+        await stripe("DELETE", `/subscriptions/${bill.stripe_subscription_id}`);
+      } catch (e) {
+        console.error("Could not cancel subscription on account deletion", e);
+        return Response.json(
+          {
+            error:
+              "Your subscription could not be cancelled, so the account was not deleted. Cancel it under Manage subscription, then try again, or contact us.",
+          },
+          { status: 502 }
+        );
+      }
+    }
+    if (bill) await sql`DELETE FROM billing WHERE "userId" = ${userId}`;
 
     // Sign-in data: sessions, linked accounts and the user (Better Auth's own tables).
     const ctx = await auth.$context;

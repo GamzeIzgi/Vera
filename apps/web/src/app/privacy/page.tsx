@@ -89,6 +89,11 @@ export default function PrivacyPage() {
             <strong>Neon:</strong> database (European Union, Frankfurt).
           </li>
           <li>
+            <strong>Stripe:</strong> payments for paid plans. Stripe is the seller of record for
+            subscriptions (Stripe Managed Payments) and processes your payment and billing
+            details; Vera does not see or store your card number.
+          </li>
+          <li>
             <strong>Cloudflare R2:</strong> storage for uploaded files and audio files.
           </li>
         </ul>
@@ -197,6 +202,9 @@ export default function PrivacyPage() {
           </li>
             <li>
               <strong>Neon:</strong> veritabanı (Avrupa Birliği, Frankfurt).
+            </li>
+            <li>
+              <strong>Stripe:</strong> ücretli planların ödemeleri. Abonelik satışlarında satıcı Stripe'tır (Stripe Managed Payments); ödeme ve fatura bilgilerinizi Stripe işler, Vera kart numaranızı görmez ve saklamaz.
             </li>
             <li>
               <strong>Cloudflare R2:</strong> yüklenen dosyaların ve ses dosyalarının saklanması.
