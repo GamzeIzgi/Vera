@@ -26,6 +26,30 @@ Gizli değerler (şifreler, anahtarlar) burada YOK; hepsi Vercel'de.
 
 Bir ortam değişkeni değişince Vercel'de **Redeploy** gerekir.
 
+## Test ortamı (test.heyvera.live)
+
+Yeni özellikler önce `test` dalına alınır, `test.heyvera.live`'da e-posta + şifre ile
+denenir, sonra `main`'e (canlıya) alınır. Google girişi testte kapalıdır (Google'da
+yönlendirme adresi sadece heyvera.live için tanımlı); e-posta girişi her ortamda çalışır.
+
+Bir kez yapılacak kurulum:
+
+1. **Neon:** vera projesinde `production`'dan bir dal aç, adı `test`. Bağlantı adresini
+   (pooled) kopyala.
+2. **Alan adı:** Vercel → vera → Settings → **Domains** → `test.heyvera.live` ekle,
+   "Git Branch" olarak `test` seç. Vercel'in verdiği CNAME kaydını alan adı panelinde
+   (cPanel → Zone Editor) ekle: `test` → `cname.vercel-dns.com`.
+3. **Ortam değişkenleri:** Vercel → Settings → Environment Variables. Aşağıdakileri
+   **sadece Preview** için (isteğe bağlı: "Branch = test") ekle:
+   - `DATABASE_URL` = Neon `test` dalının adresi
+   - `APP_URL` = `BETTER_AUTH_URL` = `https://test.heyvera.live`
+   - `NEXT_PUBLIC_AUTH_PROVIDERS` = boş bırak (Google butonu gizlenir)
+   Diğerleri (`BETTER_AUTH_SECRET`, Gemini, R2) Production ile aynı değerle Preview'da
+   da işaretli olsun. Sonra `test` dalının son kurulumunda **Redeploy**.
+4. Migration dosyalarını Neon'un `test` dalında da çalıştır.
+
+Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmiyor).
+
 ## Taşımadan sonra yapılan kod değişiklikleri
 
 - Anything'e özel yükleme adresi (`/_create/api/upload/`) kaldırıldı, sadece `/api/upload` kullanılıyor.
