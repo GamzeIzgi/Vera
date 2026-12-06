@@ -87,7 +87,13 @@ const faqLd = {
   })),
 };
 
-export default function Landing() {
+export default function Landing({
+  signedIn = false,
+  accountDeleted = false,
+}: {
+  signedIn?: boolean;
+  accountDeleted?: boolean;
+}) {
   return (
     <div className={s.page}>
       <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
@@ -100,13 +106,24 @@ export default function Landing() {
         </a>
         <nav className={s.nav} aria-label="Account">
           <ThemeToggle className={s.iconButton} />
-          <a href="/account/signin?callbackUrl=/" className={s.navLink}>
-            Sign in
-          </a>
+          {signedIn ? (
+            <a href="/library" className={s.navLink}>
+              Library
+            </a>
+          ) : (
+            <a href="/account/signin?callbackUrl=/library" className={s.navLink}>
+              Sign in
+            </a>
+          )}
         </nav>
       </header>
 
       <main>
+        {accountDeleted && (
+          <p className={s.notice} role="status">
+            Your account and all of its data have been deleted.
+          </p>
+        )}
         <section className={s.hero}>
           <div className={s.heroText}>
             <h1 className={s.h1}>Documents you can listen to.</h1>
@@ -116,12 +133,20 @@ export default function Landing() {
               the drive and every hour away from a screen.
             </p>
             <div className={s.ctas}>
-              <a href="/account/signup?callbackUrl=/" className={s.primary}>
-                Create an account
-              </a>
-              <a href="/account/signin?callbackUrl=/" className={s.secondary}>
-                Sign in
-              </a>
+              {signedIn ? (
+                <a href="/library" className={s.primary}>
+                  Open your library
+                </a>
+              ) : (
+                <>
+                  <a href="/account/signup?callbackUrl=/library" className={s.primary}>
+                    Create an account
+                  </a>
+                  <a href="/account/signin?callbackUrl=/library" className={s.secondary}>
+                    Sign in
+                  </a>
+                </>
+              )}
             </div>
           </div>
 
@@ -221,9 +246,15 @@ export default function Landing() {
         <section className={s.closing}>
           <LogoMark size={44} />
           <p className={s.closingText}>Your reading list, ready for the road.</p>
-          <a href="/account/signup?callbackUrl=/" className={s.primary}>
-            Create an account
-          </a>
+          {signedIn ? (
+            <a href="/library" className={s.primary}>
+              Open your library
+            </a>
+          ) : (
+            <a href="/account/signup?callbackUrl=/library" className={s.primary}>
+              Create an account
+            </a>
+          )}
         </section>
       </main>
 

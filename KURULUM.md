@@ -137,6 +137,10 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   kamera düğmesi (telefonda kamerayı açar), çoklu seçim; mobil uygulamada da çoklu fotoğraf.
   Fotoğraf sayfanın görüntüsü olarak saklanıyor (sesli anlatılmıyor, Explain başlıklar için
   bakıyor; belge silinince siliniyor). Hiç metin okunamazsa fotoğraflar hemen siliniyor.
+- **v1.2.1:** Tanıtım sayfası `/` herkese açık (giriş yapmışa "Library" / "Open your library"
+  gösterir); kütüphane `/library`'ye taşındı. Uygulama üst çubuğunda logo `/`'a, "← Library"
+  `/library`'ye gider; bağlantılar düz `<a>` (tam sayfa yükleme, telefonda eski sayfa açıkken de
+  çalışır). `/about` → `/`. Giriş/kayıt bağlantıları `callbackUrl=/library` ile.
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 

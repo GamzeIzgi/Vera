@@ -253,7 +253,7 @@ export default function PlayerPage() {
   );
 
   return (
-    <Shell back="/">
+    <Shell back="/library">
       <audio
         ref={audioRef}
         preload="auto"

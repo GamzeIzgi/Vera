@@ -1,11 +1,14 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import Landing from "@/components/landing/Landing";
-import Library from "@/components/vera/Library";
 
-// "/": the library for signed-in users, the public home page (server-rendered, for
-// search engines too) for everyone else.
-export default async function HomePage() {
+// "/": the public home page, for everyone. Signed-in visitors get a link to their
+// library instead of "Sign in" (the library lives at /library).
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   let signedIn = false;
   try {
     const session = await auth.api.getSession({ headers: await headers() });
@@ -13,5 +16,6 @@ export default async function HomePage() {
   } catch {
     signedIn = false;
   }
-  return signedIn ? <Library /> : <Landing />;
+  const params = await searchParams;
+  return <Landing signedIn={signedIn} accountDeleted={params.deleted === "1"} />;
 }

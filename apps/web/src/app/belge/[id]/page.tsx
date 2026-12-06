@@ -175,7 +175,7 @@ export default function ModePage() {
   const paged = doc ? ["pdf", "pptx", "images"].includes(doc.file_type) : true;
 
   return (
-    <Shell back="/">
+    <Shell back="/library">
       {docQuery.isLoading && <p className="text-[#8A94A6]">Loading…</p>}
       {docQuery.isError && (
         <p className="text-[#FF5A6E]">{(docQuery.error as Error).message}</p>

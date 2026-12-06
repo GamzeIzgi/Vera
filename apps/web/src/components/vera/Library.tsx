@@ -232,13 +232,13 @@ export default function Library() {
           </p>
           <div className="mt-2 flex gap-3">
             <a
-              href="/account/signin?callbackUrl=/"
+              href="/account/signin?callbackUrl=/library"
               className="rounded-2xl bg-[#85CED1] px-8 py-3 text-[16px] font-bold text-[#0B0F14]"
             >
               Sign in
             </a>
             <a
-              href="/account/signup?callbackUrl=/"
+              href="/account/signup?callbackUrl=/library"
               className="rounded-2xl bg-[#1E2836] px-8 py-3 text-[16px] font-bold"
             >
               Sign up
@@ -437,6 +437,15 @@ export default function Library() {
           </div>
         )}
       </section>
+      <p className="mt-10 text-center text-[13px] text-[#8A94A6]">
+        <a href="/" className="underline-offset-4 hover:text-white hover:underline">
+          About Vera
+        </a>
+        <span className="mx-2">·</span>
+        <a href="/privacy" className="underline-offset-4 hover:text-white hover:underline">
+          Privacy
+        </a>
+      </p>
     </Shell>
   );
 }

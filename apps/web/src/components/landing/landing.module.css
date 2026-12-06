@@ -160,6 +160,16 @@
   background: var(--line);
 }
 
+.notice {
+  max-width: 1072px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 15px;
+}
+
 /* ---------- hero ---------- */
 
 .hero {

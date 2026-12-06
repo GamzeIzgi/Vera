@@ -174,30 +174,32 @@ export function Shell({
   return (
     <div className="min-h-screen bg-[#0B0F14] text-[#F2F5F7]">
       {/* Sticky, so the way back to the library is always one tap away (also on long pages). */}
+      {/* Plain links (full page loads): they always work, also right after a new
+          version goes live while an older page is still open on the phone. */}
       <header className="sticky top-0 z-20 border-b border-[#1B2330] bg-[#0B0F14]/95 backdrop-blur">
         <div className="mx-auto flex max-w-[760px] items-center gap-3 px-5 py-3">
           {back ? (
-            <Link
+            <a
               href={back}
               className="rounded-lg px-2 py-2 text-[15px] text-[#8A94A6] hover:text-white"
             >
-              ← {back === "/" ? "Library" : "Back"}
-            </Link>
+              ← {back === "/library" ? "Library" : "Back"}
+            </a>
           ) : null}
-          <Link
+          <a
             href="/"
-            aria-label="Vera, back to the library"
+            aria-label="Vera home page"
             className="flex items-center gap-2 rounded-lg py-1 text-[22px] font-extrabold tracking-tight"
             style={{ ["--vera-mark-bg" as string]: "#85CED1", ["--vera-mark-fg" as string]: "#0B0F14" }}
           >
             <LogoMark size={26} />
             vera
-          </Link>
+          </a>
           <div className="flex-1" />
           {session?.user ? (
-            <Link href="/account" className="px-1 py-2 text-[13px] text-[#8A94A6] hover:text-white">
+            <a href="/account" className="px-1 py-2 text-[13px] text-[#8A94A6] hover:text-white">
               Account
-            </Link>
+            </a>
           ) : null}
         </div>
       </header>

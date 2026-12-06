@@ -12,10 +12,10 @@ export default function AccountPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (isPending) return <Shell back="/">{null}</Shell>;
+  if (isPending) return <Shell back="/library">{null}</Shell>;
   if (!session?.user) {
     if (typeof window !== "undefined") window.location.href = "/account/signin?callbackUrl=/account";
-    return <Shell back="/">{null}</Shell>;
+    return <Shell back="/library">{null}</Shell>;
   }
 
   async function signOut() {
@@ -38,7 +38,7 @@ export default function AccountPage() {
   }
 
   return (
-    <Shell back="/">
+    <Shell back="/library">
       <h1 className="text-[28px] font-extrabold">Account</h1>
 
       <Card className="mt-5">
@@ -84,6 +84,10 @@ export default function AccountPage() {
       </Card>
 
       <p className="mt-6 text-center text-[12px] text-[#8A94A6]">
+        <a href="/" className="underline">
+          About Vera
+        </a>
+        <span className="mx-2">·</span>
         <a href="/privacy" className="underline">
           Privacy Policy
         </a>
