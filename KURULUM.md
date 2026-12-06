@@ -127,7 +127,7 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
 | Dosya | Ne yapar | Canlıda çalıştırıldı mı |
 |---|---|---|
 | `2026-12-06_narrations_describe_images_pages.sql` | `narrations.describe_images`, `narrations.pages` | [x] canlı (2026-12-06) · test dalı [ ] |
-| `2026-12-06_document_language.sql` | `documents.detected_language`; `narrations.language` üzerindeki tr/en kısıtını (varsa) kaldırır | [ ] |
+| `2026-12-06_document_language.sql` | `documents.detected_language`; `narrations.language` üzerindeki tr/en kısıtını (varsa) kaldırır | [x] canlı (2026-12-06) · test dalı [ ] |
 
 ## Yapılacaklar
 
