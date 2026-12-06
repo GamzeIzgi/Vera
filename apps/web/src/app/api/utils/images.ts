@@ -29,6 +29,8 @@ export interface ImageAsset {
 
 const MARKER_RE = /\[\[IMG:([^\]|]+)(?:\|([^\]]*))?\]\]/g;
 
+import { IMAGE_LABEL, type Language } from "./lang";
+
 export function imageMarker(url: string, description?: string): string {
   return description
     ? `[[IMG:${url}|${sanitize(description)}]]`
@@ -62,9 +64,9 @@ export function undescribedImages(text: string): string[] {
 export function renderImages(
   text: string,
   how: "speak" | "llm" | "strip",
-  language: "tr" | "en" = "tr"
+  language: Language = "tr"
 ): string {
-  const label = language === "en" ? "Image" : "Görsel";
+  const label = IMAGE_LABEL[language] ?? "Image";
   return text
     .replace(MARKER_RE, (_all, _url, desc: string | undefined) => {
       if (how === "strip" || !desc || desc.trim().toUpperCase() === "SKIP")

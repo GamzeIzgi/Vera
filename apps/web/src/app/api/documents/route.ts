@@ -7,6 +7,7 @@ import {
 } from "@/app/api/utils/extract";
 import { attachVisuals } from "@/app/api/utils/images";
 import { randomUUID } from "crypto";
+import { detectLanguage } from "@/app/api/utils/lang";
 import {
   MAX_DOCUMENT_BYTES,
   MAX_DOCUMENT_MB,
@@ -16,12 +17,12 @@ import {
 function extractionMessage(e: unknown, fileType: string): string {
   const detail = e instanceof Error ? e.message : String(e);
   if (/password|encrypt/i.test(detail))
-    return "Bu PDF şifreli. Şifresiz bir kopyasını yükleyin.";
+    return "This PDF is password-protected. Please upload an unprotected copy.";
   if (/invalid pdf|pdf structure|bad xref|unexpected end/i.test(detail))
-    return "PDF dosyası bozuk görünüyor veya açılamadı. Dosyayı başka bir programda PDF olarak yeniden kaydedip deneyin.";
+    return "The PDF seems damaged or could not be opened. Save it again as PDF in another app and try again.";
   if (fileType === "pptx" && /zip|central directory|end of data|corrupt/i.test(detail))
-    return "PowerPoint dosyası açılamadı. Dosya bozuk olabilir ya da eski .ppt biçiminde olabilir; .pptx olarak kaydedip tekrar deneyin.";
-  return `Belgenin metni çıkarılamadı (${detail.slice(0, 160)}).`;
+    return "The PowerPoint file could not be opened. It may be damaged or in the old .ppt format; save it as .pptx and try again.";
+  return `Could not extract the text of the document (${detail.slice(0, 160)}).`;
 }
 
 export const maxDuration = 300;
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
     };
     if (!fileUrl || !fileType || (fileType !== "pdf" && fileType !== "pptx")) {
       return Response.json(
-        { error: "fileUrl ve fileType gerekli" },
+        { error: "fileUrl and fileType are required" },
         { status: 400 }
       );
     }
@@ -57,13 +58,13 @@ export async function POST(request: Request) {
     } catch (e) {
       console.error("File fetch error", e);
       return Response.json(
-        { error: "Dosya yüklendi ama sunucu dosyayı açamadı. Tekrar deneyin." },
+        { error: "The file was uploaded but the server could not open it. Please try again." },
         { status: 400 }
       );
     }
     if (buffer.length > MAX_DOCUMENT_BYTES) {
       return Response.json(
-        { error: `Dosya çok büyük. En fazla ${MAX_DOCUMENT_MB} MB yükleyebilirsiniz.` },
+        { error: `The file is too large. The maximum is ${MAX_DOCUMENT_MB} MB.` },
         { status: 413 }
       );
     }
@@ -95,18 +96,23 @@ export async function POST(request: Request) {
       status = sections.length > 0 ? "ready" : "error";
       if (sections.length === 0)
         errorMessage =
-          "Belgede okunabilir metin bulunamadı. Taranmış (fotoğraf) PDF'ler şu an desteklenmiyor.";
+          "No readable text found in the document. Scanned (image-only) PDFs are not supported yet.";
     } catch (e) {
       console.error("Extraction error", e);
       status = "error";
       errorMessage = extractionMessage(e, fileType);
     }
 
+    const detectedLanguage = sections.length
+      ? detectLanguage(sections.map((sec) => sec.content).join("\n"))
+      : null;
+
     await sql`
-      INSERT INTO documents (id, "userId", title, file_type, file_url, page_count, status, error_message)
+      INSERT INTO documents (id, "userId", title, file_type, file_url, page_count, status, error_message,
+                             detected_language)
       VALUES (${docId}, ${userId}, ${
-      title || "Belge"
-    }, ${fileType}, ${fileUrl}, ${pageCount}, ${status}, ${errorMessage})
+      title || "Document"
+    }, ${fileType}, ${fileUrl}, ${pageCount}, ${status}, ${errorMessage}, ${detectedLanguage})
     `;
 
     for (let i = 0; i < sections.length; i++) {
@@ -120,7 +126,8 @@ export async function POST(request: Request) {
 
     return Response.json({
       id: docId,
-      title: title || "Belge",
+      title: title || "Document",
+      language: detectedLanguage,
       fileType,
       pageCount,
       status,
@@ -129,7 +136,7 @@ export async function POST(request: Request) {
     });
   } catch (e) {
     console.error("POST /api/documents error", e);
-    return Response.json({ error: "Belge kaydedilemedi (sunucu hatası). Tekrar deneyin." }, { status: 500 });
+    return Response.json({ error: "Could not save the document (server error). Please try again." }, { status: 500 });
   }
 }
 

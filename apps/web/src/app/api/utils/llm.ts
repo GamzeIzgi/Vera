@@ -1,3 +1,5 @@
+import { LANG_NAME_TR, type Language } from "./lang";
+
 // LLM provider — swap providers here. Default: Google Gemini.
 // Uses LLM_API_KEY from project secrets.
 
@@ -146,7 +148,7 @@ export async function generateTextWithImages(
 // has nothing worth saying (logo, decoration, a page with only plain text).
 export async function describeImage(
   imageUrl: string,
-  language: "tr" | "en",
+  language: Language,
   kind: "page" | "picture"
 ): Promise<string> {
   const res = await exportFetch(imageUrl);
@@ -162,7 +164,7 @@ export async function describeImage(
       : "Bu, bir iş sunumundaki bir görsel.";
   const prompt = `${what}
 Arabada sesli dinleyen ve görseli göremeyen birine, görselin ne anlattığını 1–3 kısa cümleyle ${
-    language === "en" ? "İngilizce" : "Türkçe"
+    LANG_NAME_TR[language] ?? "İngilizce"
   } açıkla.
 - Grafikse: neyi ölçtüğünü, ana eğilimi ve en önemli 1–3 rakamı söyle.
 - Şema veya akışsa: ana parçaları ve nasıl bağlandıklarını söyle.

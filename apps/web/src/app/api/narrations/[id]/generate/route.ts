@@ -20,7 +20,7 @@ export async function POST(
     const idx = Number(body?.idx);
     if (!Number.isInteger(idx) || idx < 0) {
       return Response.json(
-        { error: "Geçerli bir idx gerekli" },
+        { error: "A valid idx is required" },
         { status: 400 }
       );
     }
@@ -30,7 +30,7 @@ export async function POST(
       SELECT id, status FROM narrations WHERE id = ${id} AND "userId" = ${userId}
     `;
     if (narrations.length === 0) {
-      return Response.json({ error: "Anlatım bulunamadı" }, { status: 404 });
+      return Response.json({ error: "Narration not found" }, { status: 404 });
     }
 
     // force: re-try a segment stuck in "generating" (an earlier request was cut off)
@@ -48,6 +48,6 @@ export async function POST(
     });
   } catch (e) {
     console.error("POST /api/narrations/[id]/generate error", e);
-    return Response.json({ error: "Bölüm üretilemedi" }, { status: 500 });
+    return Response.json({ error: "This part could not be prepared" }, { status: 500 });
   }
 }

@@ -16,6 +16,8 @@ import {
 } from "@/app/api/utils/pages";
 import { renderImages } from "@/app/api/utils/images";
 import { randomUUID } from "crypto";
+import { isLanguage } from "@/app/api/utils/lang";
+import { documentLanguage } from "@/app/api/utils/doc-language";
 
 export const maxDuration = 60;
 
@@ -35,12 +37,15 @@ export async function POST(request: Request) {
       typeof describeImages === "boolean" ? describeImages : null;
     if (!documentId || !["read", "explain", "abstract"].includes(mode)) {
       return Response.json(
-        { error: "documentId ve mode gerekli" },
+        { error: "documentId and mode are required" },
         { status: 400 }
       );
     }
-    if (!["tr", "en"].includes(language || "tr")) {
-      return Response.json({ error: "Geçersiz dil" }, { status: 400 });
+    // language: a language code, or "auto"/missing = the document's own language.
+    // Read in another language than the document's = read it translated.
+    const wantsAuto = language == null || language === "" || language === "auto";
+    if (!wantsAuto && !isLanguage(language)) {
+      return Response.json({ error: "Invalid language" }, { status: 400 });
     }
 
     // Verify document belongs to user and is ready
@@ -48,10 +53,10 @@ export async function POST(request: Request) {
       SELECT id, status, page_count FROM documents WHERE id = ${documentId} AND "userId" = ${userId}
     `;
     if (docs.length === 0)
-      return Response.json({ error: "Belge bulunamadı" }, { status: 404 });
+      return Response.json({ error: "Document not found" }, { status: 404 });
     if (docs[0].status !== "ready") {
       return Response.json(
-        { error: "Belge henüz hazır değil" },
+        { error: "The document is not ready yet" },
         { status: 400 }
       );
     }
@@ -63,19 +68,21 @@ export async function POST(request: Request) {
         pageList = parsePageSpec(pages, Number(docs[0].page_count) || 1);
       } catch (e) {
         return Response.json(
-          { error: e instanceof Error ? e.message : "Geçersiz sayfa seçimi" },
+          { error: e instanceof Error ? e.message : "Invalid page selection" },
           { status: 400 }
         );
       }
     }
     const pagesText = pageList ? formatPages(pageList) : null;
 
+    const narrationLanguage = wantsAuto ? await documentLanguage(documentId) : language;
+
     const narrationId = randomUUID();
     await sql`
       INSERT INTO narrations (id, "userId", "documentId", mode, style, length, language, status,
                               describe_images, pages)
       VALUES (${narrationId}, ${userId}, ${documentId}, ${mode}, ${style || null}, ${length || null},
-              ${language || "tr"}, 'generating', ${describe}, ${pagesText})
+              ${narrationLanguage}, 'generating', ${describe}, ${pagesText})
     `;
 
     // Create pending segments. Read/Explain: each section is split into short parts
@@ -83,7 +90,7 @@ export async function POST(request: Request) {
     // text is kept in "script" until the audio is made. Abstract: one segment.
     const segments: { title: string; source: string | null }[] = [];
     if (mode === "abstract") {
-      segments.push({ title: "Kısa özet", source: null });
+      segments.push({ title: "Summary", source: null });
     } else {
       const allSections = (await sql`
         SELECT title, content FROM document_sections
@@ -127,8 +134,8 @@ export async function POST(request: Request) {
       return Response.json(
         {
           error: pageList
-            ? "Seçilen sayfalarda okunacak metin bulunamadı"
-            : "Belgede okunacak metin bulunamadı",
+            ? "No readable text on the selected pages"
+            : "No readable text in the document",
         },
         { status: 400 }
       );
@@ -146,7 +153,7 @@ export async function POST(request: Request) {
     return Response.json({ id: narrationId });
   } catch (e) {
     console.error("POST /api/narrations error", e);
-    return Response.json({ error: "Anlatım başlatılamadı" }, { status: 500 });
+    return Response.json({ error: "Could not start the narration. Please try again." }, { status: 500 });
   }
 }
 

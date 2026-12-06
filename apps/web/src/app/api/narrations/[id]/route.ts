@@ -15,7 +15,7 @@ export async function GET(
     FROM narrations WHERE id = ${id} AND "userId" = ${userId}
   `;
   if (narrations.length === 0)
-    return Response.json({ error: "Anlatım bulunamadı" }, { status: 404 });
+    return Response.json({ error: "Narration not found" }, { status: 404 });
 
   const segments = await sql`
     SELECT id, idx, title, audio_url, duration, status
@@ -45,7 +45,7 @@ export async function DELETE(
   const owned =
     await sql`SELECT id FROM narrations WHERE id = ${id} AND "userId" = ${userId}`;
   if (owned.length === 0)
-    return Response.json({ error: "Anlatım bulunamadı" }, { status: 404 });
+    return Response.json({ error: "Narration not found" }, { status: 404 });
 
   await sql`DELETE FROM playback_progress WHERE "narrationId" = ${id}`;
   await sql`DELETE FROM narration_segments WHERE "narrationId" = ${id}`;

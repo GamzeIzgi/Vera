@@ -1,5 +1,5 @@
 /**
- * Kütüphane — list of user's documents + upload button.
+ * Library — list of user's documents + upload button.
  */
 import { useState, useCallback, useRef } from 'react';
 import {
@@ -39,7 +39,8 @@ const colors = {
   warning: '#F5B759',
 };
 
-const MAX_SIZE = 50 * 1024 * 1024; // 50 MB
+const MAX_SIZE = 25 * 1024 * 1024; // 25 MB, same as the web app
+const MAX_PROXY_SIZE = 4 * 1024 * 1024; // larger files must go straight to storage
 
 interface Doc {
   id: string;
@@ -53,9 +54,9 @@ interface Doc {
 
 function StatusBadge({ status }: { status: Doc['status'] }) {
   const map = {
-    processing: { label: 'İşleniyor', color: colors.warning, Icon: Clock },
-    ready: { label: 'Hazır', color: colors.success, Icon: CheckCircle2 },
-    error: { label: 'Hata', color: colors.danger, Icon: AlertCircle },
+    processing: { label: 'Processing', color: colors.warning, Icon: Clock },
+    ready: { label: 'Ready', color: colors.success, Icon: CheckCircle2 },
+    error: { label: 'Error', color: colors.danger, Icon: AlertCircle },
   } as const;
   const { label, color, Icon } = map[status];
   return (
@@ -80,7 +81,7 @@ export default function LibraryScreen() {
     queryKey: ['documents'],
     queryFn: async () => {
       const res = await authFetch('/api/documents');
-      if (!res.ok) throw new Error('Belgeler yüklenemedi');
+      if (!res.ok) throw new Error('Could not load documents');
       const data = await res.json();
       return data.documents as Doc[];
     },
@@ -107,15 +108,40 @@ export default function LibraryScreen() {
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
       if (asset.size && asset.size > MAX_SIZE) {
-        setUploadError('Dosya 50 MB sınırını aşıyor');
+        setUploadError('The file is too large. The maximum is 25 MB.');
         return;
       }
-      const name = asset.name || 'Belge';
+      const name = asset.name || 'Document';
       const isPdf = name.toLowerCase().endsWith('.pdf') || asset.mimeType === 'application/pdf';
       const fileType = isPdf ? 'pdf' : 'pptx';
 
       setUploading(true);
-      const up = await upload({
+      // Straight to storage (R2) with a presigned URL, so files over 4 MB work too.
+      let fileUrl: string | null = null;
+      try {
+        const pre = await authFetch('/api/upload/presign', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: name, size: asset.size ?? 0 }),
+        });
+        const p = await pre.json().catch(() => ({}));
+        if ([400, 401, 413].includes(pre.status)) {
+          setUploadError(p.error || 'The file could not be uploaded.');
+          return;
+        }
+        if (pre.ok && p.uploadUrl && p.fileUrl) {
+          const blob = await (await fetch(asset.uri)).blob();
+          const put = await fetch(p.uploadUrl, { method: 'PUT', body: blob });
+          if (put.ok) fileUrl = p.fileUrl;
+        }
+      } catch (e) {
+        console.warn('Direct upload failed', e);
+      }
+      if (!fileUrl && (asset.size ?? 0) > MAX_PROXY_SIZE) {
+        setUploadError('The file could not be sent to storage. Check your connection and try again.');
+        return;
+      }
+      const up = fileUrl ? { url: fileUrl, error: null } : await upload({
         reactNativeAsset: asset as unknown as Parameters<typeof upload>[0] extends never
           ? never
           : Parameters<typeof upload>[0] extends { reactNativeAsset: infer T }
@@ -123,7 +149,7 @@ export default function LibraryScreen() {
             : never,
       });
       if (up.error || !up.url) {
-        setUploadError(up.error || 'Yükleme başarısız');
+        setUploadError(up.error || 'Upload failed');
         return;
       }
 
@@ -134,7 +160,7 @@ export default function LibraryScreen() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        setUploadError(err.error || 'Belge kaydedilemedi');
+        setUploadError(err.error || 'Could not save the document');
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ['documents'] });
@@ -144,7 +170,7 @@ export default function LibraryScreen() {
       }
     } catch (e) {
       console.error(e);
-      setUploadError('Yükleme sırasında hata oluştu');
+      setUploadError('Something went wrong during the upload');
     } finally {
       setUploading(false);
       busyRef.current = false;
@@ -175,7 +201,7 @@ export default function LibraryScreen() {
       >
         <Text style={{ color: colors.text, fontSize: 28, fontWeight: '700' }}>Vera</Text>
         <Text style={{ color: colors.muted, fontSize: 15, textAlign: 'center' }}>
-          Belgelerinizi dinlemek için giriş yapın.
+          Sign in to listen to your documents.
         </Text>
         <TouchableOpacity
           onPress={signIn}
@@ -186,7 +212,7 @@ export default function LibraryScreen() {
             paddingHorizontal: 48,
           }}
         >
-          <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700' }}>Giriş yap</Text>
+          <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700' }}>Sign in</Text>
         </TouchableOpacity>
       </View>
     );
@@ -198,7 +224,7 @@ export default function LibraryScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 }}>
-        <Text style={{ color: colors.text, fontSize: 30, fontWeight: '800' }}>Kütüphane</Text>
+        <Text style={{ color: colors.text, fontSize: 30, fontWeight: '800' }}>Library</Text>
         <Text style={{ color: colors.muted, fontSize: 14, marginTop: 4 }}>
           PDF ve PowerPoint belgelerinizi dinleyin.
         </Text>
@@ -235,7 +261,7 @@ export default function LibraryScreen() {
       >
         {uploading ? <ActivityIndicator color="#fff" /> : <Plus size={24} color="#fff" />}
         <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>
-          {uploading ? 'Yükleniyor…' : 'Belge ekle'}
+          {uploading ? 'Uploading…' : 'Add document'}
         </Text>
       </TouchableOpacity>
 
@@ -255,7 +281,7 @@ export default function LibraryScreen() {
             <View style={{ alignItems: 'center', paddingVertical: 60, gap: 12 }}>
               <FileText size={48} color={colors.muted} />
               <Text style={{ color: colors.muted, fontSize: 15, textAlign: 'center' }}>
-                Henüz belge yok.{'\n'}Yukarıdaki düğmeyle ilk belgenizi ekleyin.
+                No documents yet.{'\n'}Add your first one with the button above.
               </Text>
             </View>
           ) : (
@@ -298,7 +324,7 @@ export default function LibraryScreen() {
                   {item.title}
                 </Text>
                 <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>
-                  {item.file_type.toUpperCase()} · {item.page_count} sayfa
+                  {item.file_type.toUpperCase()} · {item.page_count} pages
                 </Text>
               </View>
               {item.status === 'ready' && <Play size={22} color={colors.accent} />}
@@ -314,7 +340,7 @@ export default function LibraryScreen() {
               <StatusBadge status={item.status} />
               {item.status === 'ready' && item.section_count > 0 && (
                 <Text style={{ color: colors.muted, fontSize: 12 }}>
-                  {item.section_count} bölüm
+                  {item.section_count} sections
                 </Text>
               )}
             </View>

@@ -31,15 +31,15 @@ export function parsePageSpec(spec: string, maxPage: number): number[] {
     .split(/[,;\s]+/)
     .map((p) => p.trim())
     .filter(Boolean);
-  if (parts.length === 0) throw new Error('Sayfa seçimi boş');
+  if (parts.length === 0) throw new Error('Page selection is empty');
   for (const part of parts) {
     const m = part.match(/^(\d+)-(\d+)$/) || part.match(/^(\d+)$/);
-    if (!m) throw new Error(`Geçersiz sayfa: "${part}"`);
+    if (!m) throw new Error(`Invalid page: "${part}"`);
     const a = Number(m[1]);
     const b = m[2] !== undefined ? Number(m[2]) : a;
     const [from, to] = a <= b ? [a, b] : [b, a];
     if (from < 1 || to > maxPage) {
-      throw new Error(`Sayfa 1 ile ${maxPage} arasında olmalı ("${part}")`);
+      throw new Error(`Pages must be between 1 and ${maxPage} ("${part}")`);
     }
     for (let p = from; p <= to; p++) pages.add(p);
   }

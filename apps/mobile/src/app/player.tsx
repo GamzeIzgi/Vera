@@ -1,5 +1,5 @@
 /**
- * Oynatıcı — big controls, section list, speed, background audio, resume.
+ * Player — big controls, section list, speed, background audio, resume.
  */
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { View, Text, FlatList, TouchableOpacity } from 'react-native';
@@ -67,7 +67,7 @@ export default function PlayerScreen() {
     queryKey: ['narration', narrationId],
     queryFn: async () => {
       const res = await authFetch(`/api/narrations/${narrationId}`);
-      if (!res.ok) throw new Error('Anlatım yüklenemedi');
+      if (!res.ok) throw new Error('Could not load the narration');
       return res.json();
     },
     enabled: !!narrationId && !!isAuthenticated,
@@ -260,10 +260,10 @@ export default function PlayerScreen() {
 
   const modeLabel =
     narration?.mode === 'read'
-      ? 'Read · Aynen oku'
+      ? 'Read · Word for word'
       : narration?.mode === 'explain'
-        ? `Explain · ${narration?.style === 'podcast' ? 'Podcast' : 'Tek anlatıcı'}`
-        : 'Abstract · Kısa özet';
+        ? `Explain · ${narration?.style === 'podcast' ? 'Podcast' : 'Single narrator'}`
+        : 'Abstract · Summary';
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
@@ -284,7 +284,7 @@ export default function PlayerScreen() {
           <Text style={{ color: colors.muted, fontSize: 12 }}>{modeLabel}</Text>
           {generating && (
             <Text style={{ color: colors.warning, fontSize: 12 }}>
-              Bölümler arka planda hazırlanıyor… ({readyCount}/{segments.length})
+              Preparing parts in the background… ({readyCount}/{segments.length})
             </Text>
           )}
         </View>
@@ -308,7 +308,7 @@ export default function PlayerScreen() {
           {currentSegment?.title || '…'}
         </Text>
         <Text style={{ color: colors.muted, fontSize: 14, marginTop: 6 }}>
-          Bölüm {segmentIdx + 1}/{segments.length || 1} · {fmt(status.currentTime)} /{' '}
+          Part {segmentIdx + 1}/{segments.length || 1} · {fmt(status.currentTime)} /{' '}
           {fmt(status.duration || currentSegment?.duration)}
         </Text>
         {/* Progress bar */}
@@ -404,7 +404,7 @@ export default function PlayerScreen() {
               marginTop: 8,
             }}
           >
-            Bölümler · toplam ~{fmt(totalDuration)}
+            Parts · about {fmt(totalDuration)} in total
           </Text>
         }
         renderItem={({ item }) => {

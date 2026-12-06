@@ -1,5 +1,5 @@
 /**
- * Mod seçimi — Read / Explain / Abstract cards + options + "Hemen dinle".
+ * Mode screen — Read / Explain / Abstract cards + options + "Listen now".
  */
 import { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
@@ -23,10 +23,34 @@ const colors = {
 type Mode = 'read' | 'explain' | 'abstract';
 
 const MODES: { key: Mode; title: string; subtitle: string; Icon: typeof BookOpen }[] = [
-  { key: 'read', title: 'Read', subtitle: 'Aynen oku', Icon: BookOpen },
-  { key: 'explain', title: 'Explain', subtitle: 'Anlat', Icon: Lightbulb },
-  { key: 'abstract', title: 'Abstract', subtitle: 'Kısa özet', Icon: Zap },
+  { key: 'read', title: 'Read', subtitle: 'Word for word', Icon: BookOpen },
+  { key: 'explain', title: 'Explain', subtitle: 'Explained', Icon: Lightbulb },
+  { key: 'abstract', title: 'Abstract', subtitle: 'Summary', Icon: Zap },
 ];
+
+// Languages Vera reads and speaks (same list as the server, api/utils/lang.ts).
+const LANGS: [string, string][] = [
+  ['en', 'English'],
+  ['tr', 'Turkish'],
+  ['de', 'German'],
+  ['fr', 'French'],
+  ['es', 'Spanish'],
+  ['it', 'Italian'],
+];
+
+function languageOptions(docLanguage?: string | null): { code: string; label: string }[] {
+  const docName = LANGS.find(([c]) => c === docLanguage)?.[1];
+  return [
+    { code: 'auto', label: docName ? `Document (${docName})` : 'Document language' },
+    ...LANGS.filter(([c]) => c !== docLanguage).map(([code, label]) => ({ code, label })),
+  ];
+}
+
+function chunk<T>(items: T[], size: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size));
+  return rows;
+}
 
 function OptionChip({
   label,
@@ -72,14 +96,15 @@ export default function ModeScreen() {
   const [mode, setMode] = useState<Mode>('read');
   const [style, setStyle] = useState<'single' | 'podcast'>('single');
   const [length, setLength] = useState<'short' | 'normal' | 'full'>('normal');
-  const [language, setLanguage] = useState<'tr' | 'en'>('tr');
+  // 'auto' = the document's own language; Read in another language = translated.
+  const [language, setLanguage] = useState<string>('auto');
   const [creating, setCreating] = useState(false);
 
   const docQuery = useQuery({
     queryKey: ['document', documentId],
     queryFn: async () => {
       const res = await authFetch(`/api/documents/${documentId}`);
-      if (!res.ok) throw new Error('Belge yüklenemedi');
+      if (!res.ok) throw new Error('Could not load the document');
       return res.json();
     },
     enabled: !!documentId && !!isAuthenticated,
@@ -102,7 +127,7 @@ export default function ModeScreen() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        Alert.alert('Hata', err.error || 'Anlatım başlatılamadı');
+        Alert.alert('Error', err.error || 'Could not start');
         return;
       }
       const data = await res.json();
@@ -110,7 +135,7 @@ export default function ModeScreen() {
       router.replace({ pathname: '/player' as never, params: { narrationId: data.id } });
     } catch (e) {
       console.error(e);
-      Alert.alert('Hata', 'Bir sorun oluştu');
+      Alert.alert('Error', 'Something went wrong');
     } finally {
       setCreating(false);
     }
@@ -142,7 +167,7 @@ export default function ModeScreen() {
           </Text>
           <Text style={{ color: colors.muted, fontSize: 12 }}>
             {doc
-              ? `${doc.file_type.toUpperCase()} · ${doc.page_count} sayfa · ${sections.length} bölüm`
+              ? `${doc.file_type.toUpperCase()} · ${doc.page_count} pages · ${sections.length} sections`
               : ''}
           </Text>
         </View>
@@ -201,16 +226,16 @@ export default function ModeScreen() {
                 textTransform: 'uppercase',
               }}
             >
-              Anlatım biçimi
+              Style
             </Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <OptionChip
-                label="Tek anlatıcı"
+                label="Single narrator"
                 selected={style === 'single'}
                 onPress={() => setStyle('single')}
               />
               <OptionChip
-                label="Podcast (iki sunucu)"
+                label="Podcast (two hosts)"
                 selected={style === 'podcast'}
                 onPress={() => setStyle('podcast')}
               />
@@ -223,11 +248,11 @@ export default function ModeScreen() {
                 textTransform: 'uppercase',
               }}
             >
-              Uzunluk
+              Length
             </Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <OptionChip
-                label="Kısa"
+                label="Short"
                 selected={length === 'short'}
                 onPress={() => setLength('short')}
               />
@@ -237,7 +262,7 @@ export default function ModeScreen() {
                 onPress={() => setLength('normal')}
               />
               <OptionChip
-                label="Tam"
+                label="Full"
                 selected={length === 'full'}
                 onPress={() => setLength('full')}
               />
@@ -255,20 +280,26 @@ export default function ModeScreen() {
               textTransform: 'uppercase',
             }}
           >
-            Ses dili
+            {mode === 'read' ? 'Read in' : 'Listening language'}
           </Text>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <OptionChip
-              label="Türkçe"
-              selected={language === 'tr'}
-              onPress={() => setLanguage('tr')}
-            />
-            <OptionChip
-              label="English"
-              selected={language === 'en'}
-              onPress={() => setLanguage('en')}
-            />
-          </View>
+          {chunk(languageOptions(doc?.language), 2).map((row) => (
+            <View key={row[0].code} style={{ flexDirection: 'row', gap: 10 }}>
+              {row.map((o) => (
+                <OptionChip
+                  key={o.code}
+                  label={o.label}
+                  selected={language === o.code}
+                  onPress={() => setLanguage(o.code)}
+                />
+              ))}
+              {row.length === 1 && <View style={{ flex: 1 }} />}
+            </View>
+          ))}
+          {mode === 'read' && language !== 'auto' && (
+            <Text style={{ color: colors.muted, fontSize: 12 }}>
+              The text is translated and then read aloud. Preparing takes a little longer.
+            </Text>
+          )}
         </View>
       </ScrollView>
 
@@ -300,7 +331,7 @@ export default function ModeScreen() {
           }}
         >
           {creating && <ActivityIndicator color="#fff" />}
-          <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800' }}>Hemen dinle</Text>
+          <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800' }}>Listen now</Text>
         </TouchableOpacity>
       </View>
     </View>

@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       typeof positionSeconds !== "number"
     ) {
       return Response.json(
-        { error: "narrationId, segmentIdx ve positionSeconds gerekli" },
+        { error: "narrationId, segmentIdx and positionSeconds are required" },
         { status: 400 }
       );
     }
@@ -40,6 +40,6 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   } catch (e) {
     console.error("POST /api/playback error", e);
-    return Response.json({ error: "İlerleme kaydedilemedi" }, { status: 500 });
+    return Response.json({ error: "Could not save progress" }, { status: 500 });
   }
 }

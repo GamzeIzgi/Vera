@@ -197,7 +197,7 @@ export function splitPdfIntoSections(pages: ExtractedPage[]): DraftSection[] {
     if (cur.length === 0) return;
     const content = cur.join("\n\n");
     sections.push({
-      title: guessTitle(content, `Bölüm ${sections.length + 1}`),
+      title: guessTitle(content, `Section ${sections.length + 1}`),
       content,
       wordCount: curWords,
     });
@@ -238,11 +238,11 @@ export function splitPptxIntoSections(pages: ExtractedPage[]): DraftSection[] {
     const firstLine = group[0].text
       .split("\n")
       .find((l) => l.trim() && !l.startsWith("[[IMG:"));
-    const title = firstLine?.slice(0, 80) || `Slayt ${group[0].pageNumber}`;
+    const title = firstLine?.slice(0, 80) || `Slide ${group[0].pageNumber}`;
     const content = group
       .map((p) => {
-        let t = `${pageMarker(p.pageNumber)}\n--- Slayt ${p.pageNumber} ---\n${p.text}`;
-        if (p.notes) t += `\n[Konuşmacı notları: ${p.notes}]`;
+        let t = `${pageMarker(p.pageNumber)}\n--- Slide ${p.pageNumber} ---\n${p.text}`;
+        if (p.notes) t += `\n[Speaker notes: ${p.notes}]`;
         return t;
       })
       .join("\n\n");

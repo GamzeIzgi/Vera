@@ -6,7 +6,7 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
   metadataBase: process.env.APP_URL ? new URL(process.env.APP_URL) : null,
   title: "Vera",
-  description: "PDF ve PowerPoint belgelerinizi yolda dinleyin.",
+  description: "Listen to your PDF and PowerPoint documents on the go.",
   icons: {
     icon: "/favicon.png",
   },
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="tr">
+    <html lang="en">
       <head>
         <link
           rel="stylesheet"

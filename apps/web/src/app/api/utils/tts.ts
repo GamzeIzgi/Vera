@@ -154,9 +154,10 @@ async function callGeminiTts(
 // Single-speaker TTS. Returns MP3 buffer + duration in seconds.
 export async function synthesizeSpeech(
   text: string,
-  language: "tr" | "en"
+  language: string
 ): Promise<{ mp3: Buffer; duration: number }> {
-  const voice = language === "tr" ? VOICE_TR : VOICE_EN;
+  // The voices speak every supported language; the language comes from the text.
+  const voice = language === "en" ? VOICE_EN : VOICE_TR;
   const speechConfig = {
     voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } },
   };
@@ -178,7 +179,7 @@ export async function synthesizeSpeech(
 // Returns MP3 buffer + duration in seconds.
 export async function synthesizeDialogue(
   script: string,
-  _language: "tr" | "en"
+  _language: string
 ): Promise<{ mp3: Buffer; duration: number }> {
   const speechConfig = {
     multiSpeakerVoiceConfig: {

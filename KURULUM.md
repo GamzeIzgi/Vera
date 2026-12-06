@@ -62,7 +62,7 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
 - PDF metnindeki NUL (`\u0000`) karakterleri kaydetmeden önce temizleniyor (`api/documents/route.ts`).
 - Oynatıcı (web ve mobil): metin adımından sonra ses adımını da istiyor; önceden bölüm
   "hazırlanıyor"da takılıyordu.
-- `/gizlilik` gizlilik politikası sayfası eklendi (Google onay ekranı ve App Store için).
+- `/gizlilik` gizlilik politikası sayfası eklendi (Google onay ekranı ve App Store için). v0.7'den beri `/privacy`'ye yönlendiriyor.
 - Mobil uygulama kimliği: iOS `bundleIdentifier` ve Android `package` = `live.heyvera.app`.
   `apps/mobile/eas.json` içinde `EXPO_PUBLIC_APP_URL=https://heyvera.live`.
 - **v0.6 (dal `v0.6-sayfa-secimi`):** sayfa seçimi ("1-3, 5"; Read, Explain ve Kısa özet).
@@ -85,6 +85,17 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   kapanış yapmıyor, PDF'te sayfanın görüntüsünü de görüyor (görseldeki başlıkları adıyla
   söylesin, "birinci grup" demesin). Yeni yüklenen PDF'lerde sayfa görüntüsü işareti
   sayfanın başına konuyor.
+- **v0.6.3:** Explain "son olarak" ifadesini sadece listenin gerçek son öğesi için kullanıyor.
+- **v0.7 (diller + İngilizce arayüz):** Arayüz tamamen İngilizce (web ve mobil, sunucu hata
+  mesajları dahil). Gizlilik politikası `/privacy` (önce İngilizce, altında Türkçe);
+  `/gizlilik` oraya yönlendiriyor. Desteklenen diller: en, tr, de, fr, es, it
+  (`api/utils/lang.ts`). Belge dili yüklemede tespit edilip `documents.detected_language`'e
+  yazılıyor (eski belgelerde ilk dinlemede). Dinleme dili seçimi her modda: varsayılan
+  "Document language"; Read'de başka bir dil seçilirse metin önce birebir çevrilip okunuyor
+  (çeviri adımı LLM ile, sonra ses). Explain/Abstract istenen dilde anlatıyor. Slayt ve
+  konuşmacı notu etiketleri dinleme dilinde. Yeni bölüm başlıkları İngilizce
+  ("Section n", "Slide n", "Summary"); eski kayıtlardaki Türkçe başlıklar aynen kalır.
+  **Gerekli migration:** `2026-12-06_document_language.sql`.
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 
@@ -116,6 +127,7 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
 | Dosya | Ne yapar | Canlıda çalıştırıldı mı |
 |---|---|---|
 | `2026-12-06_narrations_describe_images_pages.sql` | `narrations.describe_images`, `narrations.pages` | [x] canlı (2026-12-06) · test dalı [ ] |
+| `2026-12-06_document_language.sql` | `documents.detected_language`; `narrations.language` üzerindeki tr/en kısıtını (varsa) kaldırır | [ ] |
 
 ## Yapılacaklar
 

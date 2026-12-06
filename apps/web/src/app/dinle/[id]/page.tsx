@@ -1,7 +1,7 @@
 "use client";
 
-// Vera — Oynatıcı: bölümleri sırayla çalar, gerekirse sunucudan üretmesini ister,
-// hız, 15 sn geri/ileri, kaldığı yerden devam.
+// Vera — Player: plays parts in order, asks the server to prepare them when needed,
+// speed, 15 s back/forward, resume where you left off.
 
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -45,7 +45,7 @@ export default function PlayerPage() {
   const autoPlayRef = useRef(false);
   const requestedRef = useRef<Set<number>>(new Set());
   const [segErrors, setSegErrors] = useState<Record<number, string>>({});
-  // Segments this tab is currently generating (shown as "hazırlanıyor" with a timer).
+  // Segments this tab is currently generating (shown as "preparing" with a timer).
   const [inFlight, setInFlight] = useState<Record<number, number>>({}); // idx -> start time
   const [now, setNow] = useState(() => Date.now());
   // When this tab's last request for a segment ended (to tell "server still working
@@ -264,7 +264,7 @@ export default function PlayerPage() {
         onEnded={onEnded}
       />
 
-      {q.isLoading && <p className="text-[#8A94A6]">Yükleniyor…</p>}
+      {q.isLoading && <p className="text-[#8A94A6]">Loading…</p>}
       {q.isError && (
         <p className="text-[#FF5A6E]">{(q.error as Error).message}</p>
       )}
@@ -276,7 +276,7 @@ export default function PlayerPage() {
           </div>
           {generating && (
             <div className="text-[13px] text-[#F5B759]">
-              Bölümler hazırlanıyor… ({readyCount}/{segments.length})
+              Preparing parts… ({readyCount}/{segments.length})
             </div>
           )}
 
@@ -285,7 +285,7 @@ export default function PlayerPage() {
               {current?.title || "…"}
             </div>
             <div className="mt-1 text-[14px] text-[#8A94A6]">
-              Bölüm {segmentIdx + 1}/{segments.length || 1} · {fmtTime(time)} /{" "}
+              Part {segmentIdx + 1}/{segments.length || 1} · {fmtTime(time)} /{" "}
               {fmtTime(duration || current?.duration)}
             </div>
 
@@ -306,13 +306,13 @@ export default function PlayerPage() {
             {!audioUrl && current && (
               <div className="mt-3 text-[14px] text-[#F5B759]">
                 {current.status === "error"
-                  ? "Bu bölüm üretilemedi."
+                  ? "This part could not be prepared."
                   : waitingOnServer
-                  ? "Sunucu yanıtı gecikti; bölüm arka planda hazırlanıyor olabilir, bekleniyor…"
+                  ? "The server is slow to answer; the part may still be preparing in the background. Waiting…"
                   : stuck
-                  ? "Bu bölümün hazırlanması yarıda kesilmiş."
-                  : `Bu bölüm hazırlanıyor… ${
-                      waitedSec > 0 ? `(${waitedSec} sn)` : ""
+                  ? "Preparing this part was interrupted."
+                  : `Preparing this part… ${
+                      waitedSec > 0 ? `(${waitedSec} s)` : ""
                     }`}
               </div>
             )}
@@ -321,14 +321,14 @@ export default function PlayerPage() {
                 onClick={() => requestGenerate(current.idx, true)}
                 className="mt-3 rounded-xl bg-[#F5B759] px-5 py-2 text-[14px] font-bold text-[#0B0F14]"
               >
-                ↻ Tekrar dene
+                ↻ Try again
               </button>
             )}
             {!audioUrl &&
               current?.status === "error" &&
               segErrors[segmentIdx] && (
                 <div className="mt-2 break-words rounded-lg bg-[#3A1D24] p-3 text-left font-mono text-[12px] text-[#FF5A6E]">
-                  Hata: {segErrors[segmentIdx]}
+                  Error: {segErrors[segmentIdx]}
                 </div>
               )}
 
@@ -345,12 +345,12 @@ export default function PlayerPage() {
                 onClick={() => seekBy(-15)}
                 className="whitespace-nowrap rounded-xl bg-[#1E2836] px-4 py-3 text-[15px]"
               >
-                −15 sn
+                −15 s
               </button>
               <button
                 onClick={toggle}
                 disabled={!audioUrl}
-                className="h-16 w-16 rounded-full bg-[#4F8CFF] text-[24px] font-bold text-white disabled:opacity-40"
+                className="h-16 w-16 shrink-0 rounded-full bg-[#4F8CFF] text-[24px] font-bold text-white disabled:opacity-40"
               >
                 {playing ? "❚❚" : "▶"}
               </button>
@@ -358,7 +358,7 @@ export default function PlayerPage() {
                 onClick={() => seekBy(15)}
                 className="whitespace-nowrap rounded-xl bg-[#1E2836] px-4 py-3 text-[15px]"
               >
-                +15 sn
+                +15 s
               </button>
               <button
                 onClick={() =>
@@ -374,15 +374,15 @@ export default function PlayerPage() {
               onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
               className="mt-4 rounded-lg px-3 py-1 text-[14px] font-bold text-[#8A94A6] hover:text-white"
             >
-              Hız: {SPEEDS[speedIdx]}x
+              Speed: {SPEEDS[speedIdx]}x
             </button>
           </Card>
 
           <h2 className="mt-7 mb-1 text-[16px] font-bold text-[#8A94A6]">
-            Bölümler
+            Parts
           </h2>
           <p className="mb-3 text-[13px] text-[#8A94A6]">
-            Dinlemek istediğiniz bölüme tıklayın.
+            Tap a part to listen to it.
           </p>
           <div className="flex flex-col gap-2">
             {segments.map((s) => {
@@ -417,17 +417,17 @@ export default function PlayerPage() {
                   <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{s.title}</span>
                   {active && (
                     <span className="rounded-md bg-[#4F8CFF] px-2 py-0.5 text-[11px] font-bold text-white">
-                      {playing ? "ÇALIYOR" : "SEÇİLİ"}
+                      {playing ? "PLAYING" : "SELECTED"}
                     </span>
                   )}
                   <span className="text-[13px] text-[#8A94A6]">
                     {s.status === "ready"
                       ? fmtTime(s.duration)
                       : s.status === "error"
-                      ? "Hata"
+                      ? "Error"
                       : s.status === "generating"
-                      ? "Hazırlanıyor"
-                      : "Sırada"}
+                      ? "Preparing"
+                      : "Queued"}
                   </span>
                 </button>
               );

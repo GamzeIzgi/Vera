@@ -13,25 +13,25 @@ export const dynamic = 'force-dynamic';
 export async function POST(request: Request) {
   const userId = await getUserId();
   if (!userId) {
-    return Response.json({ error: 'Oturumunuz kapanmış. Lütfen tekrar giriş yapın.' }, { status: 401 });
+    return Response.json({ error: 'Your session has expired. Please sign in again.' }, { status: 401 });
   }
   const body = (await request.json().catch(() => ({}))) as { fileName?: unknown; size?: unknown };
   const fileName = typeof body.fileName === 'string' ? body.fileName.toLowerCase() : '';
   const size = typeof body.size === 'number' ? body.size : 0;
   const ext = fileName.endsWith('.pdf') ? 'pdf' : fileName.endsWith('.pptx') ? 'pptx' : null;
   if (!ext) {
-    return Response.json({ error: 'Sadece PDF veya PPTX dosyası yükleyebilirsiniz.' }, { status: 400 });
+    return Response.json({ error: 'Only PDF or PPTX files can be uploaded.' }, { status: 400 });
   }
   if (size <= 0 || size > MAX_DOCUMENT_BYTES) {
     return Response.json(
-      { error: `Dosya çok büyük. En fazla ${MAX_DOCUMENT_MB} MB yükleyebilirsiniz.` },
+      { error: `The file is too large. The maximum is ${MAX_DOCUMENT_MB} MB.` },
       { status: 413 }
     );
   }
   const config = readS3Config(process.env);
   if (!config || !config.publicUrl) {
     // No direct-to-bucket upload here; the browser falls back to /api/upload.
-    return Response.json({ error: 'Doğrudan yükleme kullanılamıyor.' }, { status: 501 });
+    return Response.json({ error: 'Direct upload is not available.' }, { status: 501 });
   }
   const key = `${randomUUID()}.${ext}`;
   const objectUrl = new URL(

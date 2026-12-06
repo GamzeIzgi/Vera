@@ -1,6 +1,6 @@
 "use client";
 
-// Vera — Mod seçimi: Read / Explain / Abstract + ayarlar, "Hemen dinle".
+// Vera — Mode screen: Read / Explain / Abstract + settings, "Listen now".
 
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -13,6 +13,19 @@ import {
   type Mode,
 } from "@/components/vera/shared";
 
+// Languages Vera reads and speaks (same list as the server, api/utils/lang.ts).
+const LANGS = [
+  ["en", "English"],
+  ["tr", "Turkish"],
+  ["de", "German"],
+  ["fr", "French"],
+  ["es", "Spanish"],
+  ["it", "Italian"],
+] as const;
+type LangCode = (typeof LANGS)[number][0];
+const langName = (code: string | null | undefined) =>
+  LANGS.find(([c]) => c === code)?.[1] ?? "";
+
 interface DocDetail {
   document: {
     id: string;
@@ -22,6 +35,7 @@ interface DocDetail {
     status: string;
     image_count?: number;
     page_selectable?: boolean;
+    language?: LangCode | null;
   };
   sections: { id: string; idx: number; title: string; word_count: number }[];
 }
@@ -60,16 +74,16 @@ function parsePages(
     .split(/[,;\s]+/)
     .filter(Boolean);
   if (parts.length === 0)
-    return { pages: null, error: "Sayfa numarası yazın, örn. 1-3, 5" };
+    return { pages: null, error: "Enter page numbers, e.g. 1-3, 5" };
   const set = new Set<number>();
   for (const part of parts) {
     const m = part.match(/^(\d+)-(\d+)$/) || part.match(/^(\d+)$/);
-    if (!m) return { pages: null, error: `Geçersiz: "${part}"` };
+    if (!m) return { pages: null, error: `Invalid: "${part}"` };
     const a = Number(m[1]);
     const b = m[2] !== undefined ? Number(m[2]) : a;
     const [from, to] = a <= b ? [a, b] : [b, a];
     if (from < 1 || to > max)
-      return { pages: null, error: `Sayfa 1 ile ${max} arasında olmalı` };
+      return { pages: null, error: `Pages must be between 1 and ${max}` };
     for (let p = from; p <= to; p++) set.add(p);
   }
   return { pages: [...set].sort((x, y) => x - y), error: null };
@@ -80,8 +94,9 @@ export default function ModePage() {
   const [mode, setMode] = useState<Mode>("explain");
   const [style, setStyle] = useState<"single" | "podcast">("single");
   const [length, setLength] = useState<"short" | "normal" | "full">("normal");
-  const [language, setLanguage] = useState<"tr" | "en">("tr");
-  // "Görselleri anlat": per-mode default (Read off, Explain on) until the user changes it.
+  // "auto" = the document's own language. Read in another language = translated.
+  const [language, setLanguage] = useState<"auto" | LangCode>("auto");
+  // "Describe images": per-mode default (Read off, Explain on) until the user changes it.
   const [imagesChoice, setImagesChoice] = useState<
     Partial<Record<Mode, boolean>>
   >({});
@@ -104,9 +119,9 @@ export default function ModePage() {
       ? parsePages(pageSpec, maxPage)
       : { pages: null, error: null };
   const pageHintIsError = Boolean(pageSpec && pageCheck.error);
-  let pageHint = "Tek sayfa (5), aralık (1-3) veya ikisi birden (1-3, 5).";
+  let pageHint = "A single page (5), a range (1-3) or both (1-3, 5).";
   if (pageHintIsError) pageHint = pageCheck.error || "";
-  else if (pageCheck.pages) pageHint = `${pageCheck.pages.length} sayfa seçildi`;
+  else if (pageCheck.pages) pageHint = `${pageCheck.pages.length} ${pageCheck.pages.length === 1 ? "page" : "pages"} selected`;
 
   async function start() {
     if (pageMode === "some" && pageCheck.error) {
@@ -125,13 +140,12 @@ export default function ModePage() {
           length: mode === "explain" ? length : null,
           describeImages: mode === "abstract" ? true : describeImages,
           pages: pageMode === "some" ? pageSpec : null,
-          // Read speaks the document in its own language; the voice setting is not used.
-          language: mode === "read" ? "tr" : language,
+          language,
         }),
       });
       window.location.href = `/dinle/${res.id}`;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Anlatım başlatılamadı.");
+      setError(e instanceof Error ? e.message : "Could not start.");
       setStarting(false);
     }
   }
@@ -141,7 +155,7 @@ export default function ModePage() {
 
   return (
     <Shell back="/">
-      {docQuery.isLoading && <p className="text-[#8A94A6]">Yükleniyor…</p>}
+      {docQuery.isLoading && <p className="text-[#8A94A6]">Loading…</p>}
       {docQuery.isError && (
         <p className="text-[#FF5A6E]">{(docQuery.error as Error).message}</p>
       )}
@@ -149,12 +163,14 @@ export default function ModePage() {
         <>
           <h1 className="text-[24px] font-extrabold [overflow-wrap:anywhere]">{doc.title}</h1>
           <p className="mt-1 text-[13px] text-[#8A94A6]">
-            {doc.file_type.toUpperCase()} · {doc.page_count} sayfa ·{" "}
-            {sections.length} bölüm
+            {doc.file_type.toUpperCase()} · {doc.page_count}{" "}
+            {doc.page_count === 1 ? "page" : "pages"} · {sections.length}{" "}
+            {sections.length === 1 ? "section" : "sections"}
+            {doc.language ? ` · ${langName(doc.language)}` : ""}
           </p>
 
           <h2 className="mt-7 mb-3 text-[16px] font-bold text-[#8A94A6]">
-            Nasıl dinlemek istersiniz?
+            How would you like to listen?
           </h2>
           <div className="flex flex-col gap-3">
             {(Object.keys(MODE_INFO) as Mode[]).map((m) => (
@@ -170,7 +186,7 @@ export default function ModePage() {
                     {MODE_INFO[m].name}
                   </div>
                   <div className="text-[14px] text-[#8A94A6]">
-                    {MODE_INFO[m].tr} — {MODE_INFO[m].desc}
+                    {MODE_INFO[m].desc}
                   </div>
                 </Card>
               </button>
@@ -180,31 +196,31 @@ export default function ModePage() {
           {mode === "explain" && (
             <>
               <h3 className="mt-6 mb-2 text-[14px] font-bold text-[#8A94A6]">
-                Anlatım biçimi
+                Style
               </h3>
               <div className="flex gap-2">
                 <Choice
                   selected={style === "single"}
                   onClick={() => setStyle("single")}
                 >
-                  Tek anlatıcı
+                  Single narrator
                 </Choice>
                 <Choice
                   selected={style === "podcast"}
                   onClick={() => setStyle("podcast")}
                 >
-                  Podcast (iki sunucu)
+                  Podcast (two hosts)
                 </Choice>
               </div>
               <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
-                Uzunluk
+                Length
               </h3>
               <div className="flex gap-2">
                 <Choice
                   selected={length === "short"}
                   onClick={() => setLength("short")}
                 >
-                  Kısa
+                  Short
                 </Choice>
                 <Choice
                   selected={length === "normal"}
@@ -216,7 +232,7 @@ export default function ModePage() {
                   selected={length === "full"}
                   onClick={() => setLength("full")}
                 >
-                  Tam
+                  Full
                 </Choice>
               </div>
             </>
@@ -225,7 +241,7 @@ export default function ModePage() {
           {doc.page_selectable && maxPage > 1 && (
             <>
               <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
-                Sayfalar <span className="font-normal">({maxPage} sayfa)</span>
+                Pages <span className="font-normal">({maxPage} pages)</span>
               </h3>
               <div className="flex gap-2">
                 <Choice
@@ -235,13 +251,13 @@ export default function ModePage() {
                     setError(null);
                   }}
                 >
-                  Tümü
+                  All
                 </Choice>
                 <Choice
                   selected={pageMode === "some"}
                   onClick={() => setPageMode("some")}
                 >
-                  Seçili sayfalar
+                  Selected pages
                 </Choice>
               </div>
               {pageMode === "some" && (
@@ -258,7 +274,7 @@ export default function ModePage() {
                     autoCorrect="off"
                     autoCapitalize="off"
                     spellCheck={false}
-                    placeholder="örn. 1-3, 5, 8"
+                    placeholder="e.g. 1-3, 5, 8"
                     className="w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#4F8CFF]"
                   />
                   <p
@@ -276,10 +292,10 @@ export default function ModePage() {
           {(doc.image_count ?? 0) > 0 && mode !== "abstract" && (
             <>
               <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
-                Görselleri anlat{" "}
+                Describe images{" "}
                 <span className="font-normal">
                   ({doc.image_count}{" "}
-                  {doc.file_type === "pdf" ? "sayfa görseli" : "görsel/grafik"})
+                  {doc.file_type === "pdf" ? "page images" : "images/charts"})
                 </span>
               </h3>
               <div className="flex gap-2">
@@ -289,7 +305,7 @@ export default function ModePage() {
                     setImagesChoice((c) => ({ ...c, [mode]: true }))
                   }
                 >
-                  Anlat
+                  On
                 </Choice>
                 <Choice
                   selected={!describeImages}
@@ -297,40 +313,39 @@ export default function ModePage() {
                     setImagesChoice((c) => ({ ...c, [mode]: false }))
                   }
                 >
-                  Anlatma
+                  Off
                 </Choice>
               </div>
               <p className="mt-2 text-[12px] text-[#8A94A6]">
-                Grafik, şema ve fotoğraflar kısaca sesli anlatılır. İlk
-                dinlemede birkaç saniye ek hazırlık gerekir.
+                Charts, diagrams and photos are briefly described aloud. The
+                first listen takes a few extra seconds to prepare.
               </p>
             </>
           )}
 
-          {mode !== "read" && (
-            <>
-              <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
-                Ses dili
-              </h3>
-              <div className="flex gap-2">
-                <Choice
-                  selected={language === "tr"}
-                  onClick={() => setLanguage("tr")}
-                >
-                  Türkçe
-                </Choice>
-                <Choice
-                  selected={language === "en"}
-                  onClick={() => setLanguage("en")}
-                >
-                  English
-                </Choice>
-              </div>
-            </>
-          )}
-          {mode === "read" && (
-            <p className="mt-5 text-[12px] text-[#8A94A6]">
-              Read, belgeyi kendi dilinde okur (Almanca belge Almanca okunur).
+          <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
+            {mode === "read" ? "Read in" : "Listening language"}
+          </h3>
+          <select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value as "auto" | LangCode)}
+            className="w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#4F8CFF]"
+          >
+            <option value="auto">
+              {doc.language
+                ? `Document language (${langName(doc.language)})`
+                : "Document language"}
+            </option>
+            {LANGS.filter(([code]) => code !== doc.language).map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+          {mode === "read" && language !== "auto" && (
+            <p className="mt-2 text-[12px] text-[#8A94A6]">
+              The text is translated into {langName(language)} and then read
+              aloud. Preparing takes a little longer.
             </p>
           )}
 
@@ -345,7 +360,7 @@ export default function ModePage() {
             disabled={starting}
             className="mt-7 w-full rounded-2xl bg-[#4F8CFF] py-4 text-[18px] font-bold text-white disabled:opacity-60"
           >
-            {starting ? "Başlatılıyor…" : "▶ Hemen dinle"}
+            {starting ? "Starting…" : "▶ Listen now"}
           </button>
         </>
       )}

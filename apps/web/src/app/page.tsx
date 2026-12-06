@@ -1,6 +1,6 @@
 "use client";
 
-// Vera — Kütüphane: belge listesi, belge yükleme, son dinlemeler.
+// Vera — Library: documents, upload, recent listens.
 
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -24,9 +24,9 @@ import {
 
 function StatusBadge({ status }: { status: Doc["status"] }) {
   const map = {
-    processing: ["İşleniyor", "text-[#F5B759]"],
-    ready: ["Hazır", "text-[#3ECF8E]"],
-    error: ["Hata", "text-[#FF5A6E]"],
+    processing: ["Processing", "text-[#F5B759]"],
+    ready: ["Ready", "text-[#3ECF8E]"],
+    error: ["Error", "text-[#FF5A6E]"],
   } as const;
   const [label, color] = map[status];
   return <span className={`shrink-0 text-[12px] font-semibold ${color}`}>{label}</span>;
@@ -64,8 +64,8 @@ export default function LibraryPage() {
   ) {
     const msg =
       kind === "documents"
-        ? `"${label}" belgesi ve bu belgenin tüm dinlemeleri silinsin mi?`
-        : `"${label}" dinlemesi silinsin mi?`;
+        ? `Delete "${label}" and all of its listens?`
+        : `Delete the listen "${label}"?`;
     if (!window.confirm(msg)) return;
     setError(null);
     try {
@@ -75,7 +75,7 @@ export default function LibraryPage() {
         queryClient.invalidateQueries({ queryKey: ["narrations"] }),
       ]);
     } catch (e) {
-      setError(friendlyError(e, "Silinemedi"));
+      setError(friendlyError(e, "Could not delete"));
     }
   }
 
@@ -89,18 +89,18 @@ export default function LibraryPage() {
       ? "pptx"
       : null;
     if (!fileType)
-      return setError("Sadece PDF veya PPTX dosyası yükleyebilirsiniz.");
+      return setError("Only PDF or PPTX files can be uploaded.");
     if (file.size > MAX_DOCUMENT_BYTES)
       return setError(
-        `Dosya çok büyük (${(file.size / 1024 / 1024).toFixed(1)} MB). En fazla ${MAX_DOCUMENT_MB} MB yükleyebilirsiniz.`
+        `The file is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). The maximum is ${MAX_DOCUMENT_MB} MB.`
       );
 
     let step: "upload" | "extract" = "upload";
     try {
-      setBusy("Dosya yükleniyor…");
+      setBusy("Uploading…");
       const fileUrl = await uploadFile(file);
       step = "extract";
-      setBusy("Metin çıkarılıyor…");
+      setBusy("Extracting text…");
       const doc = await api<{
         id: string;
         status: string;
@@ -115,14 +115,14 @@ export default function LibraryPage() {
       });
       await queryClient.invalidateQueries({ queryKey: ["documents"] });
       if (doc.status === "ready") window.location.href = `/belge/${doc.id}`;
-      else setError(doc.error || "Belge işlenemedi.");
+      else setError(doc.error || "The document could not be processed.");
     } catch (e) {
       setError(
         friendlyError(
           e,
           step === "upload"
-            ? "Dosya yüklenemedi"
-            : "Dosya yüklendi ama metni çıkarılamadı"
+            ? "The file could not be uploaded"
+            : "The file was uploaded but its text could not be extracted"
         )
       );
     } finally {
@@ -139,21 +139,21 @@ export default function LibraryPage() {
         <div className="flex flex-col items-center gap-4 py-24 text-center">
           <h1 className="text-[34px] font-extrabold">Vera</h1>
           <p className="max-w-[380px] text-[15px] text-[#8A94A6]">
-            PDF ve PowerPoint belgelerinizi yolda dinleyin: aynen okusun,
-            anlatsın ya da 5 dakikada özetlesin.
+            Listen to your PDFs and PowerPoint decks on the go: read word for
+            word, explained, or summed up in 5 minutes.
           </p>
           <div className="mt-2 flex gap-3">
             <a
               href="/account/signin?callbackUrl=/"
               className="rounded-2xl bg-[#4F8CFF] px-8 py-3 text-[16px] font-bold text-white"
             >
-              Giriş yap
+              Sign in
             </a>
             <a
               href="/account/signup?callbackUrl=/"
               className="rounded-2xl bg-[#1E2836] px-8 py-3 text-[16px] font-bold"
             >
-              Kayıt ol
+              Sign up
             </a>
           </div>
         </div>
@@ -166,9 +166,9 @@ export default function LibraryPage() {
 
   return (
     <Shell>
-      <h1 className="text-[28px] font-extrabold">Kütüphane</h1>
+      <h1 className="text-[28px] font-extrabold">Library</h1>
       <p className="mt-1 text-[14px] text-[#8A94A6]">
-        PDF ve PowerPoint belgelerinizi dinleyin.
+        Listen to your PDF and PowerPoint documents.
       </p>
 
       <input
@@ -183,10 +183,10 @@ export default function LibraryPage() {
         disabled={!!busy}
         className="mt-5 w-full rounded-2xl bg-[#4F8CFF] py-4 text-[17px] font-bold text-white disabled:opacity-60"
       >
-        {busy || "+ Belge ekle"}
+        {busy || "+ Add document"}
       </button>
       <p className="mt-2 text-center text-[12px] text-[#8A94A6]">
-        PDF veya PowerPoint (.pptx) · en fazla {MAX_DOCUMENT_MB} MB
+        PDF or PowerPoint (.pptx) · up to {MAX_DOCUMENT_MB} MB
       </p>
 
       {error && (
@@ -198,7 +198,7 @@ export default function LibraryPage() {
       {narrations.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 text-[16px] font-bold text-[#8A94A6]">
-            Son dinlemeler
+            Recent listens
           </h2>
           <div className="flex flex-col gap-2">
             {narrations.slice(0, 5).map((n) => (
@@ -210,11 +210,11 @@ export default function LibraryPage() {
                     </div>
                     <div className="text-[13px] text-[#8A94A6]">
                       {modeLabel(n.mode, n.style)} · {Number(n.ready_count)}/
-                      {Number(n.total_count)} bölüm hazır
+                      {Number(n.total_count)} parts ready
                     </div>
                   </div>
                   <button
-                    title="Dinlemeyi sil"
+                    title="Delete listen"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -222,7 +222,7 @@ export default function LibraryPage() {
                     }}
                     className="shrink-0 rounded-lg px-2 py-1 text-[13px] text-[#8A94A6] hover:bg-[#3A1D24] hover:text-[#FF5A6E]"
                   >
-                    Sil
+                    Delete
                   </button>
                   <span className="shrink-0 text-[#4F8CFF]">▶</span>
                 </Card>
@@ -233,14 +233,14 @@ export default function LibraryPage() {
       )}
 
       <section className="mt-8">
-        <h2 className="mb-3 text-[16px] font-bold text-[#8A94A6]">Belgeler</h2>
+        <h2 className="mb-3 text-[16px] font-bold text-[#8A94A6]">Documents</h2>
         {docsQuery.isLoading ? (
-          <p className="text-[#8A94A6]">Yükleniyor…</p>
+          <p className="text-[#8A94A6]">Loading…</p>
         ) : docsQuery.isError ? (
           <p className="text-[#FF5A6E]">{(docsQuery.error as Error).message}</p>
         ) : docs.length === 0 ? (
           <p className="py-10 text-center text-[#8A94A6]">
-            Henüz belge yok. Yukarıdaki düğmeyle ilk belgenizi ekleyin.
+            No documents yet. Add your first one with the button above.
           </p>
         ) : (
           <div className="flex flex-col gap-3">
@@ -266,15 +266,15 @@ export default function LibraryPage() {
                         {d.title}
                       </div>
                       <div className="text-[13px] text-[#8A94A6]">
-                        {d.page_count} sayfa
+                        {d.page_count} {Number(d.page_count) === 1 ? "page" : "pages"}
                         {Number(d.section_count) > 0
-                          ? ` · ${Number(d.section_count)} bölüm`
+                          ? ` · ${Number(d.section_count)} ${Number(d.section_count) === 1 ? "section" : "sections"}`
                           : ""}
                       </div>
                     </div>
                     <StatusBadge status={d.status} />
                     <button
-                      title="Belgeyi sil"
+                      title="Delete document"
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -282,7 +282,7 @@ export default function LibraryPage() {
                       }}
                       className="shrink-0 rounded-lg px-2 py-1 text-[13px] text-[#8A94A6] hover:bg-[#3A1D24] hover:text-[#FF5A6E]"
                     >
-                      Sil
+                      Delete
                     </button>
                   </div>
                   {d.status === "error" && d.error_message && (

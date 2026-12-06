@@ -36,24 +36,24 @@ export const MODE_INFO: Record<
 > = {
   read: {
     name: "Read",
-    tr: "Aynen oku",
-    desc: "Metni kelimesi kelimesine okur.",
+    tr: "Word for word",
+    desc: "Reads the text exactly as written.",
   },
   explain: {
     name: "Explain",
-    tr: "Anlat",
-    desc: "Belgeyi bölüm bölüm, sade bir dille anlatır.",
+    tr: "Explained",
+    desc: "Walks you through the document part by part in plain language.",
   },
   abstract: {
     name: "Abstract",
-    tr: "Kısa özet",
-    desc: "Belgenin uzunluğuna göre kısa bir brifing (en fazla ~5 dk): ana mesaj, önemli noktalar, rakamlar.",
+    tr: "Summary",
+    desc: "A short briefing sized to the document (up to ~5 min): main message, key points, numbers.",
   },
 };
 
 export function modeLabel(mode: Mode, style: string | null): string {
   if (mode === "explain")
-    return `Explain · ${style === "podcast" ? "Podcast" : "Tek anlatıcı"}`;
+    return `Explain · ${style === "podcast" ? "Podcast" : "Single narrator"}`;
   return `${MODE_INFO[mode].name} · ${MODE_INFO[mode].tr}`;
 }
 
@@ -62,12 +62,12 @@ export function friendlyError(e: unknown, fallback: string): string {
   const msg = e instanceof Error ? e.message : String(e ?? "");
   if (!msg) return fallback;
   if (/failed to fetch|networkerror|load failed|network request failed/i.test(msg))
-    return "İnternet bağlantısı kesildi gibi görünüyor. Bağlantınızı kontrol edip tekrar deneyin.";
+    return "Your internet connection seems to be down. Check it and try again.";
   if (/^unauthorized$/i.test(msg) || /\(401\)/.test(msg))
-    return "Oturumunuz kapanmış. Lütfen tekrar giriş yapın.";
-  if (/\((502|503|504|524)\)/.test(msg) || /timed? ?out|zaman aşımı/i.test(msg))
-    return "Sunucu zamanında yanıt vermedi. Biraz bekleyip tekrar deneyin; sürerse daha küçük bir dosya deneyin.";
-  if (/\(500\)/.test(msg)) return `${fallback} (sunucu hatası). Tekrar deneyin.`;
+    return "Your session has expired. Please sign in again.";
+  if (/\((502|503|504|524)\)/.test(msg) || /timed? ?out/i.test(msg))
+    return "The server did not respond in time. Wait a moment and try again; if it keeps happening, try a smaller file.";
+  if (/\(500\)/.test(msg)) return `${fallback} (server error). Please try again.`;
   return msg;
 }
 
@@ -81,7 +81,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok)
     throw new Error(
-      (data as { error?: string }).error || `Hata (${res.status})`
+      (data as { error?: string }).error || `Error (${res.status})`
     );
   return data as T;
 }
@@ -104,13 +104,13 @@ export async function uploadFile(file: File): Promise<string> {
     };
     // Size/type/session problems: stop here with the server's message.
     if ([400, 401, 413].includes(presign.status))
-      throw Object.assign(new Error(data.error || "Dosya yüklenemedi."), { final: true });
+      throw Object.assign(new Error(data.error || "The file could not be uploaded."), { final: true });
     if (presign.ok && data.uploadUrl && data.fileUrl) {
       const put = await fetch(data.uploadUrl, { method: "PUT", body: file });
       if (put.ok) return data.fileUrl;
-      directError = `Depolama yüklemeyi reddetti (${put.status}).`;
+      directError = `Storage rejected the upload (${put.status}).`;
     } else {
-      directError = data.error || `Hata (${presign.status})`;
+      directError = data.error || `Error (${presign.status})`;
     }
   } catch (e) {
     if ((e as { final?: boolean }).final) throw e;
@@ -121,9 +121,9 @@ export async function uploadFile(file: File): Promise<string> {
   if (file.size > MAX_PROXY_UPLOAD_BYTES) {
     console.error("Direct upload failed:", directError);
     throw new Error(
-      `Dosya depolamaya gönderilemedi. ${friendlyError(
+      `The file could not be sent to storage. ${friendlyError(
         new Error(directError || ""),
-        "Bağlantınızı kontrol edip tekrar deneyin."
+        "Check your connection and try again."
       )}`
     );
   }
@@ -135,11 +135,11 @@ export async function uploadFile(file: File): Promise<string> {
     credentials: "include",
   });
   if (res.status === 413)
-    throw new Error(`Dosya çok büyük. En fazla ${MAX_DOCUMENT_MB} MB yükleyebilirsiniz.`);
-  if (!res.ok) throw new Error(`Dosya sunucuya gönderilemedi (${res.status}).`);
+    throw new Error(`The file is too large. The maximum is ${MAX_DOCUMENT_MB} MB.`);
+  if (!res.ok) throw new Error(`The file could not be sent to the server (${res.status}).`);
   const data = await res.json();
   if (data?.url) return data.url as string;
-  throw new Error("Dosya gönderildi ama adresi alınamadı. Tekrar deneyin.");
+  throw new Error("The file was sent but no address came back. Please try again.");
 }
 
 export function fmtTime(sec: number | null | undefined): string {
@@ -164,7 +164,7 @@ export function Shell({
             href={back}
             className="rounded-lg px-2 py-1 text-[#8A94A6] hover:text-white"
           >
-            ← Geri
+            ← Back
           </Link>
         ) : null}
         <Link href="/" className="text-[22px] font-extrabold tracking-tight">
@@ -179,7 +179,7 @@ export function Shell({
             }}
             className="text-[13px] text-[#8A94A6] hover:text-white"
           >
-            Çıkış yap
+            Sign out
           </button>
         ) : null}
       </header>

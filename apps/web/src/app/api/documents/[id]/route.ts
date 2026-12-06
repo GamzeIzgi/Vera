@@ -1,5 +1,6 @@
 import sql from "@/app/api/utils/sql";
 import { getUserId } from "@/app/api/utils/authUser";
+import { documentLanguage } from "@/app/api/utils/doc-language";
 
 // GET /api/documents/[id] — document detail with its sections
 export async function GET(
@@ -15,7 +16,7 @@ export async function GET(
     FROM documents WHERE id = ${id} AND "userId" = ${userId}
   `;
   if (docs.length === 0)
-    return Response.json({ error: "Belge bulunamadı" }, { status: 404 });
+    return Response.json({ error: "Document not found" }, { status: 404 });
 
   const sections = await sql`
     SELECT id, idx, title, word_count FROM document_sections
@@ -30,9 +31,13 @@ export async function GET(
     FROM document_sections WHERE "documentId" = ${id}
   `;
 
+  const language =
+    docs[0].status === "ready" ? await documentLanguage(id) : null;
+
   return Response.json({
     document: {
       ...docs[0],
+      language,
       image_count: counts[0]?.image_count ?? 0,
       // Page selection is possible for documents uploaded since v0.6 (page markers).
       page_selectable: counts[0]?.has_page_markers === true,
@@ -53,7 +58,7 @@ export async function DELETE(
   const owned =
     await sql`SELECT id FROM documents WHERE id = ${id} AND "userId" = ${userId}`;
   if (owned.length === 0)
-    return Response.json({ error: "Belge bulunamadı" }, { status: 404 });
+    return Response.json({ error: "Document not found" }, { status: 404 });
 
   await sql`
     DELETE FROM playback_progress

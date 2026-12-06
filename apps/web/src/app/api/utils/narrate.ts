@@ -15,9 +15,15 @@ import { upload } from "./upload";
 import { randomUUID } from "crypto";
 
 type Mode = "read" | "explain" | "abstract";
-type Language = "tr" | "en";
-
-const LANG_NAME: Record<Language, string> = { tr: "Türkçe", en: "English" };
+import {
+  LANG_NAME_TR as LANG_NAME,
+  NOTHING_TO_READ,
+  SLIDE_WORD,
+  NOTES_LABEL,
+  isLanguage,
+  type Language,
+} from "./lang";
+import { documentLanguage } from "./doc-language";
 
 // Length targets for Explain mode, as a share of the original section length.
 const LENGTH_SHARE: Record<string, string> = {
@@ -97,7 +103,7 @@ ${content}`;
   if (mode === "explain") {
     const podcast = style === "podcast";
     const lengthRule = LENGTH_SHARE[length || "normal"] || LENGTH_SHARE.normal;
-    return `Aşağıdaki belge bölümünü, sesli dinleme için ${lang} olarak açıkla. Kurallar:
+    return `Aşağıdaki belge bölümünü, sesli dinleme için ${lang} olarak açıkla. Belge başka bir dilde olabilir; anlatımın tamamı ${lang} olmalı. Kurallar:
 - Kısa, net konuşma cümleleri kullan. Jargon kelimeleri tanımla.
 - Grafik ve tabloları kelimelerle tarif et.
 - Belgede olmayan bilgi UYDURMA. Bağlam eklersen "Belgede yok ama..." de.
@@ -127,7 +133,7 @@ ${content}`;
   }
   // abstract — length follows the document: short documents get a short briefing.
   const targetWords = abstractTargetWords(content);
-  return `Aşağıdaki belge için sesli dinlenecek kısa bir brifing yaz (${lang}).
+  return `Aşağıdaki belge için sesli dinlenecek kısa bir brifing yaz. Belge başka bir dilde olabilir; brifingin tamamı ${lang} olmalı.
 
 Uzunluk: en fazla ${targetWords} kelime. Belge kısa ya da basitse daha da kısa yaz; doldurmak için uzatma, tekrar etme.
 
@@ -147,6 +153,21 @@ BELGE BAŞLIĞI: ${docTitle}
 
 BELGE İÇERİĞİ:
 ${content}`;
+}
+
+// Read mode in another language: translate faithfully, nothing added or left out.
+function translatePrompt(text: string, language: Language, docTitle: string): string {
+  const lang = LANG_NAME[language];
+  return `Aşağıdaki metni ${lang} diline çevir. Kurallar:
+- Anlamı birebir koru; özetleme, açıklama ekleme, bir şey atlama.
+- Sesli okunacak; doğal ve akıcı ${lang} kullan. Sayıları ve birimleri ${lang} okunuşuna uygun yaz.
+- Özel adları (kişi, şirket, ürün adları) çevirme.
+- Sadece çeviriyi düz metin olarak döndür; başlık, açıklama, markdown ekleme.
+
+BELGE: ${docTitle}
+
+METİN:
+${text}`;
 }
 
 // After each segment: all ready -> ready, all error -> error, else generating.
@@ -231,15 +252,18 @@ export function splitIntoParts(
 // - turns PPTX markers into spoken text ("--- Slayt 3 ---" → "Slayt 3.")
 // - joins lines that the PDF wrapped in the middle of a sentence, so the voice
 //   doesn't pause mid-sentence
-export function cleanForSpeech(text: string): string {
+export function cleanForSpeech(text: string, language: Language = "tr"): string {
   const lines = text
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => !/^(sayfa|page)?\s*\d+(\s*(\/|of)\s*\d+)?$/i.test(l)) // page numbers
     .map((l) =>
       l
-        .replace(/^---\s*Slayt\s+(\d+)\s*---$/i, "Slayt $1.")
-        .replace(/^\[Konuşmacı notları:\s*(.*)\]$/i, "Konuşmacı notları: $1")
+        .replace(/^---\s*(?:Slayt|Slide)\s+(\d+)\s*---$/i, `${SLIDE_WORD[language]} $1.`)
+        .replace(
+          /^\[(?:Konuşmacı notları|Speaker notes):\s*(.*)\]$/i,
+          `${NOTES_LABEL[language]}: $1`
+        )
         .replace(/https?:\/\/\S+/g, "")
         .replace(/^[•▪●◦■□➢►\-–*]\s*/, "")
         .trim()
@@ -390,7 +414,9 @@ export async function generateSegment(
     if (narrations.length === 0) throw new Error("Narration not found");
     const narration = narrations[0];
     const mode = narration.mode as Mode;
-    const language = (narration.language || "tr") as Language;
+    const language: Language = isLanguage(narration.language)
+      ? narration.language
+      : "tr";
     const style = narration.style as string | null;
     const length = narration.length as string | null;
     const docTitle = narration.doc_title as string;
@@ -406,14 +432,14 @@ export async function generateSegment(
       script = stored.slice(SCRIPT_MARK.length);
     } else {
       // Source text for this segment
-      let sectionTitle: string = claimed[0].title || "Bölüm";
+      let sectionTitle: string = claimed[0].title || "Section";
       let content: string;
       if (mode === "abstract") {
         const allSections = (await sql`
           SELECT title, content FROM document_sections
           WHERE "documentId" = ${narration.documentId} ORDER BY idx
         `) as unknown as { title: string; content: string }[];
-        sectionTitle = "Kısa özet";
+        sectionTitle = "Summary";
         // Only the selected pages (narrations.pages), if any.
         const selected = narration.pages
           ? parsePageSpec(String(narration.pages), Number(narration.page_count) || 9999)
@@ -479,12 +505,35 @@ export async function generateSegment(
         return { result: "scripted" };
       }
 
-      if (mode === "read") {
+      const readTranslated =
+        mode === "read" &&
+        language !== (await documentLanguage(String(narration.documentId)));
+
+      if (mode === "read" && !readTranslated) {
         // Read mode needs no LLM: the text is read as it is → straight to audio.
-        // Visuals: spoken as "Görsel: …" lines, or left out.
+        // Visuals: spoken as "Image: …" lines, or left out.
         script = cleanForSpeech(
-          renderImages(content, imagesOn ? "speak" : "strip", language)
+          renderImages(content, imagesOn ? "speak" : "strip", language),
+          language
         );
+      } else if (readTranslated) {
+        // Read in another language: a faithful translation (STEP 1), audio next call.
+        const source = cleanForSpeech(
+          renderImages(content, imagesOn ? "speak" : "strip", language),
+          language
+        );
+        const translated = source.trim()
+          ? await generateText(translatePrompt(source, language, docTitle), {
+              maxTokens: 8192,
+            })
+          : "";
+        await sql`
+          UPDATE narration_segments
+          SET script = ${SCRIPT_MARK + translated}, status = 'pending'
+          WHERE id = ${segmentId}
+        `;
+        await updateNarrationStatus(narrationId);
+        return { result: "scripted" };
       } else {
         content = renderImages(content, imagesOn ? "llm" : "strip", language);
         // Explain: continue from the previous part, and look at the page itself
@@ -515,14 +564,14 @@ export async function generateSegment(
         const written = images.length
           ? await generateTextWithImages(prompt, images, llmOpts)
           : await generateText(prompt, llmOpts);
-        if (!written.trim()) throw new Error("Yapay zekâ boş metin döndürdü");
+        if (!written.trim()) throw new Error("The AI returned an empty text");
 
         if (mode === "abstract") {
           // Split the summary into short segments (one TTS call each).
           const parts = splitIntoParts(written);
           const n = parts.length;
           const title = (k: number) =>
-            n > 1 ? `Kısa özet (${k + 1}/${n})` : "Kısa özet";
+            n > 1 ? `Summary (${k + 1}/${n})` : "Summary";
           await sql`
             UPDATE narration_segments
             SET script = ${SCRIPT_MARK + parts[0]}, title = ${title(
@@ -553,10 +602,7 @@ export async function generateSegment(
 
     if (!script.trim()) {
       // Nothing to say (e.g. only a decorative picture): a short note instead of an error.
-      script =
-        language === "en"
-          ? "There is no text to read aloud in this part."
-          : "Bu bölümde sesli okunacak metin yok.";
+      script = NOTHING_TO_READ[language];
     }
 
     // STEP 2: TTS (MP3) + upload
