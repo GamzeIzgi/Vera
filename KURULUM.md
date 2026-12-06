@@ -1,0 +1,57 @@
+# Vera — canlı kurulum notları
+
+Bu dosya Vera'nın Anything'den taşındıktan sonraki canlı kurulumunu anlatır.
+Yeni bir sohbette ya da yeni bir geliştiriciyle çalışırken önce bunu okuyun.
+Gizli değerler (şifreler, anahtarlar) burada YOK; hepsi Vercel'de.
+
+## Nerede ne var
+
+| Parça | Servis | Not |
+|---|---|---|
+| Kod | GitHub `GamzeIzgi/Vera` (private), dal `main` | `main`'e her push Vercel'de otomatik yayın başlatır |
+| Web + API | Vercel, ekip **Apostobiz** (Pro), proje `vera` | Root Directory: `apps/web`. Kurulum komutu `apps/web/vercel.json` içinde (sadece web paketi kurulur) |
+| Alan adı | `heyvera.live` (ana adres), `www.heyvera.live` → 308 → `heyvera.live` | Uygulama ayarları www'suz adrese göre |
+| Veritabanı | Neon, proje `vera`, Frankfurt, Postgres 18, veritabanı `neondb` | Vercel'de `DATABASE_URL` = pooling AÇIK adres. Temiz başlangıç yapıldı (Anything'den veri taşınmadı) |
+| Dosyalar ve sesler | Cloudflare R2, bucket `vera-uploads` | Ses dosyaları burada; `S3_PUBLIC_URL` = bucket'ın r2.dev adresi |
+| Yapay zekâ | Google Gemini (metin: `LLM_API_KEY`, ses: `TTS_API_KEY`) | `apps/web/src/app/api/utils/llm.ts`, `tts.ts` |
+| Google ile giriş | Google Cloud projesi **Vera**, OAuth istemcisi (Web) | Yönlendirme adresi: `https://heyvera.live/api/auth/callback/google`. Uygulama "In production" |
+
+## Vercel ortam değişkenleri (adlar)
+
+`DATABASE_URL`, `APP_URL` (=https://heyvera.live), `BETTER_AUTH_URL` (=https://heyvera.live),
+`BETTER_AUTH_SECRET`, `NEXT_PUBLIC_AUTH_PROVIDERS` (=google), `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET`, `LLM_API_KEY`, `TTS_API_KEY`, `S3_BUCKET`, `S3_REGION` (=auto),
+`S3_ENDPOINT` (=https://<hesap-id>.r2.cloudflarestorage.com, sonunda bucket adı yok),
+`S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL`.
+
+Bir ortam değişkeni değişince Vercel'de **Redeploy** gerekir.
+
+## Taşımadan sonra yapılan kod değişiklikleri
+
+- Anything'e özel yükleme adresi (`/_create/api/upload/`) kaldırıldı, sadece `/api/upload` kullanılıyor.
+- Google ile giriş butonu mobil uygulamanın içindeki web görünümünde gizlendi
+  (`SocialSignInButtons.tsx`): Google web görünümünde girişi engelliyor ve böylece
+  App Store "Apple ile Giriş" istemiyor. Web sitesinde Google girişi açık.
+- Seslendirmeler WAV yerine MP3 48 kbps kaydediliyor (`api/utils/mp3.ts`, yaklaşık 8 kat küçük).
+- PDF metnindeki NUL (`\u0000`) karakterleri kaydetmeden önce temizleniyor (`api/documents/route.ts`).
+- Oynatıcı (web ve mobil): metin adımından sonra ses adımını da istiyor; önceden bölüm
+  "hazırlanıyor"da takılıyordu.
+- `/gizlilik` gizlilik politikası sayfası eklendi (Google onay ekranı ve App Store için).
+- Mobil uygulama kimliği: iOS `bundleIdentifier` ve Android `package` = `live.heyvera.app`.
+  `apps/mobile/eas.json` içinde `EXPO_PUBLIC_APP_URL=https://heyvera.live`.
+
+## Veritabanı şeması
+
+Tablolar Neon SQL Editor'de Anything şemasından kuruldu. Şema değişikliklerini uygulama
+açılırken değil, ayrı ve bilinçli bir adım olarak yapın (Neon SQL Editor ya da bir
+migration dosyası).
+
+## Yapılacaklar
+
+- [ ] **App Store öncesi zorunlu:** uygulama içinden hesap silme (Apple kuralı 5.1.1(v)).
+      Hesabı ve tüm verileri (R2'deki dosyalar dahil) silmeli.
+- [ ] Belge silinince R2'deki dosyası silinmiyor; hesap silme ile birlikte ele alınmalı.
+- [ ] Mobil: Expo hesabı, EAS build (GitHub bağlantısıyla web'den), App Store Connect kaydı.
+- [ ] İsteğe bağlı: R2 için r2.dev yerine kendi alt alan adı (ör. `files.heyvera.live`);
+      r2.dev hız sınırlıdır.
+- [ ] Gizlilik politikasındaki iletişim adresi ve şirket bilgisi gözden geçirilmeli.

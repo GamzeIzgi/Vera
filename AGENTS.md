@@ -1,5 +1,7 @@
 # Project guide
 
+This app is live. Read `KURULUM.md` first: where it runs (Vercel, Neon, Cloudflare R2, heyvera.live), changes made after the migration, and the open to-do list.
+
 Read `MIGRATION.md` for environment variables, database restore, integrations, and deployment setup. Review any `AGENTS.original*.md` files for preserved project-specific instructions.
 
 ## Start here
