@@ -89,6 +89,7 @@ export default function RootLayout() {
               <Stack.Screen name="index" />
               <Stack.Screen name="mode" />
               <Stack.Screen name="player" />
+              <Stack.Screen name="account" />
             </Stack>
             <AuthModal />
           </View>

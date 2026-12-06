@@ -1,5 +1,6 @@
 import sql from "@/app/api/utils/sql";
 import { getUserId } from "@/app/api/utils/authUser";
+import { narrationFileUrls, removeFiles } from "@/app/api/utils/cleanup";
 
 // GET /api/narrations/[id] — narration with its segments (polled by the player)
 export async function GET(
@@ -47,8 +48,10 @@ export async function DELETE(
   if (owned.length === 0)
     return Response.json({ error: "Narration not found" }, { status: 404 });
 
+  const urls = await narrationFileUrls(id);
   await sql`DELETE FROM playback_progress WHERE "narrationId" = ${id}`;
   await sql`DELETE FROM narration_segments WHERE "narrationId" = ${id}`;
   await sql`DELETE FROM narrations WHERE id = ${id}`;
+  await removeFiles(urls); // audio files
   return Response.json({ ok: true });
 }

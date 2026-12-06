@@ -110,6 +110,24 @@ export const createS3Storage = (config: S3Config): UploadStorage => {
           response.headers.get('content-type') ?? 'application/octet-stream',
       };
     },
+    remove: async (key) => {
+      const url = objectUrl(key);
+      const response = await exportFetch(url, {
+        method: 'DELETE',
+        headers: signS3Request({
+          method: 'DELETE',
+          url,
+          headers: {},
+          payloadHash: EMPTY_PAYLOAD_HASH,
+          credentials: config,
+          now: new Date(),
+        }),
+      });
+      // 204 deleted, 404 already gone
+      if (!response.ok && response.status !== 404) {
+        throw new Error(`S3 delete failed (${response.status}): ${await response.text()}`);
+      }
+    },
     publicUrl: (key) =>
       config.publicUrl
         ? `${config.publicUrl}/${encodeURIComponent(key)}`

@@ -2,8 +2,8 @@
 // Linked from the Google sign-in consent screen and the App Store listing.
 
 const CONTACT = "gamzeizgi@gmail.com";
-const UPDATED = "5 Aralık 2026";
-const UPDATED_EN = "December 5, 2026";
+const UPDATED = "6 Aralık 2026";
+const UPDATED_EN = "December 6, 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -99,12 +99,13 @@ export default function PrivacyPage() {
       <Section title="Retention and deletion">
         <p>
           We keep your information while your account is open. When you delete a document in
-          the app, its texts, narrations and listening progress are deleted.
+          the app, its texts, narrations, listening progress and stored files are deleted.
         </p>
         <p>
-          To have your account and all related data (including uploaded and audio files)
-          deleted, email <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a>{" "}
-          from the email address of your account. We act on requests within 30 days.
+          You can delete your account at any time in the app under <strong>Account → Delete account</strong>. This immediately deletes your account and all related data,
+          including uploaded files, images and audio files. You can also email{" "}
+          <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a> from the email
+          address of your account; we act on requests within 30 days.
         </p>
       </Section>
 
@@ -208,13 +209,16 @@ export default function PrivacyPage() {
         <Section title="Saklama ve silme">
           <p>
             Bilgilerinizi hesabınız açık olduğu sürece saklarız. Bir belgeyi uygulamadan
-            sildiğinizde, o belgeye ait metinler, anlatımlar ve dinleme ilerlemesi silinir.
+            sildiğinizde, o belgeye ait metinler, anlatımlar, dinleme ilerlemesi ve saklanan
+            dosyalar silinir.
           </p>
           <p>
-            Hesabınızın ve ona bağlı tüm verilerin (yüklenen dosyalar ve ses dosyaları dahil)
-            silinmesini istemek için <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a>{" "}
-            adresine kayıtlı e-posta adresinizden yazabilirsiniz. Talebinizi en geç 30 gün
-            içinde yerine getiririz.
+            Hesabınızı istediğiniz zaman uygulamada <strong>Account → Delete account</strong>{" "}
+            bölümünden silebilirsiniz. Bu işlem hesabınızı ve ona bağlı tüm verileri (yüklenen
+            dosyalar, görseller ve ses dosyaları dahil) hemen siler. Dilerseniz{" "}
+            <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a> adresine kayıtlı
+            e-posta adresinizden de yazabilirsiniz; talebinizi en geç 30 gün içinde yerine
+            getiririz.
           </p>
         </Section>
 

@@ -21,6 +21,7 @@ import {
   Clock,
   CheckCircle2,
   Play,
+  UserCircle,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRequireAuth } from '@/utils/auth/useAuth';
@@ -235,9 +236,18 @@ export default function LibraryScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 }}>
-        <Text style={{ color: colors.text, fontSize: 30, fontWeight: '800' }}>Library</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ color: colors.text, fontSize: 30, fontWeight: '800' }}>Library</Text>
+          <TouchableOpacity
+            onPress={() => router.push('/account' as never)}
+            accessibilityLabel="Account"
+            style={{ padding: 6 }}
+          >
+            <UserCircle size={28} color={colors.muted} />
+          </TouchableOpacity>
+        </View>
         <Text style={{ color: colors.muted, fontSize: 14, marginTop: 4 }}>
-          PDF ve PowerPoint belgelerinizi dinleyin.
+          Listen to your documents and web articles.
         </Text>
       </View>
 

@@ -1,6 +1,7 @@
 import sql from "@/app/api/utils/sql";
 import { getUserId } from "@/app/api/utils/authUser";
 import { documentLanguage } from "@/app/api/utils/doc-language";
+import { deleteDocuments } from "@/app/api/utils/cleanup";
 
 // GET /api/documents/[id] — document detail with its sections
 export async function GET(
@@ -71,7 +72,7 @@ export async function GET(
   });
 }
 // DELETE /api/documents/[id] — delete a document with its sections, narrations,
-// segments and listening progress
+// segments, listening progress and stored files (upload, images, audio)
 export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -85,16 +86,6 @@ export async function DELETE(
   if (owned.length === 0)
     return Response.json({ error: "Document not found" }, { status: 404 });
 
-  await sql`
-    DELETE FROM playback_progress
-    WHERE "narrationId" IN (SELECT id FROM narrations WHERE "documentId" = ${id})
-  `;
-  await sql`
-    DELETE FROM narration_segments
-    WHERE "narrationId" IN (SELECT id FROM narrations WHERE "documentId" = ${id})
-  `;
-  await sql`DELETE FROM narrations WHERE "documentId" = ${id}`;
-  await sql`DELETE FROM document_sections WHERE "documentId" = ${id}`;
-  await sql`DELETE FROM documents WHERE id = ${id}`;
+  await deleteDocuments([id]);
   return Response.json({ ok: true });
 }

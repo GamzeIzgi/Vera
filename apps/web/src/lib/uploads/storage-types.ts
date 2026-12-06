@@ -19,4 +19,6 @@ export type UploadStorage = {
   get: (key: string) => Promise<StoredFile | null>;
   /** A URL the store serves the file from directly, if it has one. */
   publicUrl: (key: string) => string | null;
+  /** Deletes a file; a missing file is not an error. Optional (not every store has it). */
+  remove?: (key: string) => Promise<void>;
 };

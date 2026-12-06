@@ -185,15 +185,9 @@ export function Shell({
         </Link>
         <div className="flex-1" />
         {session?.user ? (
-          <button
-            onClick={async () => {
-              await authClient.signOut();
-              window.location.href = "/";
-            }}
-            className="text-[13px] text-[#8A94A6] hover:text-white"
-          >
-            Sign out
-          </button>
+          <Link href="/account" className="text-[13px] text-[#8A94A6] hover:text-white">
+            Account
+          </Link>
         ) : null}
       </header>
       <main className="mx-auto max-w-[760px] px-5 pb-16">{children}</main>

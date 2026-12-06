@@ -106,6 +106,14 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   **Taranmış PDF (OCR):** sayfa başına ortalama 40 kelimeden az metin varsa ilk 30 sayfanın
   görüntüsü Gemini ile okunuyor (`ocrPageImage`, 5 paralel). Her sayfa bir LLM çağrısı.
   **Gerekli migration:** `2026-12-06_document_file_types.sql`.
+- **v0.9 (hesap ve dosya silme):** Web'de `/account` sayfası (oturum bilgisi, çıkış, hesap
+  silme: "DELETE" yazarak onay), mobilde Library'deki kullanıcı simgesi → Account ekranı.
+  `DELETE /api/account` kullanıcının tüm belgelerini, dinlemelerini, ilerlemesini, R2'deki
+  dosyalarını (yükleme, sayfa görselleri, sesler) ve Better Auth kayıtlarını (oturumlar,
+  bağlı hesaplar, kullanıcı; `internalAdapter.deleteUser`) siler. Belge ve dinleme silinince de
+  R2 dosyaları siliniyor (`api/utils/cleanup.ts`, `lib/uploads/delete-files.ts`; silme hatası
+  işlemi durdurmaz, loglanır). R2 API anahtarının silme izni olmalı ("Object Read & Write").
+  Gizlilik politikası buna göre güncellendi.
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 
@@ -142,9 +150,9 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
 
 ## Yapılacaklar
 
-- [ ] **App Store öncesi zorunlu:** uygulama içinden hesap silme (Apple kuralı 5.1.1(v)).
-      Hesabı ve tüm verileri (R2'deki dosyalar dahil) silmeli.
-- [ ] Belge silinince R2'deki dosyası silinmiyor; hesap silme ile birlikte ele alınmalı.
+- [x] **App Store öncesi zorunlu:** uygulama içinden hesap silme (Apple kuralı 5.1.1(v)) — v0.9.
+- [x] Belge silinince R2'deki dosyalarının da silinmesi — v0.9. (v0.9 öncesi silinen
+      belgelerin dosyaları R2'de kalmış olabilir; istenirse ayrıca temizlenebilir.)
 - [ ] Mobil: Expo hesabı, EAS build (GitHub bağlantısıyla web'den), App Store Connect kaydı.
 - [ ] İsteğe bağlı: R2 için r2.dev yerine kendi alt alan adı (ör. `files.heyvera.live`);
       r2.dev hız sınırlıdır.

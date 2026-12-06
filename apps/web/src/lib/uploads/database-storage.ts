@@ -68,5 +68,14 @@ export const createDatabaseStorage = (
         : null;
     },
     publicUrl: () => null,
+    remove: async (key) => {
+      try {
+        await pool.query(`DELETE FROM ${TABLE} WHERE key = $1`, [key]);
+      } catch (error) {
+        // No uploads table = nothing was ever stored here.
+        if ((error as { code?: string }).code === '42P01') return;
+        throw error;
+      }
+    },
   };
 };

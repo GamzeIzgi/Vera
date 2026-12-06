@@ -3,7 +3,7 @@
 // Vera — Library: documents, upload, recent listens.
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -43,6 +43,11 @@ export default function LibraryPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState("");
+  // Shown after the account was deleted (/?deleted=1).
+  const [deletedNotice, setDeletedNotice] = useState(false);
+  useEffect(() => {
+    setDeletedNotice(new URLSearchParams(window.location.search).get("deleted") === "1");
+  }, []);
 
   const docsQuery = useQuery({
     queryKey: ["documents"],
@@ -163,6 +168,11 @@ export default function LibraryPage() {
     return (
       <Shell>
         <div className="flex flex-col items-center gap-4 py-24 text-center">
+          {deletedNotice && (
+              <div className="rounded-xl bg-[#1E2836] px-4 py-3 text-[14px] text-[#3ECF8E]">
+                Your account and all of its data have been deleted.
+              </div>
+            )}
           <h1 className="text-[34px] font-extrabold">Vera</h1>
           <p className="max-w-[380px] text-[15px] text-[#8A94A6]">
             Listen to your PDFs and PowerPoint decks on the go: read word for
