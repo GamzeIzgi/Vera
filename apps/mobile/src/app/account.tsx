@@ -79,7 +79,7 @@ export default function AccountScreen() {
         <TouchableOpacity onPress={() => router.back()} style={{ padding: 10 }}>
           <ChevronLeft size={28} color={colors.text} />
         </TouchableOpacity>
-        <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>Account</Text>
+        <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>My account</Text>
       </View>
 
       <View style={{ padding: 20, gap: 20 }}>

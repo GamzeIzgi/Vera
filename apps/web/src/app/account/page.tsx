@@ -40,7 +40,7 @@ export default function AccountPage() {
 
   return (
     <Shell back="/library">
-      <h1 className="text-[28px] font-extrabold">Account</h1>
+      <h1 className="text-[28px] font-extrabold">My account</h1>
 
       <Card className="mt-5">
         <div className="text-[13px] text-[#8A94A6]">Signed in as</div>

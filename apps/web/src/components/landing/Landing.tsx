@@ -140,9 +140,14 @@ export default function Landing({
         <nav className={s.nav} aria-label="Account">
           <ThemeToggle className={s.iconButton} />
           {signedIn ? (
-            <a href="/library" className={s.navLink}>
-              Library
-            </a>
+            <>
+              <a href="/library" className={s.navLink}>
+                Library
+              </a>
+              <a href="/account" className={s.navLink}>
+                My account
+              </a>
+            </>
           ) : (
             <a href="/account/signin?callbackUrl=/library" className={s.navLink}>
               Sign in

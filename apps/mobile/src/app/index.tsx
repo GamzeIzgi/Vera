@@ -290,7 +290,7 @@ export default function LibraryScreen() {
           <Text style={{ color: colors.text, fontSize: 30, fontWeight: '800' }}>Library</Text>
           <TouchableOpacity
             onPress={() => router.push('/account' as never)}
-            accessibilityLabel="Account"
+            accessibilityLabel="My account"
             style={{ padding: 6 }}
           >
             <UserCircle size={28} color={colors.muted} />

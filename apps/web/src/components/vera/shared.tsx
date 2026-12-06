@@ -199,7 +199,7 @@ export function Shell({
           <div className="flex-1" />
           {session?.user ? (
             <a href="/account" className="px-1 py-2 text-[13px] text-[#8A94A6] hover:text-white">
-              Account
+              My account
             </a>
           ) : null}
         </div>

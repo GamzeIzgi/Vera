@@ -181,12 +181,12 @@ export function limitMessage(status: PlanStatus): string {
     : "";
   const again = "You can still listen again to everything you have already made.";
   const upgrade = status.billing.enabled
-    ? "Upgrade on your Account page to keep listening."
+    ? "Upgrade under My account to keep listening."
     : "Plus and Pro plans are coming soon.";
   if (status.plan === "trial")
     return `You have used the 3 hours of your trial week. ${upgrade} ${again}`;
   if (status.plan === "plus")
-    return `You have used this month's 8 hours of Plus. They renew on ${when}, or switch to Pro on your Account page. ${again}`;
+    return `You have used this month's 8 hours of Plus. They renew on ${when}, or switch to Pro under My account. ${again}`;
   if (status.plan === "pro")
     return `You have used this month's 25 hours of Pro. They renew on ${when}. ${again}`;
   return `You have used this month's 30 free minutes. They renew on ${when}. ${upgrade} ${again}`;
