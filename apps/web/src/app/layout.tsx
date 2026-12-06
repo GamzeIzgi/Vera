@@ -3,12 +3,54 @@ import type { Metadata } from "next";
 import "./global.css";
 import { Providers } from "./providers";
 
+const SITE = "https://heyvera.live";
+const DESCRIPTION =
+  "Vera turns your PDFs, slide decks, Word files and web articles into audio. Listen word for word, explained in plain language, or as a five-minute summary, on the commute, the drive or the run.";
+
 export const metadata: Metadata = {
-  metadataBase: process.env.APP_URL ? new URL(process.env.APP_URL) : null,
-  title: "Vera",
-  description: "Listen to your PDF and PowerPoint documents on the go.",
+  metadataBase: new URL(process.env.APP_URL || SITE),
+  title: {
+    default: "Vera: listen to your documents",
+    template: "%s | Vera",
+  },
+  description: DESCRIPTION,
+  applicationName: "Vera",
+  keywords: [
+    "listen to PDF",
+    "PDF to audio",
+    "document reader",
+    "text to speech",
+    "read aloud app",
+    "PowerPoint to audio",
+    "Word to audio",
+    "article to audio",
+    "document summary",
+    "audio summary",
+    "commute learning",
+    "study by listening",
+    "Voice Enhanced Reading Assistant",
+  ],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: SITE,
+    siteName: "Vera",
+    title: "Vera: listen to your documents",
+    description: DESCRIPTION,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Vera: documents you can listen to" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Vera: listen to your documents",
+    description: DESCRIPTION,
+    images: ["/og.png"],
+  },
   icons: {
-    icon: "/favicon.png",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.png", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
   },
 };
 

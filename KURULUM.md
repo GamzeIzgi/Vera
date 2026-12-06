@@ -114,6 +114,15 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   R2 dosyaları siliniyor (`api/utils/cleanup.ts`, `lib/uploads/delete-files.ts`; silme hatası
   işlemi durdurmaz, loglanır). R2 API anahtarının silme izni olmalı ("Object Read & Write").
   Gizlilik politikası buna göre güncellendi.
+- **v1.0 (tanıtım sayfası, SEO, logo):** Giriş yapmamış ziyaretçiye `/` artık sunucuda
+  çizilen tanıtım sayfasını gösteriyor (`components/landing/`), giriş yapmışa kütüphaneyi
+  (`components/vera/Library.tsx`). Açık/koyu tema: cihaz ayarını izler, sağ üstteki düğmeyle
+  değiştirilebilir (tarayıcıda hatırlanır). Yazı tipleri sitenin kendisinden
+  (`public/fonts`, Schibsted Grotesk + Source Serif 4, OFL lisanslı; Google Fonts çağrısı yok).
+  SEO: başlık/açıklama/anahtar kelimeler, Open Graph görseli (`public/og.png`),
+  `robots.txt`, `sitemap.xml`, JSON-LD (SoftwareApplication + FAQ). Logo: beş ses çubuğu,
+  tepeleri "V" çiziyor (`components/landing/Logo.tsx`, `brand/` klasörü, `favicon.svg`,
+  `apple-touch-icon.png`, `icon-512.png`). Mobil uygulama ikonu henüz değiştirilmedi.
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 
