@@ -32,7 +32,7 @@ const PEOPLE = [
 ];
 
 const STEPS = [
-  ["Add a file or paste a link", "PDF, Word, PowerPoint, text files, web articles and shared Google Docs."],
+  ["Add a file, a photo or a link", "PDF, Word, PowerPoint, text files, photos of printed pages, web articles and shared Google Docs."],
   ["Choose how to listen", "Read, Explain or Abstract, the language, and only the pages you need."],
   ["Press play", "The first part starts in moments; the rest is prepared while you listen."],
 ];
@@ -48,7 +48,7 @@ const FAQ = [
   ],
   [
     "What about charts, images and scanned pages?",
-    "Charts, diagrams and photos are described aloud if you want them. Scanned PDFs are read from the page images.",
+    "Charts, diagrams and photos are described aloud if you want them. Scanned PDFs and photos of printed pages are read too: take a picture of a page and listen to it.",
   ],
   [
     "How large can a document be?",
@@ -198,8 +198,8 @@ export default function Landing() {
             ))}
           </ol>
           <p className={s.formats}>
-            Reads PDF, including scanned pages, Word, PowerPoint, TXT, Markdown and RTF, web
-            articles, and shared Google Docs and Slides. Speaks English, Turkish, German, French,
+            Reads PDF, including scanned pages, Word, PowerPoint, TXT, Markdown and RTF, photos of
+            printed pages, web articles, and shared Google Docs and Slides. Speaks English, Turkish, German, French,
             Spanish, Italian, Portuguese, Dutch, Polish and Indonesian.
           </p>
         </section>

@@ -23,6 +23,8 @@ import {
 } from "@/lib/uploads/document-limits";
 
 const UPLOAD_TYPES = ["pdf", "pptx", "docx", "txt", "md", "rtf"] as const;
+const PHOTO_TYPES = ["jpg", "jpeg", "png", "webp", "heic", "heif"];
+const MAX_PHOTOS = 30;
 
 
 function StatusBadge({ status }: { status: Doc["status"] }) {
@@ -40,6 +42,7 @@ export default function Library() {
   const signedIn = !!session?.user;
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState("");
@@ -88,16 +91,65 @@ export default function Library() {
     }
   }
 
+  // Files from the picker: one document, or one or more photos of pages.
+  async function onFiles(list: FileList | null | undefined) {
+    const files = Array.from(list ?? []);
+    if (files.length === 0) return;
+    setError(null);
+    const isPhoto = (f: File) =>
+      f.type.startsWith("image/") ||
+      PHOTO_TYPES.some((t) => f.name.toLowerCase().endsWith(`.${t}`));
+    if (files.every(isPhoto)) return onPhotos(files);
+    if (files.length > 1)
+      return setError("Choose one document at a time, or several photos of pages.");
+    return onFile(files[0]);
+  }
+
+  // Photos of printed pages → one document, one page per photo (read with OCR).
+  async function onPhotos(photos: File[]) {
+    if (photos.length > MAX_PHOTOS)
+      return setError(`Choose up to ${MAX_PHOTOS} photos at a time.`);
+    const big = photos.find((p) => p.size > MAX_DOCUMENT_BYTES);
+    if (big) return setError(`"${big.name}" is too large. The maximum is ${MAX_DOCUMENT_MB} MB.`);
+    let step: "upload" | "extract" = "upload";
+    try {
+      const fileUrls: string[] = [];
+      for (let i = 0; i < photos.length; i++) {
+        setBusy(photos.length > 1 ? `Uploading photo ${i + 1} of ${photos.length}…` : "Uploading…");
+        fileUrls.push(await uploadFile(photos[i]));
+      }
+      step = "extract";
+      setBusy(photos.length > 1 ? `Reading ${photos.length} pages…` : "Reading the page…");
+      const doc = await api<{ id: string; status: string; error: string | null }>(
+        "/api/documents",
+        { method: "POST", body: JSON.stringify({ fileType: "images", fileUrls }) }
+      );
+      await queryClient.invalidateQueries({ queryKey: ["documents"] });
+      if (doc.status === "ready") window.location.href = `/belge/${doc.id}`;
+      else setError(doc.error || "No text could be read from the photos.");
+    } catch (e) {
+      setError(
+        friendlyError(
+          e,
+          step === "upload" ? "The photo could not be uploaded" : "The photos could not be read"
+        )
+      );
+    } finally {
+      setBusy(null);
+      if (inputRef.current) inputRef.current.value = "";
+      if (cameraRef.current) cameraRef.current.value = "";
+    }
+  }
+
   async function onFile(file: File | undefined) {
     if (!file) return;
-    setError(null);
     const name = file.name.toLowerCase();
     const fileType = UPLOAD_TYPES.find((t) => name.endsWith(`.${t}`)) ?? null;
     if (!fileType)
       return setError(
         name.endsWith(".doc") || name.endsWith(".ppt")
           ? "Old .doc/.ppt files are not supported. Save the file as .docx or .pptx and try again."
-          : "Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF."
+          : "Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF and photos (JPG, PNG, HEIC)."
       );
     if (file.size > MAX_DOCUMENT_BYTES)
       return setError(
@@ -210,19 +262,43 @@ export default function Library() {
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,.pptx,.docx,.txt,.md,.rtf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,application/rtf"
+        multiple
+        accept=".pdf,.pptx,.docx,.txt,.md,.rtf,.jpg,.jpeg,.png,.webp,.heic,.heif,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,application/rtf,image/*"
         className="hidden"
-        onChange={(e) => void onFile(e.target.files?.[0])}
+        onChange={(e) => void onFiles(e.target.files)}
       />
-      <button
-        onClick={() => inputRef.current?.click()}
-        disabled={!!busy}
-        className="mt-5 w-full rounded-2xl bg-[#85CED1] py-4 text-[17px] font-bold text-[#0B0F14] disabled:opacity-60"
-      >
-        {busy || "+ Add document"}
-      </button>
+      {/* Opens the camera directly on phones */}
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => void onFiles(e.target.files)}
+      />
+      <div className="mt-5 flex gap-2">
+        <button
+          onClick={() => inputRef.current?.click()}
+          disabled={!!busy}
+          className="min-w-0 flex-1 rounded-2xl bg-[#85CED1] py-4 text-[17px] font-bold text-[#0B0F14] disabled:opacity-60"
+        >
+          {busy || "+ Add document"}
+        </button>
+        <button
+          onClick={() => cameraRef.current?.click()}
+          disabled={!!busy}
+          aria-label="Take a photo of a page"
+          title="Take a photo of a page"
+          className="flex w-[60px] shrink-0 items-center justify-center rounded-2xl bg-[#1E2836] text-white disabled:opacity-60"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" />
+            <circle cx="12" cy="12.5" r="3.5" />
+          </svg>
+        </button>
+      </div>
       <p className="mt-2 text-center text-[12px] text-[#8A94A6]">
-        PDF, Word, PowerPoint, TXT, Markdown, RTF · up to {MAX_DOCUMENT_MB} MB
+        PDF, Word, PowerPoint, TXT, Markdown, RTF or photos of pages · up to {MAX_DOCUMENT_MB} MB
       </p>
       <form
         className="mt-4 flex gap-2"

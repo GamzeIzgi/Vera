@@ -38,7 +38,7 @@ export async function GET(
   // Word, text and web documents have numbered parts instead of pages: list each part's
   // first line so the user can pick parts by name.
   let parts: { n: number; title: string }[] | undefined;
-  if (!["pdf", "pptx"].includes(String(docs[0].file_type))) {
+  if (!["pdf", "pptx", "images"].includes(String(docs[0].file_type))) {
     const rows = (await sql`
       SELECT content FROM document_sections WHERE "documentId" = ${id} ORDER BY idx
     `) as unknown as { content: string }[];
@@ -64,7 +64,8 @@ export async function GET(
       ...docs[0],
       language,
       parts,
-      image_count: counts[0]?.image_count ?? 0,
+      // Photos of pages are the pages themselves, not visuals to describe.
+      image_count: docs[0].file_type === "images" ? 0 : counts[0]?.image_count ?? 0,
       // Page selection is possible for documents uploaded since v0.6 (page markers).
       page_selectable: counts[0]?.has_page_markers === true,
     },

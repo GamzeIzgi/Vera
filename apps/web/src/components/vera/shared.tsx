@@ -152,6 +152,7 @@ export const FILE_TYPE_INFO: Record<string, { label: string; color: string; page
   md: { label: "MD", color: "text-[#8A94A6]", paged: false },
   rtf: { label: "RTF", color: "text-[#8A94A6]", paged: false },
   web: { label: "WEB", color: "text-[#3ECF8E]", paged: false },
+  images: { label: "PHOTO", color: "text-[#F5B759]", paged: true },
 };
 export const fileTypeInfo = (t: string) =>
   FILE_TYPE_INFO[t] ?? { label: t.toUpperCase(), color: "text-[#8A94A6]", paged: false };

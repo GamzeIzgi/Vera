@@ -108,10 +108,60 @@ export default function LibraryScreen() {
           'text/markdown',
           'application/rtf',
           'text/rtf',
+          'image/*',
         ],
         copyToCacheDirectory: true,
+        multiple: true,
       });
       if (result.canceled || !result.assets?.[0]) return;
+      const isPhoto = (a: { name?: string | null; mimeType?: string | null }) =>
+        (a.mimeType ?? '').startsWith('image/') ||
+        /\.(jpe?g|png|webp|heic|heif)$/i.test(a.name ?? '');
+      // Photos of pages → one document, one page per photo (read with OCR).
+      if (result.assets.every(isPhoto)) {
+        const photos = result.assets.slice(0, 30);
+        setUploading(true);
+        const fileUrls: string[] = [];
+        for (const photo of photos) {
+          const pre = await authFetch('/api/upload/presign', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fileName: photo.name || 'photo.jpg',
+              size: photo.size ?? 1,
+            }),
+          });
+          const p = await pre.json().catch(() => ({}));
+          if (!pre.ok || !p.uploadUrl) {
+            setUploadError(p.error || 'The photo could not be uploaded.');
+            return;
+          }
+          const blob = await (await fetch(photo.uri)).blob();
+          const put = await fetch(p.uploadUrl, { method: 'PUT', body: blob });
+          if (!put.ok) {
+            setUploadError('The photo could not be sent to storage. Check your connection and try again.');
+            return;
+          }
+          fileUrls.push(p.fileUrl);
+        }
+        const res = await authFetch('/api/documents', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileType: 'images', fileUrls }),
+        });
+        const data = await res.json().catch(() => ({}));
+        await queryClient.invalidateQueries({ queryKey: ['documents'] });
+        if (!res.ok || data.status !== 'ready') {
+          setUploadError(data.error || 'No text could be read from the photos.');
+          return;
+        }
+        router.push({ pathname: '/mode' as never, params: { documentId: data.id } });
+        return;
+      }
+      if (result.assets.length > 1) {
+        setUploadError('Choose one document at a time, or several photos of pages.');
+        return;
+      }
       const asset = result.assets[0];
       if (asset.size && asset.size > MAX_SIZE) {
         setUploadError('The file is too large. The maximum is 25 MB.');
@@ -123,7 +173,7 @@ export default function LibraryScreen() {
         ['pdf', 'pptx', 'docx', 'txt', 'md', 'rtf'].find((t) => lower.endsWith(`.${t}`)) ??
         (asset.mimeType === 'application/pdf' ? 'pdf' : null);
       if (!fileType) {
-        setUploadError('Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF.');
+        setUploadError('Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF and photos.');
         return;
       }
 

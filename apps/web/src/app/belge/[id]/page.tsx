@@ -172,7 +172,7 @@ export default function ModePage() {
   const doc = docQuery.data?.document;
   const sections = docQuery.data?.sections || [];
   // PDF/PPTX have pages; Word, text and web documents have numbered sections.
-  const paged = doc ? ["pdf", "pptx"].includes(doc.file_type) : true;
+  const paged = doc ? ["pdf", "pptx", "images"].includes(doc.file_type) : true;
 
   return (
     <Shell back="/">
@@ -184,7 +184,12 @@ export default function ModePage() {
         <>
           <h1 className="text-[24px] font-extrabold [overflow-wrap:anywhere]">{doc.title}</h1>
           <p className="mt-1 text-[13px] text-[#8A94A6]">
-            {doc.file_type === "web" ? "Web page" : doc.file_type.toUpperCase()} ·{" "}
+            {doc.file_type === "web"
+              ? "Web page"
+              : doc.file_type === "images"
+              ? "Photos"
+              : doc.file_type.toUpperCase()}{" "}
+            ·{" "}
             {paged
               ? `${doc.page_count} ${doc.page_count === 1 ? "page" : "pages"}`
               : `${doc.page_count} ${doc.page_count === 1 ? "section" : "sections"}`}

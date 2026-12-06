@@ -132,6 +132,11 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   mobil). Açık renk olduğu için üzerindeki yazı koyu lacivert (`#0D1322`); açık temada yazı
   boyutundaki vurgular koyu turkuaz `#1F6B70` (okunabilirlik). Logo, ikonlar ve paylaşım görseli
   yeniden üretildi (`brand/`).
+- **v1.2 (fotoğraf):** Sayfa fotoğrafları (JPG, PNG, WebP, HEIC; en fazla 30) tek belge olarak
+  yükleniyor; her fotoğraf bir sayfa, Gemini ile OCR (`file_type = 'images'`). Kütüphanede
+  kamera düğmesi (telefonda kamerayı açar), çoklu seçim; mobil uygulamada da çoklu fotoğraf.
+  Fotoğraf sayfanın görüntüsü olarak saklanıyor (sesli anlatılmıyor, Explain başlıklar için
+  bakıyor; belge silinince siliniyor). Hiç metin okunamazsa fotoğraflar hemen siliniyor.
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 

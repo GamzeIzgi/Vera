@@ -4,7 +4,7 @@ import { readS3Config } from '@/lib/uploads/s3-storage';
 import { presignS3Url } from '@/lib/uploads/sigv4';
 import { MAX_DOCUMENT_BYTES, MAX_DOCUMENT_MB } from '@/lib/uploads/document-limits';
 
-const UPLOAD_EXTENSIONS = ['pdf', 'pptx', 'docx', 'txt', 'md', 'rtf'];
+const UPLOAD_EXTENSIONS = ['pdf', 'pptx', 'docx', 'txt', 'md', 'rtf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'];
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const ext = UPLOAD_EXTENSIONS.find((e) => fileName.endsWith(`.${e}`)) ?? null;
   if (!ext) {
     return Response.json(
-      { error: 'Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF.' },
+      { error: 'Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF and photos (JPG, PNG, HEIC).' },
       { status: 400 }
     );
   }

@@ -11,10 +11,10 @@ export interface ExtractedPage {
   notes?: string; // speaker notes (pptx)
 }
 
-export type DocFileType = "pdf" | "pptx" | "docx" | "txt" | "md" | "rtf" | "web";
-export const DOC_FILE_TYPES: DocFileType[] = ["pdf", "pptx", "docx", "txt", "md", "rtf", "web"];
+export type DocFileType = "pdf" | "pptx" | "docx" | "txt" | "md" | "rtf" | "web" | "images";
+export const DOC_FILE_TYPES: DocFileType[] = ["pdf", "pptx", "docx", "txt", "md", "rtf", "web", "images"];
 // Formats with real pages/slides; the others are cut into numbered sections.
-export const PAGED_FILE_TYPES: DocFileType[] = ["pdf", "pptx"];
+export const PAGED_FILE_TYPES: DocFileType[] = ["pdf", "pptx", "images"];
 
 export interface ExtractedDoc {
   fileType: DocFileType;
@@ -121,7 +121,7 @@ export async function extractPptx(buffer: Buffer): Promise<ExtractedDoc> {
 
 export async function extractDocument(
   buffer: Buffer,
-  fileType: Exclude<DocFileType, "web">
+  fileType: Exclude<DocFileType, "web" | "images">
 ): Promise<ExtractedDoc> {
   if (fileType === "pdf") return extractPdf(buffer);
   if (fileType === "pptx") return extractPptx(buffer);

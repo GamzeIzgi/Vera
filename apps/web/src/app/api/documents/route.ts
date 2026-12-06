@@ -9,10 +9,16 @@ import {
   type ExtractedDoc,
 } from "@/app/api/utils/extract";
 import { extractHtml, decodeText } from "@/app/api/utils/extract-flow";
-import { attachVisuals, renderPdfPages, MAX_IMAGES_PER_DOCUMENT } from "@/app/api/utils/images";
+import {
+  attachVisuals,
+  renderPdfPages,
+  imageMarker,
+  MAX_IMAGES_PER_DOCUMENT,
+} from "@/app/api/utils/images";
 import { ocrPageImage } from "@/app/api/utils/llm";
 import { randomUUID } from "crypto";
 import { detectLanguage } from "@/app/api/utils/lang";
+import { removeFiles } from "@/app/api/utils/cleanup";
 import {
   MAX_DOCUMENT_BYTES,
   MAX_DOCUMENT_MB,
@@ -173,6 +179,106 @@ async function ocrScannedPages(buffer: Buffer, doc: ExtractedDoc) {
   return shots;
 }
 
+const MAX_PHOTOS = 30;
+const PHOTO_TYPES: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  heif: "image/heif",
+};
+
+// A document from photos of printed pages (v1.2): each photo is read with OCR and
+// becomes a page. The photo stays as the page image (not described aloud, but Explain
+// looks at it for headings and layout, and it is deleted with the document).
+async function createFromPhotos(userId: string, urls: string[], rawTitle: string) {
+  const pages: { pageNumber: number; text: string }[] = [];
+  let failed = 0;
+  let errors = 0; // photos that could not be processed at all (not: no text on them)
+  let next = 0;
+  const worker = async () => {
+    while (next < urls.length) {
+      const i = next++;
+      const url = urls[i];
+      try {
+        const res = await exportFetch(url);
+        if (!res.ok) throw new Error(`Photo fetch failed (${res.status})`);
+        const data = Buffer.from(await res.arrayBuffer());
+        if (data.length > MAX_DOCUMENT_BYTES) throw new Error("Photo too large");
+        const ext = url.split(/[?#]/)[0].split(".").pop()?.toLowerCase() ?? "";
+        const mimeType =
+          PHOTO_TYPES[ext] ??
+          (res.headers.get("content-type") || "image/jpeg").split(";")[0];
+        const text = await ocrPageImage({ data, mimeType });
+        pages.push({
+          pageNumber: i + 1,
+          text: `${imageMarker(url, "SKIP")}\n\n${text}`.trim(),
+        });
+        if (!text) failed++;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        if (/\b(429|401|403)\b|API key|_API_KEY/.test(msg)) throw e;
+        console.warn("Photo OCR failed", i + 1, msg);
+        failed++;
+        errors++;
+        pages.push({ pageNumber: i + 1, text: imageMarker(url, "SKIP") });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: OCR_PARALLEL }, worker));
+  pages.sort((a, b) => a.pageNumber - b.pageNumber);
+
+  const withText = pages.filter((p) => words(p.text.replace(/\[\[IMG:[^\]]*\]\]/g, "")) > 0);
+  const draft = withText.length ? splitPdfIntoSections(pages) : [];
+  const sections = draft.map((d) => ({
+    ...d,
+    title: d.title.replace(/\u0000/g, ""),
+    content: d.content.replace(/\u0000/g, ""),
+  }));
+  const status = sections.length ? "ready" : "error";
+  const errorMessage = sections.length
+    ? null
+    : errors === urls.length
+    ? "The photos could not be read right now. Please try again in a moment."
+    : "No text could be read from the photos. Take the photo straight on, in good light, with the whole page in view.";
+  // Nothing usable: don't keep the uploaded photos.
+  if (!sections.length) await removeFiles(urls);
+  const docId = randomUUID();
+  const detectedLanguage = sections.length
+    ? detectLanguage(sections.map((sec) => sec.content).join("\n"))
+    : null;
+  const title =
+    (rawTitle ||
+      (sections[0]?.title && !/^Section \d+$/.test(sections[0].title) ? sections[0].title : "") ||
+      `Photos ${new Date().toISOString().slice(0, 10)}`).slice(0, 200);
+
+  await sql`
+    INSERT INTO documents (id, "userId", title, file_type, file_url, page_count, status, error_message,
+                           detected_language)
+    VALUES (${docId}, ${userId}, ${title}, 'images', ${urls[0]}, ${urls.length}, ${status},
+            ${errorMessage}, ${detectedLanguage})
+  `;
+  for (let i = 0; i < sections.length; i++) {
+    await sql`
+      INSERT INTO document_sections (id, "documentId", "userId", idx, title, content, word_count)
+      VALUES (${randomUUID()}, ${docId}, ${userId}, ${i}, ${sections[i].title},
+              ${sections[i].content}, ${sections[i].wordCount})
+    `;
+  }
+  return Response.json({
+    id: docId,
+    title,
+    language: detectedLanguage,
+    fileType: "images",
+    pageCount: urls.length,
+    status,
+    sectionCount: sections.length,
+    unreadPhotos: failed,
+    error: errorMessage,
+  });
+}
+
 // POST /api/documents — create a document from an uploaded file ({ fileUrl, fileType, title })
 // or from a link ({ url }: web page, PDF/Word/PowerPoint link, Google Docs/Slides share link).
 export async function POST(request: Request) {
@@ -185,12 +291,21 @@ export async function POST(request: Request) {
       title?: string;
       fileType?: string;
       url?: string;
+      fileUrls?: string[];
     };
 
     let buffer: Buffer;
     let fileType: DocFileType;
     let fileUrl: string;
     let title = (body.title || "").trim();
+
+    if (body.fileType === "images") {
+      // Photos of pages: read later by OCR, one page per photo (in the order given).
+      const urls = (body.fileUrls ?? []).filter((u) => typeof u === "string").slice(0, MAX_PHOTOS);
+      if (urls.length === 0)
+        return Response.json({ error: "fileUrls are required" }, { status: 400 });
+      return await createFromPhotos(userId, urls, title);
+    }
 
     if (body.url) {
       // A link
@@ -247,6 +362,8 @@ export async function POST(request: Request) {
         const page = await extractHtml(decodeText(buffer), fileUrl);
         extracted = page.doc;
         if (!title) title = page.title;
+      } else if (fileType === "images") {
+        throw new Error("Photos are added with fileType \"images\" and fileUrls");
       } else {
         extracted = await extractDocument(buffer, fileType);
       }

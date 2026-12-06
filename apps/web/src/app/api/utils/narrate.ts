@@ -542,7 +542,11 @@ export async function generateSegment(
         let images: string[] = [];
         if (mode === "explain") {
           ctx = await explainContext(narrationId, idx, sectionTitle);
-          if (imagesOn && narration.file_type === "pdf") {
+          // PDF page images and photos of pages: Explain looks at the page itself.
+          if (
+            (imagesOn && narration.file_type === "pdf") ||
+            narration.file_type === "images"
+          ) {
             images = (
               await pageImageUrls(String(narration.documentId), partPages)
             ).slice(0, 2);
