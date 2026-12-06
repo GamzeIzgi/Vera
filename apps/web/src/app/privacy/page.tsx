@@ -81,7 +81,9 @@ export default function PrivacyPage() {
             account.
           </li>
           <li>
-            <strong>Vercel:</strong> website and app server.
+            <strong>Vercel:</strong> website and app server, and anonymous visitor statistics
+            (Vercel Web Analytics, without cookies: page views, referring site, country and
+            device type).
           </li>
           <li>
             <strong>Neon:</strong> database (European Union, Frankfurt).
@@ -191,8 +193,8 @@ export default function PrivacyPage() {
               <strong>Google ile Giriş:</strong> Google hesabınızla giriş yapmayı seçerseniz.
             </li>
             <li>
-              <strong>Vercel:</strong> web sitesi ve uygulama sunucusu.
-            </li>
+              <strong>Vercel:</strong> web sitesi ve uygulama sunucusu; ayrıca çerez kullanmayan anonim ziyaretçi istatistikleri (Vercel Web Analytics: sayfa görüntüleme, gelinen site, ülke ve cihaz türü).
+          </li>
             <li>
               <strong>Neon:</strong> veritabanı (Avrupa Birliği, Frankfurt).
             </li>

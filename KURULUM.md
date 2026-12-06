@@ -125,6 +125,9 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   `apple-touch-icon.png`, `icon-512.png`). Mobil uygulama ikonu henüz değiştirilmedi.
   Başlık ve açıklamada "heyvera" da geçiyor. Search Console doğrulaması: DNS TXT kaydı ya da
   Vercel ortam değişkeni `GOOGLE_SITE_VERIFICATION` (HTML etiketi yöntemi; değişince Redeploy).
+- **v1.0.1–1.0.2:** Sabit üst çubuk (logo ve "← Library" kütüphaneye döner), iletişim
+  info@heyvera.live, Vercel Web Analytics (çerezsiz; `layout.tsx` içindeki
+  `/_vercel/insights/script.js`, Vercel → Analytics açık olmalı).
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 

@@ -68,6 +68,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
         />
+        {/* Vercel Web Analytics: cookieless visitor counts (enabled in the Vercel project). */}
+        <script defer src="/_vercel/insights/script.js" />
       </head>
       <body className="bg-[#0B0F14]">
         <Providers>{children}</Providers>
