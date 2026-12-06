@@ -6,6 +6,7 @@ import { MAX_DOCUMENT_MB, MAX_PROXY_UPLOAD_BYTES } from "@/lib/uploads/document-
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
+import { LogoMark } from "@/components/landing/Logo";
 
 export type Mode = "read" | "explain" | "abstract";
 
@@ -171,24 +172,33 @@ export function Shell({
   const { data: session } = authClient.useSession();
   return (
     <div className="min-h-screen bg-[#0B0F14] text-[#F2F5F7]">
-      <header className="mx-auto flex max-w-[760px] items-center gap-3 px-5 py-4">
-        {back ? (
+      {/* Sticky, so the way back to the library is always one tap away (also on long pages). */}
+      <header className="sticky top-0 z-20 border-b border-[#1B2330] bg-[#0B0F14]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[760px] items-center gap-3 px-5 py-3">
+          {back ? (
+            <Link
+              href={back}
+              className="rounded-lg px-2 py-2 text-[15px] text-[#8A94A6] hover:text-white"
+            >
+              ← {back === "/" ? "Library" : "Back"}
+            </Link>
+          ) : null}
           <Link
-            href={back}
-            className="rounded-lg px-2 py-1 text-[#8A94A6] hover:text-white"
+            href="/"
+            aria-label="Vera, back to the library"
+            className="flex items-center gap-2 rounded-lg py-1 text-[22px] font-extrabold tracking-tight"
+            style={{ ["--vera-mark-bg" as string]: "#4F8CFF", ["--vera-mark-fg" as string]: "#0B0F14" }}
           >
-            ← Back
+            <LogoMark size={26} />
+            vera
           </Link>
-        ) : null}
-        <Link href="/" className="text-[22px] font-extrabold tracking-tight">
-          Vera
-        </Link>
-        <div className="flex-1" />
-        {session?.user ? (
-          <Link href="/account" className="text-[13px] text-[#8A94A6] hover:text-white">
-            Account
-          </Link>
-        ) : null}
+          <div className="flex-1" />
+          {session?.user ? (
+            <Link href="/account" className="px-1 py-2 text-[13px] text-[#8A94A6] hover:text-white">
+              Account
+            </Link>
+          ) : null}
+        </div>
       </header>
       <main className="mx-auto max-w-[760px] px-5 pb-16">{children}</main>
     </div>

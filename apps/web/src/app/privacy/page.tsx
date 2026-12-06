@@ -1,7 +1,7 @@
 // Vera — Privacy Policy, English first, Turkish below (public page, no sign-in needed).
 // Linked from the Google sign-in consent screen and the App Store listing.
 
-const CONTACT = "gamzeizgi@gmail.com";
+const CONTACT = "info@heyvera.live";
 const UPDATED = "6 Aralık 2026";
 const UPDATED_EN = "December 6, 2026";
 

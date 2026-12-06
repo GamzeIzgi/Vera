@@ -4,7 +4,7 @@ import { Logo, LogoMark } from "./Logo";
 import { ThemeToggle, themeInitScript } from "./ThemeToggle";
 import s from "./landing.module.css";
 
-const CONTACT = "gamzeizgi@gmail.com";
+const CONTACT = "info@heyvera.live";
 
 const MODES = [
   {
