@@ -83,7 +83,7 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
 
 | Dosya | Ne yapar | Canlıda çalıştırıldı mı |
 |---|---|---|
-| `2026-12-06_narrations_describe_images_pages.sql` | `narrations.describe_images`, `narrations.pages` | [ ] |
+| `2026-12-06_narrations_describe_images_pages.sql` | `narrations.describe_images`, `narrations.pages` | [x] canlı (2026-12-06) · test dalı [ ] |
 
 ## Yapılacaklar
 
