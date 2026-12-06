@@ -280,19 +280,24 @@ export default function Landing({
                       <li key={pt}>{pt}</li>
                     ))}
                   </ul>
+                  {paymentsOpen && (p.name === "Plus" || p.name === "Pro") && (
+                    <a
+                      href={
+                        signedIn
+                          ? "/account#plans"
+                          : "/account/signup?callbackUrl=/account%23plans"
+                      }
+                      className={s.planButton}
+                    >
+                      Choose {p.name}
+                    </a>
+                  )}
                 </div>
               ))}
             </div>
             <p className={s.planFoot}>
               Only new audio counts. Listening again is always free. Prices in euros.
-              {paymentsOpen && (
-                <>
-                  {" "}
-                  <a href={signedIn ? "/account#plans" : "/account/signup?callbackUrl=/account%23plans"}>
-                    Choose a plan
-                  </a>
-                </>
-              )}
+
             </p>
           </div>
         </section>

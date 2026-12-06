@@ -487,6 +487,20 @@
   padding: 6px 0;
   border-top: 1px solid var(--line);
 }
+.page .planButton {
+  display: inline-block;
+  margin: 14px 0 16px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+}
+.page .planButton:hover {
+  filter: brightness(1.08);
+}
 .planFoot {
   margin: 20px 0 0;
   font-size: 14px;
