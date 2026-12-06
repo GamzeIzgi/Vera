@@ -2,9 +2,14 @@
 // from POST /api/narrations/[id]/generate for one segment at a time.
 
 import sql from "./sql";
-import { generateText, describeImage } from "./llm";
+import { generateText, generateTextWithImages, describeImage } from "./llm";
 import { undescribedImages, renderImages, imageMarker } from "./images";
-import { parsePageSpec, filterSectionsByPages, stripPageMarkers } from "./pages";
+import {
+  parsePageSpec,
+  filterSectionsByPages,
+  stripPageMarkers,
+  pagesIn,
+} from "./pages";
 import { synthesizeSpeech, synthesizeDialogue } from "./tts";
 import { upload } from "./upload";
 import { randomUUID } from "crypto";
@@ -21,6 +26,39 @@ const LENGTH_SHARE: Record<string, string> = {
   full: "Orijinal uzunluğa yakın bir uzunlukta yaz.",
 };
 
+// Where an Explain part sits in the whole narration (v0.6.2): so it continues from the
+// previous part instead of starting over, and names things as the page shows them.
+export interface ExplainContext {
+  partNo?: number; // 1-based part number inside its section
+  partCount?: number;
+  previousTail?: string; // end of what the listener heard just before (or its source)
+  previousIsScript?: boolean;
+  hasPageImage?: boolean;
+}
+
+function explainContextRules(ctx: ExplainContext): string {
+  const rules: string[] = [];
+  if (ctx.hasPageImage) {
+    rules.push(
+      `- Ekte bu parçanın ait olduğu sayfanın görüntüsü var. Görüntüyü başlıkları, kutu/öğe adlarını ve sayfa düzenini anlamak için kullan. Yalnızca "BÖLÜM METNİ"ndeki içeriği anlat; görüntüde olup bu metinde olmayan kısımlar önceki ya da sonraki parçalarda anlatılıyor, onlara girme.`
+    );
+  }
+  rules.push(
+    `- Belgedeki başlıkları ve adları (rol, ürün, kişi, kutu ve madde başlıkları) mutlaka kendi adlarıyla söyle; "birinci grup", "ilk kutu", "son grup" gibi sıra numaralı ifadeler kullanma. Bir paragrafın başlığı metinde yoksa sayfa görüntüsünden ya da bağlamdan bul.`
+  );
+  if (ctx.previousTail) {
+    rules.push(
+      `- Dinleyici az önce önceki kısmı dinledi (aşağıda "ÖNCEKİ KISMIN SONU"). Selamlama ya da giriş yapma; belgeyi, sayfayı veya sayfanın genel konusunu yeniden tanıtma; önceki kısımda anlatılanları tekrarlama. Kısa ve doğal bir geçişle kaldığın yerden devam et.`
+    );
+  }
+  if (ctx.partNo && ctx.partCount && ctx.partNo < ctx.partCount) {
+    rules.push(
+      `- Bu, bu bölümün ${ctx.partNo}/${ctx.partCount}. parçası; anlatım sonraki parçada devam edecek. Sonunda toparlama, özet ya da kapanış cümlesi kurma.`
+    );
+  }
+  return rules.join("\n") + "\n";
+}
+
 // Abstract length: about 12% of the document, between 80 and 700 words
 // (700 words ≈ 5 minutes of speech).
 export function abstractTargetWords(documentText: string): number {
@@ -36,7 +74,8 @@ function buildPrompt(
   length: string | null,
   sectionTitle: string,
   content: string,
-  docTitle: string
+  docTitle: string,
+  ctx: ExplainContext = {}
 ): string {
   const lang = LANG_NAME[language];
   // Visual descriptions arrive in the text as "[Görsel: …]" / "[Image: …]".
@@ -72,10 +111,16 @@ ${
         ? `- Çıktı, iki sunucu arasında doğal bir sohbet olmalı. Her satır "HOST_A:" veya "HOST_B:" ile başlar. Sunucular birbirine kısa sorular sorup cevap verir.`
         : `- Tek anlatıcı sesi kullan.`
     }
-
+${explainContextRules(ctx)}
 BELGE: ${docTitle}
 BÖLÜM: ${sectionTitle}
-
+${
+  ctx.previousTail
+    ? `\nÖNCEKİ KISMIN SONU (${
+        ctx.previousIsScript ? "dinleyicinin az önce duyduğu anlatım" : "önceki kısmın kaynak metni"
+      }; sadece bağlam için, tekrar anlatma):\n…${ctx.previousTail}\n`
+    : ""
+}
 BÖLÜM METNİ:
 ${content}`;
   }
@@ -125,6 +170,9 @@ async function updateNarrationStatus(narrationId: string): Promise<void> {
 // the server's time limit.
 export const PART_MAX_CHARS = 2400;
 export const EXPLAIN_PART_MAX_CHARS = 1600;
+// Explain keeps a page whole up to this size (see splitByPages), so one page's
+// explanation isn't cut in the middle.
+export const EXPLAIN_PAGE_HARD_MAX = 2600;
 
 // Split a section into parts of at most maxChars, on paragraph, then sentence boundaries.
 export function splitIntoParts(
@@ -251,6 +299,66 @@ const SCRIPT_MARK = "[[VERA_SCRIPT]]\n";
 //          Abstract: the summary is split into ~2.5-minute segments here.
 //   step 2: TTS + upload → 'ready'. (Read mode goes straight to step 2.)
 // force=true also re-claims a segment stuck in 'generating'.
+// URLs of the page screenshots (PDF) for the given pages, in page order.
+// Page images are "[[IMG:…]]" markers inside the page's text (see attachVisuals).
+async function pageImageUrls(documentId: string, pages: number[]): Promise<string[]> {
+  if (pages.length === 0) return [];
+  const rows = (await sql`
+    SELECT content FROM document_sections WHERE "documentId" = ${documentId} ORDER BY idx
+  `) as unknown as { content: string }[];
+  const wanted = new Set(pages);
+  const found = new Map<number, string>();
+  let page = 0;
+  for (const row of rows) {
+    for (const line of row.content.split("\n")) {
+      const pm = line.trim().match(/^\[\[P:(\d+)\]\]$/);
+      if (pm) {
+        page = Number(pm[1]);
+        continue;
+      }
+      if (!wanted.has(page) || found.has(page)) continue;
+      const im = line.match(/\[\[IMG:(https?:[^\]|]+)/);
+      if (im) found.set(page, im[1]);
+    }
+  }
+  return pages.filter((p) => found.has(p)).map((p) => found.get(p)!);
+}
+
+// Context for an Explain part: its place in the section and the end of the part before.
+async function explainContext(
+  narrationId: string,
+  idx: number,
+  title: string
+): Promise<ExplainContext> {
+  const ctx: ExplainContext = {};
+  const m = title.match(/\((\d+)\/(\d+)\)\s*$/);
+  if (m) {
+    ctx.partNo = Number(m[1]);
+    ctx.partCount = Number(m[2]);
+  }
+  if (idx === 0) return ctx;
+  const prev = (await sql`
+    SELECT script, status FROM narration_segments
+    WHERE "narrationId" = ${narrationId} AND idx = ${idx - 1}
+  `) as unknown as { script: string | null; status: string }[];
+  const p = prev[0];
+  if (!p?.script) return ctx;
+  let text: string;
+  if (p.script.startsWith(SCRIPT_MARK)) {
+    text = p.script.slice(SCRIPT_MARK.length);
+    ctx.previousIsScript = true;
+  } else if (p.status === "ready") {
+    text = p.script;
+    ctx.previousIsScript = true;
+  } else {
+    text = renderImages(stripPageMarkers(p.script), "strip");
+    ctx.previousIsScript = false;
+  }
+  text = text.replace(/^HOST_[AB]:\s*/gm, "").replace(/\s+/g, " ").trim();
+  if (text) ctx.previousTail = text.length > 700 ? text.slice(-700) : text;
+  return ctx;
+}
+
 export async function generateSegment(
   narrationId: string,
   idx: number,
@@ -326,6 +434,8 @@ export async function generateSegment(
         content = rows[0].content;
       }
 
+      // Pages this part comes from (Explain looks at their page images).
+      const partPages = pagesIn(content);
       // Page markers ("[[P:3]]") are only for page selection; never spoken or sent to the LLM.
       content = stripPageMarkers(content);
 
@@ -376,19 +486,34 @@ export async function generateSegment(
         );
       } else {
         content = renderImages(content, imagesOn ? "llm" : "strip", language);
-        // STEP 1: LLM script, saved; audio is made in the next call.
-        const written = await generateText(
-          buildPrompt(
-            mode,
-            language,
-            style,
-            length,
-            sectionTitle,
-            content,
-            docTitle
-          ),
-          { maxTokens: mode === "abstract" ? 4096 : 8192 }
+        // Explain: continue from the previous part, and look at the page itself
+        // (PDF page screenshot) to get headings and names that the text lacks.
+        let ctx: ExplainContext = {};
+        let images: string[] = [];
+        if (mode === "explain") {
+          ctx = await explainContext(narrationId, idx, sectionTitle);
+          if (imagesOn && narration.file_type === "pdf") {
+            images = (
+              await pageImageUrls(String(narration.documentId), partPages)
+            ).slice(0, 2);
+            ctx.hasPageImage = images.length > 0;
+          }
+        }
+        const prompt = buildPrompt(
+          mode,
+          language,
+          style,
+          length,
+          sectionTitle,
+          content,
+          docTitle,
+          ctx
         );
+        const llmOpts = { maxTokens: mode === "abstract" ? 4096 : 8192 };
+        // STEP 1: LLM script, saved; audio is made in the next call.
+        const written = images.length
+          ? await generateTextWithImages(prompt, images, llmOpts)
+          : await generateText(prompt, llmOpts);
         if (!written.trim()) throw new Error("Yapay zekâ boş metin döndürdü");
 
         if (mode === "abstract") {

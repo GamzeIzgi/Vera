@@ -4,6 +4,7 @@ import {
   splitIntoParts,
   PART_MAX_CHARS,
   EXPLAIN_PART_MAX_CHARS,
+  EXPLAIN_PAGE_HARD_MAX,
   visualsOn,
 } from "@/app/api/utils/narrate";
 import {
@@ -11,6 +12,7 @@ import {
   formatPages,
   filterSectionsByPages,
   stripPageMarkers,
+  splitByPages,
 } from "@/app/api/utils/pages";
 import { renderImages } from "@/app/api/utils/images";
 import { randomUUID } from "crypto";
@@ -89,16 +91,26 @@ export async function POST(request: Request) {
       `) as unknown as { title: string; content: string }[];
       const sections = filterSectionsByPages(allSections, pageList);
       const imagesOn = visualsOn(mode, describe);
+      let carryPage = 0;
       for (const sec of sections) {
         // Explain: smaller parts so the written script fits one TTS call
-        // (podcast/"full" scripts can be longer than the source).
-        const parts = splitIntoParts(
-          stripPageMarkers(sec.content || ""),
-          mode === "explain" ? EXPLAIN_PART_MAX_CHARS : PART_MAX_CHARS
-        ).filter((part) =>
-          // A part with nothing to say (e.g. only a picture while visuals are off) is skipped.
-          imagesOn ? part.trim() !== "" : renderImages(part, "strip").trim() !== ""
+        // (podcast/"full" scripts can be longer than the source). Parts follow page
+        // boundaries; in Explain a page up to EXPLAIN_PAGE_HARD_MAX stays whole, so the
+        // explanation of one page isn't cut in the middle.
+        const max = mode === "explain" ? EXPLAIN_PART_MAX_CHARS : PART_MAX_CHARS;
+        const split = splitByPages(
+          sec.content || "",
+          max,
+          mode === "explain" ? EXPLAIN_PAGE_HARD_MAX : max,
+          splitIntoParts,
+          carryPage
         );
+        carryPage = split.lastPage;
+        const parts = split.parts.filter((part) => {
+          // A part with nothing to say (e.g. only a picture while visuals are off) is skipped.
+          const text = stripPageMarkers(part);
+          return imagesOn ? text.trim() !== "" : renderImages(text, "strip").trim() !== "";
+        });
         parts.forEach((part, k) => {
           segments.push({
             title:

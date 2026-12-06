@@ -120,6 +120,28 @@ export async function generateText(
   return callGemini([{ text: prompt }], opts);
 }
 
+// Text generation that also looks at images (e.g. the page an Explain part comes from).
+// Images that can't be fetched are left out; the text prompt still goes.
+export async function generateTextWithImages(
+  prompt: string,
+  imageUrls: string[],
+  opts?: { system?: string; maxTokens?: number }
+): Promise<string> {
+  const images: Part[] = [];
+  for (const url of imageUrls) {
+    try {
+      const res = await exportFetch(url);
+      if (!res.ok) continue;
+      const bytes = Buffer.from(await res.arrayBuffer());
+      const mimeType = (res.headers.get("content-type") || "image/png").split(";")[0];
+      images.push({ inlineData: { mimeType, data: bytes.toString("base64") } });
+    } catch (e) {
+      console.warn("Page image skipped", url, e);
+    }
+  }
+  return callGemini([...images, { text: prompt }], opts);
+}
+
 // Describe one visual for a listener who cannot see it. Returns "SKIP" when the image
 // has nothing worth saying (logo, decoration, a page with only plain text).
 export async function describeImage(

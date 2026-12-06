@@ -329,7 +329,13 @@ export async function attachVisuals(
         page = { pageNumber, text: "" };
         doc.pages.push(page);
       }
-      page.text = [page.text, ...list].filter(Boolean).join("\n\n");
+      // PDF page images go to the top of the page (they describe the whole page, so
+      // the explanation starts with them); PPTX pictures and charts stay after the text.
+      page.text = (
+        doc.fileType === "pdf" ? [...list, page.text] : [page.text, ...list]
+      )
+        .filter(Boolean)
+        .join("\n\n");
       added += list.length;
     }
     doc.pages.sort((a, b) => a.pageNumber - b.pageNumber);

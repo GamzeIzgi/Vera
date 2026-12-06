@@ -81,3 +81,68 @@ export function filterSectionsByPages<T extends { title: string; content: string
   }
   return result;
 }
+
+// Page numbers mentioned by markers in a text, in order (no duplicates).
+export function pagesIn(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(/\[\[P:(\d+)\]\]/g)) {
+    const n = Number(m[1]);
+    if (!out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+// Split a section into parts along PAGE boundaries (Vera v0.6.2), so a page's content
+// isn't cut in the middle when it can be avoided:
+// - consecutive pages are grouped while the part stays within maxChars;
+// - a page up to hardMax characters stays whole in its own part;
+// - only a longer page is cut (with `splitter`), and each piece keeps its page marker.
+// Every part starts with the marker of its page, so later steps know which page it is.
+// `startPage` is the page the section starts on when it has no marker at its top
+// (sections can begin in the middle of a page). Returns the last page seen too.
+export function splitByPages(
+  text: string,
+  maxChars: number,
+  hardMax: number,
+  splitter: (t: string, max: number) => string[],
+  startPage = 0
+): { parts: string[]; lastPage: number } {
+  const blocks: { page: number; lines: string[] }[] = [];
+  let page = startPage;
+  for (const line of text.replace(/\r/g, '').split('\n')) {
+    const m = line.trim().match(PAGE_MARKER_RE);
+    if (m) {
+      page = Number(m[1]);
+      blocks.push({ page, lines: [] });
+      continue;
+    }
+    if (blocks.length === 0) blocks.push({ page, lines: [] });
+    blocks[blocks.length - 1].lines.push(line);
+  }
+
+  const withMarker = (p: number, body: string) =>
+    p > 0 ? `${pageMarker(p)}\n${body}` : body;
+  const parts: string[] = [];
+  let cur = '';
+  let curLen = 0;
+  const flush = () => {
+    if (cur.trim()) parts.push(cur.trim());
+    cur = '';
+    curLen = 0;
+  };
+  for (const b of blocks) {
+    const body = b.lines.join('\n').trim();
+    if (!body) continue;
+    const len = body.length;
+    if (len > hardMax) {
+      flush();
+      for (const piece of splitter(body, maxChars)) parts.push(withMarker(b.page, piece));
+      continue;
+    }
+    if (curLen > 0 && curLen + 2 + len > maxChars) flush();
+    cur = cur ? `${cur}\n\n${withMarker(b.page, body)}` : withMarker(b.page, body);
+    curLen += (curLen ? 2 : 0) + len;
+  }
+  flush();
+  return { parts, lastPage: page };
+}

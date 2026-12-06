@@ -79,6 +79,12 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   oturum, zaman aşımı). Uzun dosya adları kartların dışına taşmıyor. Sayfa no kutusunda
   telefonda tam klavye açılıyor (`-` ve `,` yazılabiliyor).
   **Gerekli ayar: R2 CORS** (aşağıda).
+- **v0.6.2 (Explain akışı):** Parçalar sayfa sınırından bölünüyor (`splitByPages`); Explain'de
+  2600 karaktere kadar bir sayfa tek parçada kalıyor. Explain her parçada önceki parçanın
+  sonunu görüyor (giriş/tekrar yapmadan kaldığı yerden devam), bölümün son parçası değilse
+  kapanış yapmıyor, PDF'te sayfanın görüntüsünü de görüyor (görseldeki başlıkları adıyla
+  söylesin, "birinci grup" demesin). Yeni yüklenen PDF'lerde sayfa görüntüsü işareti
+  sayfanın başına konuyor.
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 
