@@ -44,7 +44,8 @@ function explainContextRules(ctx: ExplainContext): string {
     );
   }
   rules.push(
-    `- Belgedeki başlıkları ve adları (rol, ürün, kişi, kutu ve madde başlıkları) mutlaka kendi adlarıyla söyle; "birinci grup", "ilk kutu", "son grup" gibi sıra numaralı ifadeler kullanma. Bir paragrafın başlığı metinde yoksa sayfa görüntüsünden ya da bağlamdan bul.`
+    `- Belgedeki başlıkları ve adları (rol, ürün, kişi, kutu ve madde başlıkları) mutlaka kendi adlarıyla söyle; "birinci grup", "ilk kutu", "son grup" gibi sıra numaralı ifadeler kullanma. Bir paragrafın başlığı metinde yoksa sayfa görüntüsünden ya da bağlamdan bul.
+- Öğeleri sıralarken "son olarak", "en sonda", "sonuncu" gibi ifadeleri yalnızca sayfadaki listenin gerçekten son öğesi için kullan; bu metnin son öğesi listenin sonu olmayabilir. Emin değilsen sıra bildiren geçiş kullanma, öğeye adıyla geç.`
   );
   if (ctx.previousTail) {
     rules.push(
