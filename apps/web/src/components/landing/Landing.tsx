@@ -68,7 +68,7 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "Vera",
-  alternateName: "Vera, Voice Enhanced Reading Assistant",
+  alternateName: ["heyvera", "Hey Vera", "Vera, Voice Enhanced Reading Assistant"],
   url: "https://heyvera.live",
   applicationCategory: "ProductivityApplication",
   operatingSystem: "Web, iOS, Android",
@@ -228,7 +228,7 @@ export default function Landing() {
       </main>
 
       <footer className={s.footer}>
-        <span>Vera, Voice Enhanced Reading Assistant</span>
+        <span>Vera, Voice Enhanced Reading Assistant. heyvera.live</span>
         <span className={s.footerLinks}>
           <a href="/privacy">Privacy</a>
           <a href={`mailto:${CONTACT}`}>Contact</a>

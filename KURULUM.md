@@ -123,6 +123,8 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   `robots.txt`, `sitemap.xml`, JSON-LD (SoftwareApplication + FAQ). Logo: beş ses çubuğu,
   tepeleri "V" çiziyor (`components/landing/Logo.tsx`, `brand/` klasörü, `favicon.svg`,
   `apple-touch-icon.png`, `icon-512.png`). Mobil uygulama ikonu henüz değiştirilmedi.
+  Başlık ve açıklamada "heyvera" da geçiyor. Search Console doğrulaması: DNS TXT kaydı ya da
+  Vercel ortam değişkeni `GOOGLE_SITE_VERIFICATION` (HTML etiketi yöntemi; değişince Redeploy).
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 

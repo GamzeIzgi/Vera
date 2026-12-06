@@ -5,12 +5,12 @@ import { Providers } from "./providers";
 
 const SITE = "https://heyvera.live";
 const DESCRIPTION =
-  "Vera turns your PDFs, slide decks, Word files and web articles into audio. Listen word for word, explained in plain language, or as a five-minute summary, on the commute, the drive or the run.";
+  "Vera (heyvera.live) turns your PDFs, slide decks, Word files and web articles into audio. Listen word for word, explained in plain language, or as a five-minute summary, on the commute, the drive or the run.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL || SITE),
   title: {
-    default: "Vera: listen to your documents",
+    default: "Vera: listen to your documents | heyvera",
     template: "%s | Vera",
   },
   description: DESCRIPTION,
@@ -29,6 +29,8 @@ export const metadata: Metadata = {
     "commute learning",
     "study by listening",
     "Voice Enhanced Reading Assistant",
+    "heyvera",
+    "Hey Vera",
   ],
   alternates: { canonical: "/" },
   openGraph: {
@@ -45,6 +47,10 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: ["/og.png"],
   },
+  // Google Search Console "HTML tag" verification: set GOOGLE_SITE_VERIFICATION in Vercel.
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
