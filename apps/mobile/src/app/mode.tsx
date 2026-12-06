@@ -16,8 +16,8 @@ const colors = {
   cardLight: '#1E2836',
   text: '#F2F5F7',
   muted: '#8A94A6',
-  accent: '#4F8CFF',
-  accentSoft: '#22334D',
+  accent: '#85CED1',
+  accentSoft: '#1B3538',
 };
 
 type Mode = 'read' | 'explain' | 'abstract';
@@ -334,8 +334,8 @@ export default function ModeScreen() {
             opacity: creating ? 0.6 : 1,
           }}
         >
-          {creating && <ActivityIndicator color="#fff" />}
-          <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800' }}>Listen now</Text>
+          {creating && <ActivityIndicator color="#0B0F14" />}
+          <Text style={{ color: '#0B0F14', fontSize: 18, fontWeight: '800' }}>Listen now</Text>
         </TouchableOpacity>
       </View>
     </View>

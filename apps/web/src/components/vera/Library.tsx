@@ -181,7 +181,7 @@ export default function Library() {
           <div className="mt-2 flex gap-3">
             <a
               href="/account/signin?callbackUrl=/"
-              className="rounded-2xl bg-[#4F8CFF] px-8 py-3 text-[16px] font-bold text-white"
+              className="rounded-2xl bg-[#85CED1] px-8 py-3 text-[16px] font-bold text-[#0B0F14]"
             >
               Sign in
             </a>
@@ -217,7 +217,7 @@ export default function Library() {
       <button
         onClick={() => inputRef.current?.click()}
         disabled={!!busy}
-        className="mt-5 w-full rounded-2xl bg-[#4F8CFF] py-4 text-[17px] font-bold text-white disabled:opacity-60"
+        className="mt-5 w-full rounded-2xl bg-[#85CED1] py-4 text-[17px] font-bold text-[#0B0F14] disabled:opacity-60"
       >
         {busy || "+ Add document"}
       </button>
@@ -239,7 +239,7 @@ export default function Library() {
           autoComplete="off"
           autoCapitalize="off"
           placeholder="…or paste a link: article, PDF, Google Doc"
-          className="min-w-0 flex-1 rounded-2xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[15px] text-white outline-none focus:border-[#4F8CFF]"
+          className="min-w-0 flex-1 rounded-2xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[15px] text-white outline-none focus:border-[#85CED1]"
         />
         <button
           type="submit"
@@ -285,7 +285,7 @@ export default function Library() {
                   >
                     Delete
                   </button>
-                  <span className="shrink-0 text-[#4F8CFF]">▶</span>
+                  <span className="shrink-0 text-[#85CED1]">▶</span>
                 </Card>
               </Link>
             ))}

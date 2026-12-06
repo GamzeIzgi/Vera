@@ -34,7 +34,7 @@ const colors = {
   cardLight: '#1E2836',
   text: '#F2F5F7',
   muted: '#8A94A6',
-  accent: '#4F8CFF',
+  accent: '#85CED1',
   danger: '#FF5A6E',
   success: '#3ECF8E',
   warning: '#F5B759',
@@ -224,7 +224,7 @@ export default function LibraryScreen() {
             paddingHorizontal: 48,
           }}
         >
-          <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700' }}>Sign in</Text>
+          <Text style={{ color: '#0B0F14', fontSize: 17, fontWeight: '700' }}>Sign in</Text>
         </TouchableOpacity>
       </View>
     );
@@ -280,8 +280,8 @@ export default function LibraryScreen() {
           opacity: uploading ? 0.6 : 1,
         }}
       >
-        {uploading ? <ActivityIndicator color="#fff" /> : <Plus size={24} color="#fff" />}
-        <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>
+        {uploading ? <ActivityIndicator color="#0B0F14" /> : <Plus size={24} color="#0B0F14" />}
+        <Text style={{ color: '#0B0F14', fontSize: 18, fontWeight: '700' }}>
           {uploading ? 'Uploading…' : 'Add document'}
         </Text>
       </TouchableOpacity>

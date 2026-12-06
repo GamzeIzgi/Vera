@@ -59,7 +59,7 @@ function Choice({
       onClick={onClick}
       className={`flex-1 rounded-xl border-2 px-3 py-3 text-[14px] font-semibold ${
         selected
-          ? "border-[#4F8CFF] bg-[#22334D] text-white"
+          ? "border-[#85CED1] bg-[#1B3538] text-white"
           : "border-transparent bg-[#1E2836] text-[#8A94A6]"
       }`}
     >
@@ -200,7 +200,7 @@ export default function ModePage() {
                 <Card
                   className={`border-2 ${
                     mode === m
-                      ? "border-[#4F8CFF] bg-[#22334D]"
+                      ? "border-[#85CED1] bg-[#1B3538]"
                       : "border-transparent"
                   }`}
                 >
@@ -304,7 +304,7 @@ export default function ModePage() {
                             setPageSpec(formatPages([...set].sort((a, b) => a - b)));
                             setError(null);
                           }}
-                          className="mt-1 h-4 w-4 shrink-0 accent-[#4F8CFF]"
+                          className="mt-1 h-4 w-4 shrink-0 accent-[#85CED1]"
                         />
                         <span className="min-w-0 text-[14px] [overflow-wrap:anywhere]">
                           <span className="text-[#8A94A6]">{p.n}. </span>
@@ -337,7 +337,7 @@ export default function ModePage() {
                     autoCapitalize="off"
                     spellCheck={false}
                     placeholder="e.g. 1-3, 5, 8"
-                    className="w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#4F8CFF]"
+                    className="w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#85CED1]"
                   />
                   <p
                     className={`mt-1 text-[12px] ${
@@ -391,7 +391,7 @@ export default function ModePage() {
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as "auto" | LangCode)}
-            className="w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#4F8CFF]"
+            className="w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#85CED1]"
           >
             <option value="auto">
               {doc.language
@@ -420,7 +420,7 @@ export default function ModePage() {
           <button
             onClick={() => void start()}
             disabled={starting}
-            className="mt-7 w-full rounded-2xl bg-[#4F8CFF] py-4 text-[18px] font-bold text-white disabled:opacity-60"
+            className="mt-7 w-full rounded-2xl bg-[#85CED1] py-4 text-[18px] font-bold text-[#0B0F14] disabled:opacity-60"
           >
             {starting ? "Starting…" : "▶ Listen now"}
           </button>

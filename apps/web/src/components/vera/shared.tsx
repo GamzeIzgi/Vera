@@ -145,7 +145,7 @@ export async function uploadFile(file: File): Promise<string> {
 
 // Document types: badge text and colour; paged = real pages/slides (others have parts).
 export const FILE_TYPE_INFO: Record<string, { label: string; color: string; paged: boolean }> = {
-  pdf: { label: "PDF", color: "text-[#4F8CFF]", paged: true },
+  pdf: { label: "PDF", color: "text-[#85CED1]", paged: true },
   pptx: { label: "PPTX", color: "text-[#F5B759]", paged: true },
   docx: { label: "DOCX", color: "text-[#6FA8FF]", paged: false },
   txt: { label: "TXT", color: "text-[#8A94A6]", paged: false },
@@ -187,7 +187,7 @@ export function Shell({
             href="/"
             aria-label="Vera, back to the library"
             className="flex items-center gap-2 rounded-lg py-1 text-[22px] font-extrabold tracking-tight"
-            style={{ ["--vera-mark-bg" as string]: "#4F8CFF", ["--vera-mark-fg" as string]: "#0B0F14" }}
+            style={{ ["--vera-mark-bg" as string]: "#85CED1", ["--vera-mark-fg" as string]: "#0B0F14" }}
           >
             <LogoMark size={26} />
             vera

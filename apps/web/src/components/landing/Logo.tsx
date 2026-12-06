@@ -10,8 +10,8 @@ export function LogoMark({ size = 28, className }: { size?: number; className?: 
       aria-hidden="true"
       className={className}
     >
-      <rect width="32" height="32" rx="8" fill="var(--vera-mark-bg, #2B50D6)" />
-      <g fill="var(--vera-mark-fg, #FFFFFF)">
+      <rect width="32" height="32" rx="8" fill="var(--vera-mark-bg, #85CED1)" />
+      <g fill="var(--vera-mark-fg, #0D1322)">
         <rect x="5" y="6" width="3.4" height="20" rx="1.7" />
         <rect x="10.2" y="11" width="3.4" height="15" rx="1.7" />
         <rect x="15.4" y="17" width="3.4" height="9" rx="1.7" />

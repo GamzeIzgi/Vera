@@ -31,19 +31,21 @@
 }
 
 .page {
-  /* light: daylight on a windscreen; ink is a deep road-sign navy */
+  /* brand colour: Pantone 14-4812 Aqua Splash (#85CED1). It is a light colour, so text on it
+     is dark ink, and in light mode text-sized accents use a deep teal (--accent-text). */
   --bg: #f6f7f9;
   --surface: #ffffff;
   --ink: #141a2b;
   --muted: #59627a;
   --line: #dfe3ea;
-  --accent: #2b50d6;
-  --accent-ink: #ffffff;
+  --accent: #85ced1;
+  --accent-ink: #0d1322;
+  --accent-text: #1f6b70;
   --sheet: #ffffff;
   --sheet-ink: #2a2f3d;
   --block: #c9d0de;
-  --vera-mark-bg: #2b50d6;
-  --vera-mark-fg: #ffffff;
+  --vera-mark-bg: #85ced1;
+  --vera-mark-fg: #0d1322;
   --font-ui: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
   --font-doc: "Source Serif 4", Georgia, "Times New Roman", serif;
 
@@ -56,7 +58,7 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* night drive: deep navy instead of grey-black, a softer blue that holds up in the dark */
+/* night drive: deep navy instead of grey-black; aqua reads well on it */
 @media (prefers-color-scheme: dark) {
   .page {
     --bg: #0d1322;
@@ -64,12 +66,13 @@
     --ink: #e8ecf4;
     --muted: #98a2b9;
     --line: #232c42;
-    --accent: #7c9bff;
+    --accent: #85ced1;
     --accent-ink: #0d1322;
+    --accent-text: #85ced1;
     --sheet: #151d31;
     --sheet-ink: #d5dbe8;
     --block: #33405e;
-    --vera-mark-bg: #7c9bff;
+    --vera-mark-bg: #85ced1;
     --vera-mark-fg: #0d1322;
   }
 }
@@ -79,13 +82,14 @@
   --ink: #141a2b;
   --muted: #59627a;
   --line: #dfe3ea;
-  --accent: #2b50d6;
-  --accent-ink: #ffffff;
+  --accent: #85ced1;
+  --accent-ink: #0d1322;
+  --accent-text: #1f6b70;
   --sheet: #ffffff;
   --sheet-ink: #2a2f3d;
   --block: #c9d0de;
-  --vera-mark-bg: #2b50d6;
-  --vera-mark-fg: #ffffff;
+  --vera-mark-bg: #85ced1;
+  --vera-mark-fg: #0d1322;
 }
 :global(html[data-theme="dark"]) .page {
   --bg: #0d1322;
@@ -93,12 +97,13 @@
   --ink: #e8ecf4;
   --muted: #98a2b9;
   --line: #232c42;
-  --accent: #7c9bff;
+  --accent: #85ced1;
   --accent-ink: #0d1322;
+  --accent-text: #85ced1;
   --sheet: #151d31;
   --sheet-ink: #d5dbe8;
   --block: #33405e;
-  --vera-mark-bg: #7c9bff;
+  --vera-mark-bg: #85ced1;
   --vera-mark-fg: #0d1322;
 }
 
@@ -106,7 +111,7 @@
   color: inherit;
 }
 .page :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -407,7 +412,7 @@
   height: 34px;
   border-radius: 999px;
   border: 1.5px solid var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
   font-size: 15px;
   margin-bottom: 16px;

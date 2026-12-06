@@ -28,8 +28,8 @@ const colors = {
   cardLight: '#1E2836',
   text: '#F2F5F7',
   muted: '#8A94A6',
-  accent: '#4F8CFF',
-  accentSoft: '#22334D',
+  accent: '#85CED1',
+  accentSoft: '#1B3538',
   danger: '#FF5A6E',
   success: '#3ECF8E',
   warning: '#F5B759',
@@ -366,9 +366,9 @@ export default function PlayerScreen() {
           }}
         >
           {isPlaying ? (
-            <Pause size={40} color="#fff" />
+            <Pause size={40} color="#0B0F14" />
           ) : (
-            <Play size={40} color="#fff" style={{ marginLeft: 4 }} />
+            <Play size={40} color="#0B0F14" style={{ marginLeft: 4 }} />
           )}
         </TouchableOpacity>
         <TouchableOpacity

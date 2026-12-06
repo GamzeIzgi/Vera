@@ -128,6 +128,10 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
 - **v1.0.1–1.0.2:** Sabit üst çubuk (logo ve "← Library" kütüphaneye döner), iletişim
   info@heyvera.live, Vercel Web Analytics (çerezsiz; `layout.tsx` içindeki
   `/_vercel/insights/script.js`, Vercel → Analytics açık olmalı).
+- **v1.1:** Ana renk Pantone 14-4812 Aqua Splash `#85CED1` (logo, düğmeler, vurgu; web ve
+  mobil). Açık renk olduğu için üzerindeki yazı koyu lacivert (`#0D1322`); açık temada yazı
+  boyutundaki vurgular koyu turkuaz `#1F6B70` (okunabilirlik). Logo, ikonlar ve paylaşım görseli
+  yeniden üretildi (`brand/`).
 
 ## R2 CORS ayarı (büyük dosya yükleme için)
 

@@ -300,7 +300,7 @@ export default function PlayerPage() {
                   audioRef.current.currentTime = Number(e.target.value);
               }}
               disabled={!audioUrl}
-              className="mt-4 w-full accent-[#4F8CFF]"
+              className="mt-4 w-full accent-[#85CED1]"
             />
 
             {!audioUrl && current && (
@@ -350,7 +350,7 @@ export default function PlayerPage() {
               <button
                 onClick={toggle}
                 disabled={!audioUrl}
-                className="h-16 w-16 shrink-0 rounded-full bg-[#4F8CFF] text-[24px] font-bold text-white disabled:opacity-40"
+                className="h-16 w-16 shrink-0 rounded-full bg-[#85CED1] text-[24px] font-bold text-[#0B0F14] disabled:opacity-40"
               >
                 {playing ? "❚❚" : "▶"}
               </button>
@@ -407,7 +407,7 @@ export default function PlayerPage() {
                   onClick={() => goTo(s.idx)}
                   className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 text-left transition-colors ${
                     active
-                      ? "border-[#4F8CFF] bg-[#22334D]"
+                      ? "border-[#85CED1] bg-[#1B3538]"
                       : "border-transparent bg-[#151C26] hover:border-[#2E3A4D] hover:bg-[#1B2431]"
                   }`}
                 >
@@ -416,7 +416,7 @@ export default function PlayerPage() {
                   </span>
                   <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{s.title}</span>
                   {active && (
-                    <span className="rounded-md bg-[#4F8CFF] px-2 py-0.5 text-[11px] font-bold text-white">
+                    <span className="rounded-md bg-[#85CED1] px-2 py-0.5 text-[11px] font-bold text-[#0B0F14]">
                       {playing ? "PLAYING" : "SELECTED"}
                     </span>
                   )}
