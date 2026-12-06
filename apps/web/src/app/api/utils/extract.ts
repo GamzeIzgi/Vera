@@ -2,6 +2,7 @@
 // PDF: text per page (pdf-parse). PPTX: text + speaker notes per slide (jszip + xml parsing).
 
 import JSZip from "jszip";
+import { pageMarker } from "./pages";
 
 export interface ExtractedPage {
   pageNumber: number;
@@ -147,7 +148,7 @@ function guessTitle(content: string, fallback: string): string {
   for (let i = 0; i < lines.length - 1 && i < 5; i++) {
     const l = lines[i];
     const next = lines[i + 1];
-    if (l.startsWith("[[IMG:")) continue; // visual marker, not a title
+    if (l.startsWith("[[IMG:") || l.startsWith("[[P:")) continue; // markers, not titles
     const short = l.length >= 3 && l.length <= 80 && countWords(l) <= 10;
     const noEndPunct = !/[.!?:;,]$/.test(l);
     // A sentence wrapped by the PDF continues on the next line in lowercase → not a title.
@@ -181,6 +182,7 @@ export function splitPdfIntoSections(pages: ExtractedPage[]): DraftSection[] {
   // Paragraph blocks in reading order
   const blocks: string[] = [];
   for (const page of pages) {
+    blocks.push(pageMarker(page.pageNumber)); // page start, for page selection
     for (const para of (page.text || "").split(/\n{2,}/)) {
       const t = para.trim();
       if (t) blocks.push(...splitLongBlock(t, SECTION_TARGET_WORDS));
@@ -239,7 +241,7 @@ export function splitPptxIntoSections(pages: ExtractedPage[]): DraftSection[] {
     const title = firstLine?.slice(0, 80) || `Slayt ${group[0].pageNumber}`;
     const content = group
       .map((p) => {
-        let t = `--- Slayt ${p.pageNumber} ---\n${p.text}`;
+        let t = `${pageMarker(p.pageNumber)}\n--- Slayt ${p.pageNumber} ---\n${p.text}`;
         if (p.notes) t += `\n[Konuşmacı notları: ${p.notes}]`;
         return t;
       })

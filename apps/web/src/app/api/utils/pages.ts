@@ -1,1 +1,83 @@
-// yeni dosya
+// Page selection (Vera v0.6): "anlat sadece 1-3, 5. sayfaları".
+//
+// At upload, every page/slide starts with a marker line "[[P:<n>]]" in the section text.
+// A narration can store a page selection ("1-3, 5"); only those pages are used.
+// Markers are always removed before text is spoken or sent to the LLM.
+
+const PAGE_MARKER_RE = /^\[\[P:(\d+)\]\]$/;
+
+export function pageMarker(n: number): string {
+  return `[[P:${n}]]`;
+}
+
+export function hasPageMarkers(text: string): boolean {
+  return /\[\[P:\d+\]\]/.test(text);
+}
+
+export function stripPageMarkers(text: string): string {
+  return text
+    .replace(/^\[\[P:\d+\]\]\s*$/gm, '')
+    .replace(/\[\[P:\d+\]\]/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+// "1-3, 5,8 - 10" → [1,2,3,5,8,9,10]. Throws a Turkish message on invalid input.
+export function parsePageSpec(spec: string, maxPage: number): number[] {
+  const pages = new Set<number>();
+  const parts = spec
+    .replace(/[–—]/g, '-')
+    .replace(/\s*-\s*/g, '-')
+    .split(/[,;\s]+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) throw new Error('Sayfa seçimi boş');
+  for (const part of parts) {
+    const m = part.match(/^(\d+)-(\d+)$/) || part.match(/^(\d+)$/);
+    if (!m) throw new Error(`Geçersiz sayfa: "${part}"`);
+    const a = Number(m[1]);
+    const b = m[2] !== undefined ? Number(m[2]) : a;
+    const [from, to] = a <= b ? [a, b] : [b, a];
+    if (from < 1 || to > maxPage) {
+      throw new Error(`Sayfa 1 ile ${maxPage} arasında olmalı ("${part}")`);
+    }
+    for (let p = from; p <= to; p++) pages.add(p);
+  }
+  return [...pages].sort((x, y) => x - y);
+}
+
+// [1,2,3,5,8,9,10] → "1-3, 5, 8-10"
+export function formatPages(pages: number[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < pages.length; i++) {
+    let j = i;
+    while (j + 1 < pages.length && pages[j + 1] === pages[j] + 1) j++;
+    out.push(i === j ? `${pages[i]}` : `${pages[i]}-${pages[j]}`);
+    i = j;
+  }
+  return out.join(', ');
+}
+
+// Keep only the selected pages of sections given IN DOCUMENT ORDER. A page can continue
+// into the next section without a new marker, so the current page is carried across.
+// Sections left empty are dropped. Page markers are kept (stripped later).
+export function filterSectionsByPages<T extends { title: string; content: string }>(
+  sections: T[],
+  pages: number[] | null
+): T[] {
+  if (!pages || pages.length === 0) return sections;
+  const wanted = new Set(pages);
+  let current = 0; // text before the first marker belongs to "page 0" (never selected)
+  const result: T[] = [];
+  for (const sec of sections) {
+    const kept: string[] = [];
+    for (const line of sec.content.split('\n')) {
+      const m = line.trim().match(PAGE_MARKER_RE);
+      if (m) current = Number(m[1]);
+      if (wanted.has(current)) kept.push(line);
+    }
+    const content = kept.join('\n').trim();
+    if (stripPageMarkers(content)) result.push({ ...sec, content });
+  }
+  return result;
+}

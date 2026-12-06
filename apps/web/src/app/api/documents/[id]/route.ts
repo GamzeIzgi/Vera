@@ -25,12 +25,18 @@ export async function GET(
   // Number of visuals in the document (markers "[[IMG:" in the section texts)
   const counts = await sql`
     SELECT COALESCE(SUM((LENGTH(content) - LENGTH(REPLACE(content, '[[IMG:', ''))) / 6), 0)::int
-      AS image_count
+      AS image_count,
+      BOOL_OR(content LIKE '%[[P:%') AS has_page_markers
     FROM document_sections WHERE "documentId" = ${id}
   `;
 
   return Response.json({
-    document: { ...docs[0], image_count: counts[0]?.image_count ?? 0 },
+    document: {
+      ...docs[0],
+      image_count: counts[0]?.image_count ?? 0,
+      // Page selection is possible for documents uploaded since v0.6 (page markers).
+      page_selectable: counts[0]?.has_page_markers === true,
+    },
     sections,
   });
 }

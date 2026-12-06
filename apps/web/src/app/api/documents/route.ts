@@ -53,7 +53,8 @@ export async function POST(request: Request) {
       // Visuals (PDF page images, PPTX pictures and charts) → markers in the text.
       // Described later, at the first narration that uses them.
       await attachVisuals(buffer, extracted);
-      pageCount = extracted.pages.length;
+      // Highest page/slide number (empty pages are skipped, but numbering is real).
+      pageCount = extracted.pages.reduce((m, pg) => Math.max(m, pg.pageNumber), 0);
       const draft =
         fileType === "pdf"
           ? splitPdfIntoSections(extracted.pages)

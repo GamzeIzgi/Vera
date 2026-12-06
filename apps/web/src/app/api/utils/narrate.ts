@@ -4,6 +4,7 @@
 import sql from "./sql";
 import { generateText, describeImage } from "./llm";
 import { undescribedImages, renderImages, imageMarker } from "./images";
+import { parsePageSpec, filterSectionsByPages, stripPageMarkers } from "./pages";
 import { synthesizeSpeech, synthesizeDialogue } from "./tts";
 import { upload } from "./upload";
 import { randomUUID } from "crypto";
@@ -223,20 +224,11 @@ export function cleanForSpeech(text: string): string {
 // Visuals described per request (in parallel). Keeps each request short.
 const DESCRIBE_BATCH = 6;
 
-// narrations.describe_images (added in v0.5). NULL = mode default:
-// Explain on, Read off; Abstract always uses visuals.
-let describeColumnReady: Promise<unknown> | null = null;
-export function ensureDescribeImagesColumn(): Promise<unknown> {
-  if (!describeColumnReady) {
-    describeColumnReady = sql`
-      ALTER TABLE narrations ADD COLUMN IF NOT EXISTS describe_images BOOLEAN
-    `.catch((e: unknown) => {
-      describeColumnReady = null;
-      throw e;
-    });
-  }
-  return describeColumnReady;
-}
+// Columns added after the first release (created by apps/web/migrations/*.sql,
+// run once in the Neon SQL Editor — never at app startup):
+//  narrations.describe_images (v0.5) — NULL = mode default: Explain on, Read off;
+//                                      Abstract always uses visuals.
+//  narrations.pages (v0.6)          — page selection like "1-3, 5"; NULL = all pages.
 
 export function visualsOn(
   mode: Mode,
@@ -279,10 +271,9 @@ export async function generateSegment(
   const stored = claimed[0].script;
 
   try {
-    await ensureDescribeImagesColumn();
     const narrations = await sql`
       SELECT n.mode, n.style, n.length, n.language, n."documentId", n."userId",
-             n.describe_images, d.title AS doc_title, d.file_type
+             n.describe_images, n.pages, d.title AS doc_title, d.file_type, d.page_count
       FROM narrations n
       JOIN documents d ON d.id = n."documentId"
       WHERE n.id = ${narrationId}
@@ -314,7 +305,11 @@ export async function generateSegment(
           WHERE "documentId" = ${narration.documentId} ORDER BY idx
         `) as unknown as { title: string; content: string }[];
         sectionTitle = "Kısa özet";
-        content = allSections
+        // Only the selected pages (narrations.pages), if any.
+        const selected = narration.pages
+          ? parsePageSpec(String(narration.pages), Number(narration.page_count) || 9999)
+          : null;
+        content = filterSectionsByPages(allSections, selected)
           .map((sec) => `## ${sec.title}\n${sec.content}`)
           .join("\n\n")
           .slice(0, 60000);
@@ -330,6 +325,9 @@ export async function generateSegment(
         sectionTitle = rows[0].title;
         content = rows[0].content;
       }
+
+      // Page markers ("[[P:3]]") are only for page selection; never spoken or sent to the LLM.
+      content = stripPageMarkers(content);
 
       // STEP 0 (only if visuals are on): describe up to DESCRIBE_BATCH visuals, save the
       // descriptions in the document (shared by all its narrations) and in this segment,
@@ -427,7 +425,13 @@ export async function generateSegment(
       }
     }
 
-    if (!script.trim()) throw new Error("Bu bölümde okunacak metin yok");
+    if (!script.trim()) {
+      // Nothing to say (e.g. only a decorative picture): a short note instead of an error.
+      script =
+        language === "en"
+          ? "There is no text to read aloud in this part."
+          : "Bu bölümde sesli okunacak metin yok.";
+    }
 
     // STEP 2: TTS (MP3) + upload
     const audio =

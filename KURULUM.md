@@ -39,12 +39,25 @@ Bir ortam değişkeni değişince Vercel'de **Redeploy** gerekir.
 - `/gizlilik` gizlilik politikası sayfası eklendi (Google onay ekranı ve App Store için).
 - Mobil uygulama kimliği: iOS `bundleIdentifier` ve Android `package` = `live.heyvera.app`.
   `apps/mobile/eas.json` içinde `EXPO_PUBLIC_APP_URL=https://heyvera.live`.
+- **v0.6 (dal `v0.6-sayfa-secimi`):** sayfa seçimi ("1-3, 5"; Read, Explain ve Kısa özet).
+  Yüklemede her sayfanın başına `[[P:n]]` işareti eklenir (`api/utils/pages.ts`); bu yüzden
+  sayfa seçimi sadece v0.6'dan sonra yüklenen belgelerde görünür. Read ekranında ses dili
+  seçimi kaldırıldı (belge kendi dilinde okunur). Görsel kapalıyken sadece görselden oluşan
+  parçalar oluşturulmuyor; boş kalan bölümde hata yerine kısa bir not okunuyor.
+  `narrations` sütunlarını uygulamanın kendisinin eklemesi kaldırıldı (aşağıdaki migration).
 
 ## Veritabanı şeması
 
 Tablolar Neon SQL Editor'de Anything şemasından kuruldu. Şema değişikliklerini uygulama
 açılırken değil, ayrı ve bilinçli bir adım olarak yapın (Neon SQL Editor ya da bir
 migration dosyası).
+
+Migration dosyaları `apps/web/migrations/` içinde, tarih sırasıyla. Her birini Neon SQL
+Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar çalıştırılabilir).
+
+| Dosya | Ne yapar | Canlıda çalıştırıldı mı |
+|---|---|---|
+| `2026-12-06_narrations_describe_images_pages.sql` | `narrations.describe_images`, `narrations.pages` | [ ] |
 
 ## Yapılacaklar
 

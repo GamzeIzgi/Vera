@@ -21,6 +21,7 @@ interface DocDetail {
     page_count: number;
     status: string;
     image_count?: number;
+    page_selectable?: boolean;
   };
   sections: { id: string; idx: number; title: string; word_count: number }[];
 }
@@ -48,6 +49,32 @@ function Choice({
   );
 }
 
+// "1-3, 5" → sorted page numbers, or an error message (same rules as the server).
+function parsePages(
+  spec: string,
+  max: number
+): { pages: number[] | null; error: string | null } {
+  const parts = spec
+    .replace(/[–—]/g, "-")
+    .replace(/\s*-\s*/g, "-")
+    .split(/[,;\s]+/)
+    .filter(Boolean);
+  if (parts.length === 0)
+    return { pages: null, error: "Sayfa numarası yazın, örn. 1-3, 5" };
+  const set = new Set<number>();
+  for (const part of parts) {
+    const m = part.match(/^(\d+)-(\d+)$/) || part.match(/^(\d+)$/);
+    if (!m) return { pages: null, error: `Geçersiz: "${part}"` };
+    const a = Number(m[1]);
+    const b = m[2] !== undefined ? Number(m[2]) : a;
+    const [from, to] = a <= b ? [a, b] : [b, a];
+    if (from < 1 || to > max)
+      return { pages: null, error: `Sayfa 1 ile ${max} arasında olmalı` };
+    for (let p = from; p <= to; p++) set.add(p);
+  }
+  return { pages: [...set].sort((x, y) => x - y), error: null };
+}
+
 export default function ModePage() {
   const { id } = useParams<{ id: string }>();
   const [mode, setMode] = useState<Mode>("explain");
@@ -59,6 +86,9 @@ export default function ModePage() {
     Partial<Record<Mode, boolean>>
   >({});
   const describeImages = imagesChoice[mode] ?? mode === "explain";
+  // Page selection: all pages, or a list like "1-3, 5"
+  const [pageMode, setPageMode] = useState<"all" | "some">("all");
+  const [pageSpec, setPageSpec] = useState("");
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,7 +98,21 @@ export default function ModePage() {
     enabled: !!id,
   });
 
+  const maxPage = docQuery.data?.document.page_count || 1;
+  const pageCheck =
+    pageMode === "some"
+      ? parsePages(pageSpec, maxPage)
+      : { pages: null, error: null };
+  const pageHintIsError = Boolean(pageSpec && pageCheck.error);
+  let pageHint = "Tek sayfa (5), aralık (1-3) veya ikisi birden (1-3, 5).";
+  if (pageHintIsError) pageHint = pageCheck.error || "";
+  else if (pageCheck.pages) pageHint = `${pageCheck.pages.length} sayfa seçildi`;
+
   async function start() {
+    if (pageMode === "some" && pageCheck.error) {
+      setError(pageCheck.error);
+      return;
+    }
     setStarting(true);
     setError(null);
     try {
@@ -80,7 +124,9 @@ export default function ModePage() {
           style: mode === "explain" ? style : null,
           length: mode === "explain" ? length : null,
           describeImages: mode === "abstract" ? true : describeImages,
-          language,
+          pages: pageMode === "some" ? pageSpec : null,
+          // Read speaks the document in its own language; the voice setting is not used.
+          language: mode === "read" ? "tr" : language,
         }),
       });
       window.location.href = `/dinle/${res.id}`;
@@ -176,6 +222,52 @@ export default function ModePage() {
             </>
           )}
 
+          {doc.page_selectable && maxPage > 1 && (
+            <>
+              <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
+                Sayfalar <span className="font-normal">({maxPage} sayfa)</span>
+              </h3>
+              <div className="flex gap-2">
+                <Choice
+                  selected={pageMode === "all"}
+                  onClick={() => {
+                    setPageMode("all");
+                    setError(null);
+                  }}
+                >
+                  Tümü
+                </Choice>
+                <Choice
+                  selected={pageMode === "some"}
+                  onClick={() => setPageMode("some")}
+                >
+                  Seçili sayfalar
+                </Choice>
+              </div>
+              {pageMode === "some" && (
+                <div className="mt-2">
+                  <input
+                    value={pageSpec}
+                    onChange={(e) => {
+                      setPageSpec(e.target.value);
+                      setError(null);
+                    }}
+                    inputMode="numeric"
+                    placeholder="örn. 1-3, 5, 8"
+                    className="w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#4F8CFF]"
+                  />
+                  <p
+                    className={`mt-1 text-[12px] ${
+                      pageHintIsError ? "text-[#FF5A6E]" : "text-[#8A94A6]"
+                    }`}
+                  >
+                    {pageHint}
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+
           {(doc.image_count ?? 0) > 0 && mode !== "abstract" && (
             <>
               <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
@@ -210,23 +302,32 @@ export default function ModePage() {
             </>
           )}
 
-          <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
-            Ses dili
-          </h3>
-          <div className="flex gap-2">
-            <Choice
-              selected={language === "tr"}
-              onClick={() => setLanguage("tr")}
-            >
-              Türkçe
-            </Choice>
-            <Choice
-              selected={language === "en"}
-              onClick={() => setLanguage("en")}
-            >
-              English
-            </Choice>
-          </div>
+          {mode !== "read" && (
+            <>
+              <h3 className="mt-5 mb-2 text-[14px] font-bold text-[#8A94A6]">
+                Ses dili
+              </h3>
+              <div className="flex gap-2">
+                <Choice
+                  selected={language === "tr"}
+                  onClick={() => setLanguage("tr")}
+                >
+                  Türkçe
+                </Choice>
+                <Choice
+                  selected={language === "en"}
+                  onClick={() => setLanguage("en")}
+                >
+                  English
+                </Choice>
+              </div>
+            </>
+          )}
+          {mode === "read" && (
+            <p className="mt-5 text-[12px] text-[#8A94A6]">
+              Read, belgeyi kendi dilinde okur (Almanca belge Almanca okunur).
+            </p>
+          )}
 
           {error && (
             <div className="mt-4 rounded-xl bg-[#3A1D24] p-3 text-[14px] text-[#FF5A6E]">

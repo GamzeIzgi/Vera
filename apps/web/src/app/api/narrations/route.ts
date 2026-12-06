@@ -4,8 +4,15 @@ import {
   splitIntoParts,
   PART_MAX_CHARS,
   EXPLAIN_PART_MAX_CHARS,
-  ensureDescribeImagesColumn,
+  visualsOn,
 } from "@/app/api/utils/narrate";
+import {
+  parsePageSpec,
+  formatPages,
+  filterSectionsByPages,
+  stripPageMarkers,
+} from "@/app/api/utils/pages";
+import { renderImages } from "@/app/api/utils/images";
 import { randomUUID } from "crypto";
 
 export const maxDuration = 60;
@@ -13,14 +20,14 @@ export const maxDuration = 60;
 // POST /api/narrations — create a narration AND all its pending segments
 // (one per section; Abstract = one segment). Generation happens on demand
 // from POST /api/narrations/[id]/generate.
-// Body: { documentId, mode, style, length, language }
+// Body: { documentId, mode, style, length, language, describeImages?, pages? ("1-3, 5") }
 export async function POST(request: Request) {
   const userId = await getUserId();
   if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     const body = await request.json();
-    const { documentId, mode, style, length, language, describeImages } = body;
+    const { documentId, mode, style, length, language, describeImages, pages } = body;
     // true/false from the mode screen; missing (older clients) = mode default
     const describe =
       typeof describeImages === "boolean" ? describeImages : null;
@@ -36,7 +43,7 @@ export async function POST(request: Request) {
 
     // Verify document belongs to user and is ready
     const docs = await sql`
-      SELECT id, status FROM documents WHERE id = ${documentId} AND "userId" = ${userId}
+      SELECT id, status, page_count FROM documents WHERE id = ${documentId} AND "userId" = ${userId}
     `;
     if (docs.length === 0)
       return Response.json({ error: "Belge bulunamadı" }, { status: 404 });
@@ -47,14 +54,26 @@ export async function POST(request: Request) {
       );
     }
 
+    // Page selection: "1-3, 5" (optional). Empty/missing = whole document.
+    let pageList: number[] | null = null;
+    if (typeof pages === "string" && pages.trim()) {
+      try {
+        pageList = parsePageSpec(pages, Number(docs[0].page_count) || 1);
+      } catch (e) {
+        return Response.json(
+          { error: e instanceof Error ? e.message : "Geçersiz sayfa seçimi" },
+          { status: 400 }
+        );
+      }
+    }
+    const pagesText = pageList ? formatPages(pageList) : null;
+
     const narrationId = randomUUID();
-    await ensureDescribeImagesColumn();
     await sql`
-      INSERT INTO narrations (id, "userId", "documentId", mode, style, length, language, status, describe_images)
-      VALUES (${narrationId}, ${userId}, ${documentId}, ${mode}, ${
-      style || null
-    }, ${length || null},
-              ${language || "tr"}, 'generating', ${describe})
+      INSERT INTO narrations (id, "userId", "documentId", mode, style, length, language, status,
+                              describe_images, pages)
+      VALUES (${narrationId}, ${userId}, ${documentId}, ${mode}, ${style || null}, ${length || null},
+              ${language || "tr"}, 'generating', ${describe}, ${pagesText})
     `;
 
     // Create pending segments. Read/Explain: each section is split into short parts
@@ -64,16 +83,21 @@ export async function POST(request: Request) {
     if (mode === "abstract") {
       segments.push({ title: "Kısa özet", source: null });
     } else {
-      const sections = (await sql`
+      const allSections = (await sql`
         SELECT title, content FROM document_sections
         WHERE "documentId" = ${documentId} ORDER BY idx
       `) as unknown as { title: string; content: string }[];
+      const sections = filterSectionsByPages(allSections, pageList);
+      const imagesOn = visualsOn(mode, describe);
       for (const sec of sections) {
         // Explain: smaller parts so the written script fits one TTS call
         // (podcast/"full" scripts can be longer than the source).
         const parts = splitIntoParts(
-          sec.content || "",
+          stripPageMarkers(sec.content || ""),
           mode === "explain" ? EXPLAIN_PART_MAX_CHARS : PART_MAX_CHARS
+        ).filter((part) =>
+          // A part with nothing to say (e.g. only a picture while visuals are off) is skipped.
+          imagesOn ? part.trim() !== "" : renderImages(part, "strip").trim() !== ""
         );
         parts.forEach((part, k) => {
           segments.push({
@@ -89,7 +113,11 @@ export async function POST(request: Request) {
     if (segments.length === 0) {
       await sql`UPDATE narrations SET status = 'error' WHERE id = ${narrationId}`;
       return Response.json(
-        { error: "Belgede okunacak metin bulunamadı" },
+        {
+          error: pageList
+            ? "Seçilen sayfalarda okunacak metin bulunamadı"
+            : "Belgede okunacak metin bulunamadı",
+        },
         { status: 400 }
       );
     }
