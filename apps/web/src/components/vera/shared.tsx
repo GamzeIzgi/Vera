@@ -2,6 +2,7 @@
 
 // Shared helpers for the Vera web UI.
 
+import { MAX_DOCUMENT_MB, MAX_PROXY_UPLOAD_BYTES } from "@/lib/uploads/document-limits";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -56,6 +57,20 @@ export function modeLabel(mode: Mode, style: string | null): string {
   return `${MODE_INFO[mode].name} · ${MODE_INFO[mode].tr}`;
 }
 
+// Turn low-level failures into short, specific Turkish messages.
+export function friendlyError(e: unknown, fallback: string): string {
+  const msg = e instanceof Error ? e.message : String(e ?? "");
+  if (!msg) return fallback;
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(msg))
+    return "İnternet bağlantısı kesildi gibi görünüyor. Bağlantınızı kontrol edip tekrar deneyin.";
+  if (/^unauthorized$/i.test(msg) || /\(401\)/.test(msg))
+    return "Oturumunuz kapanmış. Lütfen tekrar giriş yapın.";
+  if (/\((502|503|504|524)\)/.test(msg) || /timed? ?out|zaman aşımı/i.test(msg))
+    return "Sunucu zamanında yanıt vermedi. Biraz bekleyip tekrar deneyin; sürerse daha küçük bir dosya deneyin.";
+  if (/\(500\)/.test(msg)) return `${fallback} (sunucu hatası). Tekrar deneyin.`;
+  return msg;
+}
+
 // fetch JSON from our own API; throws with the server's Turkish error message.
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -71,30 +86,60 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-// Upload a file through the app's own /api/upload route.
+// Upload a document. First straight to storage (R2) with a presigned URL, so
+// big files work; small files can fall back to the app's /api/upload route.
 export async function uploadFile(file: File): Promise<string> {
-  const endpoints = ["/api/upload"];
-  let lastError = "Yükleme başarısız";
-  for (const url of endpoints) {
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch(url, {
-        method: "POST",
-        body: form,
-        credentials: "include",
-      });
-      if (res.status === 404) continue;
-      if (res.status === 413) throw new Error("Dosya çok büyük");
-      if (!res.ok) throw new Error(`Yükleme başarısız (${res.status})`);
-      const data = await res.json();
-      if (data?.url) return data.url as string;
-      lastError = "Yükleme yanıtında dosya adresi yok";
-    } catch (e) {
-      lastError = e instanceof Error ? e.message : lastError;
+  let directError: string | null = null;
+  try {
+    const presign = await fetch("/api/upload/presign", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fileName: file.name, size: file.size }),
+    });
+    const data = (await presign.json().catch(() => ({}))) as {
+      uploadUrl?: string;
+      fileUrl?: string;
+      error?: string;
+    };
+    // Size/type/session problems: stop here with the server's message.
+    if ([400, 401, 413].includes(presign.status))
+      throw Object.assign(new Error(data.error || "Dosya yüklenemedi."), { final: true });
+    if (presign.ok && data.uploadUrl && data.fileUrl) {
+      const put = await fetch(data.uploadUrl, { method: "PUT", body: file });
+      if (put.ok) return data.fileUrl;
+      directError = `Depolama yüklemeyi reddetti (${put.status}).`;
+    } else {
+      directError = data.error || `Hata (${presign.status})`;
     }
+  } catch (e) {
+    if ((e as { final?: boolean }).final) throw e;
+    directError = e instanceof Error ? e.message : String(e);
   }
-  throw new Error(lastError);
+
+  // Fallback: through the app (only small files fit).
+  if (file.size > MAX_PROXY_UPLOAD_BYTES) {
+    console.error("Direct upload failed:", directError);
+    throw new Error(
+      `Dosya depolamaya gönderilemedi. ${friendlyError(
+        new Error(directError || ""),
+        "Bağlantınızı kontrol edip tekrar deneyin."
+      )}`
+    );
+  }
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch("/api/upload", {
+    method: "POST",
+    body: form,
+    credentials: "include",
+  });
+  if (res.status === 413)
+    throw new Error(`Dosya çok büyük. En fazla ${MAX_DOCUMENT_MB} MB yükleyebilirsiniz.`);
+  if (!res.ok) throw new Error(`Dosya sunucuya gönderilemedi (${res.status}).`);
+  const data = await res.json();
+  if (data?.url) return data.url as string;
+  throw new Error("Dosya gönderildi ama adresi alınamadı. Tekrar deneyin.");
 }
 
 export function fmtTime(sec: number | null | undefined): string {

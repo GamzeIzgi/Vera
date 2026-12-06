@@ -9,14 +9,18 @@ import { authClient } from "@/lib/auth-client";
 import {
   api,
   uploadFile,
+  friendlyError,
   modeLabel,
   Shell,
   Card,
   type Doc,
   type NarrationListItem,
 } from "@/components/vera/shared";
+import {
+  MAX_DOCUMENT_BYTES,
+  MAX_DOCUMENT_MB,
+} from "@/lib/uploads/document-limits";
 
-const MAX_SIZE = 50 * 1024 * 1024;
 
 function StatusBadge({ status }: { status: Doc["status"] }) {
   const map = {
@@ -25,7 +29,7 @@ function StatusBadge({ status }: { status: Doc["status"] }) {
     error: ["Hata", "text-[#FF5A6E]"],
   } as const;
   const [label, color] = map[status];
-  return <span className={`text-[12px] font-semibold ${color}`}>{label}</span>;
+  return <span className={`shrink-0 text-[12px] font-semibold ${color}`}>{label}</span>;
 }
 
 export default function LibraryPage() {
@@ -71,7 +75,7 @@ export default function LibraryPage() {
         queryClient.invalidateQueries({ queryKey: ["narrations"] }),
       ]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Silinemedi.");
+      setError(friendlyError(e, "Silinemedi"));
     }
   }
 
@@ -86,11 +90,16 @@ export default function LibraryPage() {
       : null;
     if (!fileType)
       return setError("Sadece PDF veya PPTX dosyası yükleyebilirsiniz.");
-    if (file.size > MAX_SIZE) return setError("Dosya 50 MB sınırını aşıyor.");
+    if (file.size > MAX_DOCUMENT_BYTES)
+      return setError(
+        `Dosya çok büyük (${(file.size / 1024 / 1024).toFixed(1)} MB). En fazla ${MAX_DOCUMENT_MB} MB yükleyebilirsiniz.`
+      );
 
+    let step: "upload" | "extract" = "upload";
     try {
       setBusy("Dosya yükleniyor…");
       const fileUrl = await uploadFile(file);
+      step = "extract";
       setBusy("Metin çıkarılıyor…");
       const doc = await api<{
         id: string;
@@ -109,7 +118,12 @@ export default function LibraryPage() {
       else setError(doc.error || "Belge işlenemedi.");
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Yükleme sırasında hata oluştu."
+        friendlyError(
+          e,
+          step === "upload"
+            ? "Dosya yüklenemedi"
+            : "Dosya yüklendi ama metni çıkarılamadı"
+        )
       );
     } finally {
       setBusy(null);
@@ -171,6 +185,9 @@ export default function LibraryPage() {
       >
         {busy || "+ Belge ekle"}
       </button>
+      <p className="mt-2 text-center text-[12px] text-[#8A94A6]">
+        PDF veya PowerPoint (.pptx) · en fazla {MAX_DOCUMENT_MB} MB
+      </p>
 
       {error && (
         <div className="mt-3 rounded-xl bg-[#3A1D24] p-3 text-[14px] text-[#FF5A6E]">
@@ -187,8 +204,10 @@ export default function LibraryPage() {
             {narrations.slice(0, 5).map((n) => (
               <Link key={n.id} href={`/dinle/${n.id}`}>
                 <Card className="flex items-center gap-3 py-4 hover:bg-[#1E2836]">
-                  <div className="flex-1">
-                    <div className="font-semibold">{n.document_title}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">
+                      {n.document_title}
+                    </div>
                     <div className="text-[13px] text-[#8A94A6]">
                       {modeLabel(n.mode, n.style)} · {Number(n.ready_count)}/
                       {Number(n.total_count)} bölüm hazır
@@ -201,11 +220,11 @@ export default function LibraryPage() {
                       e.stopPropagation();
                       void remove("narrations", n.id, n.document_title);
                     }}
-                    className="rounded-lg px-2 py-1 text-[13px] text-[#8A94A6] hover:bg-[#3A1D24] hover:text-[#FF5A6E]"
+                    className="shrink-0 rounded-lg px-2 py-1 text-[13px] text-[#8A94A6] hover:bg-[#3A1D24] hover:text-[#FF5A6E]"
                   >
                     Sil
                   </button>
-                  <span className="text-[#4F8CFF]">▶</span>
+                  <span className="shrink-0 text-[#4F8CFF]">▶</span>
                 </Card>
               </Link>
             ))}
@@ -234,7 +253,7 @@ export default function LibraryPage() {
                 >
                   <div className="flex items-center gap-4">
                     <div
-                      className={`flex h-12 w-12 items-center justify-center rounded-xl bg-[#1E2836] text-[12px] font-bold ${
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#1E2836] text-[12px] font-bold ${
                         d.file_type === "pdf"
                           ? "text-[#4F8CFF]"
                           : "text-[#F5B759]"
@@ -242,8 +261,10 @@ export default function LibraryPage() {
                     >
                       {d.file_type.toUpperCase()}
                     </div>
-                    <div className="flex-1">
-                      <div className="font-bold">{d.title}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 font-bold [overflow-wrap:anywhere]">
+                        {d.title}
+                      </div>
                       <div className="text-[13px] text-[#8A94A6]">
                         {d.page_count} sayfa
                         {Number(d.section_count) > 0
@@ -259,13 +280,13 @@ export default function LibraryPage() {
                         e.stopPropagation();
                         void remove("documents", d.id, d.title);
                       }}
-                      className="rounded-lg px-2 py-1 text-[13px] text-[#8A94A6] hover:bg-[#3A1D24] hover:text-[#FF5A6E]"
+                      className="shrink-0 rounded-lg px-2 py-1 text-[13px] text-[#8A94A6] hover:bg-[#3A1D24] hover:text-[#FF5A6E]"
                     >
                       Sil
                     </button>
                   </div>
                   {d.status === "error" && d.error_message && (
-                    <div className="mt-2 text-[12px] text-[#FF5A6E]">
+                    <div className="mt-2 text-[12px] text-[#FF5A6E] [overflow-wrap:anywhere]">
                       {d.error_message}
                     </div>
                   )}

@@ -147,7 +147,7 @@ export default function ModePage() {
       )}
       {doc && (
         <>
-          <h1 className="text-[24px] font-extrabold">{doc.title}</h1>
+          <h1 className="text-[24px] font-extrabold [overflow-wrap:anywhere]">{doc.title}</h1>
           <p className="mt-1 text-[13px] text-[#8A94A6]">
             {doc.file_type.toUpperCase()} · {doc.page_count} sayfa ·{" "}
             {sections.length} bölüm
@@ -252,7 +252,12 @@ export default function ModePage() {
                       setPageSpec(e.target.value);
                       setError(null);
                     }}
-                    inputMode="numeric"
+                    type="text"
+                    inputMode="text"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
                     placeholder="örn. 1-3, 5, 8"
                     className="w-full rounded-xl border-2 border-[#2E3A4D] bg-[#151C26] px-4 py-3 text-[16px] text-white outline-none focus:border-[#4F8CFF]"
                   />

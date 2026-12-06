@@ -104,3 +104,57 @@ export const signS3Request = ({
   };
   return requestHeadersWithAuth;
 };
+
+/**
+ * A presigned URL (SigV4 in the query string) that lets a browser PUT one
+ * object straight to the bucket, so large files skip the app's own request
+ * size limit. Only `host` is signed and the payload is UNSIGNED-PAYLOAD, so
+ * the browser may send any Content-Type. Valid for `expiresIn` seconds.
+ */
+export const presignS3Url = ({
+  method,
+  url,
+  credentials,
+  now,
+  expiresIn,
+}: {
+  method: string;
+  url: URL;
+  credentials: S3Credentials;
+  now: Date;
+  expiresIn: number;
+}) => {
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const date = amzDate.slice(0, 8);
+  const scope = `${date}/${credentials.region}/s3/aws4_request`;
+  const signedUrl = new URL(url.toString());
+  signedUrl.searchParams.set('X-Amz-Algorithm', 'AWS4-HMAC-SHA256');
+  signedUrl.searchParams.set('X-Amz-Credential', `${credentials.accessKeyId}/${scope}`);
+  signedUrl.searchParams.set('X-Amz-Date', amzDate);
+  signedUrl.searchParams.set('X-Amz-Expires', String(expiresIn));
+  signedUrl.searchParams.set('X-Amz-SignedHeaders', 'host');
+  const canonicalRequest = [
+    method,
+    signedUrl.pathname,
+    canonicalQuery(signedUrl),
+    `host:${signedUrl.host}`,
+    '',
+    'host',
+    'UNSIGNED-PAYLOAD',
+  ].join('\n');
+  const stringToSign = [
+    'AWS4-HMAC-SHA256',
+    amzDate,
+    scope,
+    sha256Hex(canonicalRequest),
+  ].join('\n');
+  const signingKey = ['s3', 'aws4_request'].reduce(
+    (key, part) => hmac(key, part),
+    hmac(hmac(`AWS4${credentials.secretAccessKey}`, date), credentials.region)
+  );
+  const signature = createHmac('sha256', signingKey)
+    .update(stringToSign)
+    .digest('hex');
+  signedUrl.searchParams.set('X-Amz-Signature', signature);
+  return signedUrl.toString();
+};

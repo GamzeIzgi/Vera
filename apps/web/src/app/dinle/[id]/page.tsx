@@ -281,7 +281,7 @@ export default function PlayerPage() {
           )}
 
           <Card className="mt-4 text-center">
-            <div className="text-[22px] font-extrabold">
+            <div className="text-[22px] font-extrabold [overflow-wrap:anywhere]">
               {current?.title || "…"}
             </div>
             <div className="mt-1 text-[14px] text-[#8A94A6]">
@@ -414,7 +414,7 @@ export default function PlayerPage() {
                   <span className={`w-5 text-center font-bold ${color}`}>
                     {icon}
                   </span>
-                  <span className="flex-1 font-semibold">{s.title}</span>
+                  <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{s.title}</span>
                   {active && (
                     <span className="rounded-md bg-[#4F8CFF] px-2 py-0.5 text-[11px] font-bold text-white">
                       {playing ? "ÇALIYOR" : "SEÇİLİ"}

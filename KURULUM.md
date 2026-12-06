@@ -71,6 +71,32 @@ Not: Testte yüklenen dosyalar aynı R2 bucket'ına gider (ayrı klasör gerekmi
   seçimi kaldırıldı (belge kendi dilinde okunur). Görsel kapalıyken sadece görselden oluşan
   parçalar oluşturulmuyor; boş kalan bölümde hata yerine kısa bir not okunuyor.
   `narrations` sütunlarını uygulamanın kendisinin eklemesi kaldırıldı (aşağıdaki migration).
+- **v0.6.1:** Belgeler tarayıcıdan doğrudan R2'ye yüklenir (`/api/upload/presign`, kısa süreli
+  imzalı adres). Vercel bir isteğe en fazla 4,5 MB taşıdığı için büyük dosyalar eskiden
+  yüklenemiyordu. Belge sınırı **25 MB** (`lib/uploads/document-limits.ts`), sınır yükleme
+  düğmesinin altında yazıyor. Doğrudan yükleme olmazsa 4 MB'a kadar dosyalar eski yoldan
+  (`/api/upload`) gider. Hata mesajları açıklandı (şifreli/bozuk PDF, bozuk PPTX, bağlantı,
+  oturum, zaman aşımı). Uzun dosya adları kartların dışına taşmıyor. Sayfa no kutusunda
+  telefonda tam klavye açılıyor (`-` ve `,` yazılabiliyor).
+  **Gerekli ayar: R2 CORS** (aşağıda).
+
+## R2 CORS ayarı (büyük dosya yükleme için)
+
+Cloudflare → R2 → `vera-uploads` → **Settings** → **CORS Policy** → **Add CORS policy** /
+Edit, şunu yapıştır (test adresi kurulunca `AllowedOrigins`'e onu da ekle):
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://heyvera.live"],
+    "AllowedMethods": ["PUT", "GET"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Bu ayar yoksa 4 MB'tan büyük belgeler "Dosya depolamaya gönderilemedi" hatası verir.
 
 ## Veritabanı şeması
 
