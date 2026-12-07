@@ -83,7 +83,15 @@ export async function syncAppStore(userId: string): Promise<AppStoreRow | null> 
     .filter((p) => ents[p])
     .map((p) => ({ plan: p, ent: ents[p], end: endOf(ents[p]) }));
   const pick = candidates.find((x) => x.end > now) ?? candidates.sort((a, b) => b.end - a.end)[0];
-  if (!pick) return appStoreRow(userId);
+  if (!pick) {
+    // No Plus/Pro on this account any more (e.g. moved to another account): end access.
+    await sql`
+      UPDATE app_store_subscriptions SET expires_at = LEAST(expires_at, now()), will_renew = false,
+        updated_at = now()
+      WHERE "userId" = ${userId}
+    `;
+    return appStoreRow(userId);
+  }
 
   const sub = subs[pick.ent.product_identifier];
   const product = pick.ent.product_identifier;

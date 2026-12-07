@@ -19,21 +19,31 @@ export async function POST(request: Request) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const body = (await request.json().catch(() => null)) as {
-    event?: { type?: string; app_user_id?: string; original_app_user_id?: string; aliases?: string[] };
+    event?: {
+      type?: string;
+      app_user_id?: string;
+      original_app_user_id?: string;
+      aliases?: string[];
+      transferred_from?: string[];
+      transferred_to?: string[];
+    };
   } | null;
   const event = body?.event;
   if (!event || event.type === "TEST") return Response.json({ received: true });
 
-  // Our user id, not RevenueCat's anonymous ids.
-  const ids = [event.app_user_id, event.original_app_user_id, ...(event.aliases ?? [])].filter(
-    (x): x is string => !!x && !x.startsWith("$RCAnonymousID")
-  );
+  // Our user ids, not RevenueCat's anonymous ids. A TRANSFER (same Apple ID restored
+  // under another HeyVera account) names both sides: re-read every account involved.
+  const isOurs = (x: string | undefined): x is string => !!x && !x.startsWith("$RCAnonymousID");
+  const ids =
+    event.type === "TRANSFER"
+      ? [...(event.transferred_from ?? []), ...(event.transferred_to ?? [])].filter(isOurs)
+      : [event.app_user_id, event.original_app_user_id, ...(event.aliases ?? [])].filter(isOurs);
   try {
     const ctx = await auth.$context;
     for (const id of new Set(ids)) {
       if (await ctx.internalAdapter.findUserById(id)) {
         await syncAppStore(id);
-        break;
+        if (event.type !== "TRANSFER") break;
       }
     }
     return Response.json({ received: true });
