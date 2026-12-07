@@ -16,6 +16,10 @@ on:
         description: "Send the build to TestFlight when it is ready"
         type: boolean
         default: false
+      setup_credentials:
+        description: "First run only: create the Apple certificate and provisioning profile"
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -52,6 +56,28 @@ jobs:
         env:
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
         run: printf '%s\n' "$ASC_API_KEY_P8" > "$EXPO_ASC_API_KEY_PATH"
+
+      # EAS only creates Apple credentials in interactive mode. This step runs that
+      # once under `expect`, answering yes (create new) to each question and no to push notifications.
+      - name: Set up Apple credentials
+        if: ${{ inputs.setup_credentials }}
+        run: |
+          sudo apt-get install -y expect >/dev/null
+          cat > /tmp/creds.exp <<'EXP'
+          set timeout 300
+          spawn eas credentials:configure-build -p ios -e production
+          expect {
+            -re {[Pp]ush [Nn]otifications.*\((Y/n|y/N)\)} { send "n\r"; exp_continue }
+            -re {\(Y/n\)} { send "y\r"; exp_continue }
+            -re {\(y/N\)} { send "y\r"; exp_continue }
+            -re {\?.*›} { send "\r"; exp_continue }
+            timeout { puts "timed out waiting for eas"; exit 1 }
+            eof
+          }
+          catch wait result
+          exit [lindex $result 3]
+          EXP
+          expect /tmp/creds.exp
 
       - name: Build on EAS
         run: |
