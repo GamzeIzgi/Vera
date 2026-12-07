@@ -1,41 +1,34 @@
 /**
- * Player — big controls, section list, speed, background audio, resume.
+ * Player — plays the parts in order, asks the server to prepare them when needed
+ * (same rules as the website player), speed, 15 s back/forward, resume, lock screen.
  */
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { View, Text, FlatList, TouchableOpacity } from 'react-native';
-import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useLocalSearchParams, Stack } from 'expo-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Play,
   Pause,
   RotateCcw,
+  RotateCw,
   SkipBack,
   SkipForward,
-  ChevronLeft,
   Gauge,
   CheckCircle2,
   Loader2,
   AlertCircle,
+  Circle,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { useRequireAuth } from '@/utils/auth/useAuth';
-import { authFetch } from '@/utils/auth/getSession';
-
-const colors = {
-  bg: '#0B0F14',
-  card: '#151C26',
-  cardLight: '#1E2836',
-  text: '#F2F5F7',
-  muted: '#8A94A6',
-  accent: '#85CED1',
-  accentSoft: '#1B3538',
-  danger: '#FF5A6E',
-  success: '#3ECF8E',
-  warning: '#F5B759',
-};
+import { useTheme } from '@/utils/theme';
+import { api, fmtTime, MODE_INFO, type Mode } from '@/utils/vera';
+import { Header } from '@/components/ui';
 
 const SPEEDS = [0.8, 1.0, 1.2, 1.5, 2.0];
+// A part still "generating" this long after our last request ended was cut off.
+const STUCK_AFTER_MS = 120_000;
 
 interface Segment {
   id: string;
@@ -46,59 +39,48 @@ interface Segment {
   status: 'pending' | 'generating' | 'ready' | 'error';
 }
 
-function fmt(sec: number | null | undefined): string {
-  if (sec == null) return '–:––';
-  const s = Math.max(0, Math.floor(sec));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+interface NarrationDetail {
+  narration: { id: string; mode: Mode; style: string | null; status: string; title?: string };
+  segments: Segment[];
+  progress: { segment_idx: number; position_seconds: number } | null;
 }
 
 export default function PlayerScreen() {
   const { narrationId } = useLocalSearchParams<{ narrationId: string }>();
-  const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { c } = useTheme();
+  const queryClient = useQueryClient();
   const { isAuthenticated, isReady } = useRequireAuth();
 
   const [segmentIdx, setSegmentIdx] = useState(0);
   const [speedIdx, setSpeedIdx] = useState(1);
-  const [resumed, setResumed] = useState(false);
+  const resumedRef = useRef(false);
+  const pendingSeekRef = useRef<number | null>(null);
+  const [autoPlayNext, setAutoPlayNext] = useState(false);
 
-  // Poll narration while generating
-  const narrationQuery = useQuery({
+  const q = useQuery({
     queryKey: ['narration', narrationId],
-    queryFn: async () => {
-      const res = await authFetch(`/api/narrations/${narrationId}`);
-      if (!res.ok) throw new Error('Could not load the narration');
-      return res.json();
-    },
+    queryFn: () => api<NarrationDetail>(`/api/narrations/${narrationId}`),
     enabled: !!narrationId && !!isAuthenticated,
     refetchInterval: (query) => {
-      const d = query.state.data;
+      const d = query.state.data as NarrationDetail | undefined;
       if (!d) return 3000;
-      const segs: Segment[] = d.segments || [];
-      const stillGenerating =
-        d.narration?.status === 'generating' ||
-        segs.some((s) => s.status === 'pending' || s.status === 'generating');
-      return stillGenerating ? 5000 : false;
+      return d.segments.some((s) => s.status === 'pending' || s.status === 'generating') ? 4000 : false;
     },
   });
+  const refetch = q.refetch;
+  const narration = q.data?.narration;
+  const segments: Segment[] = useMemo(() => q.data?.segments || [], [q.data]);
+  const current = segments[segmentIdx];
+  const audioUri = current?.status === 'ready' ? current.audio_url : null;
 
-  const narration = narrationQuery.data?.narration;
-  const segments: Segment[] = useMemo(
-    () => narrationQuery.data?.segments || [],
-    [narrationQuery.data]
-  );
-  const savedProgress = narrationQuery.data?.progress;
-
-  const currentSegment = segments[segmentIdx];
-  const audioUri = currentSegment?.audio_url || null;
-
-  // Background / lock-screen audio mode
+  // Background / lock-screen audio
   useEffect(() => {
     Promise.resolve(
       setAudioModeAsync({
         playsInSilentMode: true,
         shouldPlayInBackground: true,
-        interruptionMode: 'duckOthers',
+        interruptionMode: 'doNotMix',
       })
     ).catch(() => {});
   }, []);
@@ -106,358 +88,356 @@ export default function PlayerScreen() {
   const player = useAudioPlayer(audioUri ? { uri: audioUri } : null);
   const status = useAudioPlayerStatus(player);
 
-  // Apply speed
+  // Show title and controls on the lock screen
+  useEffect(() => {
+    if (!audioUri) return;
+    try {
+      player.setActiveForLockScreen(
+        true,
+        { title: current?.title || 'HeyVera', artist: 'HeyVera' },
+        { showSeekBackward: true, showSeekForward: true }
+      );
+    } catch {}
+  }, [player, audioUri, current?.title]);
+
   useEffect(() => {
     try {
       player.setPlaybackRate(SPEEDS[speedIdx]);
     } catch {}
   }, [player, speedIdx, audioUri]);
 
-  // On-demand generation: when the current or next segment is pending, ask the
-  // backend to generate it (never twice at the same time for the same idx).
-  const generatingRef = useRef<Set<number>>(new Set());
-  // Bumped after every generate call, so a segment that is still "pending" after a
-  // step (LLM script written, TTS next) is requested again.
-  const [generateTick, setGenerateTick] = useState(0);
-  const segmentsRef = useRef<Segment[]>([]);
-  segmentsRef.current = segments;
-  // Set when the listening allowance is used up: stop asking for new parts.
-  const [limitReached, setLimitReached] = useState(false);
-
-  const triggerGenerate = useCallback(
-    (idx: number) => {
-      if (!narrationId || limitReached || generatingRef.current.has(idx)) return;
-      generatingRef.current.add(idx);
-      authFetch(`/api/narrations/${narrationId}/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idx }),
-      })
-        .then(async (res) => {
-          const data = await res.json().catch(() => null);
-          if (data?.result === 'limit') setLimitReached(true);
-        })
-        .catch((e) => console.error('Generate error', e))
-        .finally(() => {
-          generatingRef.current.delete(idx);
-          setGenerateTick((t) => t + 1);
-          narrationQuery.refetch();
-        });
-    },
-    [narrationId, narrationQuery, limitReached]
-  );
+  // Resume once: jump to the saved part/position.
+  useEffect(() => {
+    if (resumedRef.current || !q.data) return;
+    resumedRef.current = true;
+    const p = q.data.progress;
+    if (p && p.segment_idx < q.data.segments.length) {
+      setSegmentIdx(p.segment_idx);
+      if (p.position_seconds > 1) pendingSeekRef.current = p.position_seconds;
+    }
+  }, [q.data]);
 
   useEffect(() => {
-    const candidates = [segmentIdx, segmentIdx + 1];
-    for (const idx of candidates) {
-      const seg = segmentsRef.current[idx];
-      if (seg && seg.status === 'pending') {
-        triggerGenerate(idx);
-      }
+    if (!status.isLoaded || !audioUri) return;
+    if (pendingSeekRef.current != null) {
+      const to = pendingSeekRef.current;
+      pendingSeekRef.current = null;
+      player.seekTo(to).catch(() => {});
     }
-  }, [segmentIdx, segments, triggerGenerate, generateTick]);
-
-  // Resume from saved position once first segment loads
-  useEffect(() => {
-    if (resumed || !savedProgress || !status.isLoaded || !audioUri) return;
-    if (savedProgress.segment_idx && savedProgress.segment_idx !== segmentIdx) {
-      setSegmentIdx(savedProgress.segment_idx);
-      setResumed(true);
-      return;
-    }
-    if ((savedProgress.position_seconds || 0) > 1) {
-      try {
-        player.seekTo(savedProgress.position_seconds);
-      } catch {}
-    }
-    setResumed(true);
-  }, [resumed, savedProgress, status.isLoaded, player, audioUri, segmentIdx]);
-
-  // Auto-advance to next segment when current ends, and auto-play it once loaded
-  const [autoPlayNext, setAutoPlayNext] = useState(false);
-  useEffect(() => {
-    const nearEnd =
-      status.duration > 0 && status.currentTime >= status.duration - 0.1 && !status.playing;
-    if (!status.didJustFinish && !nearEnd) return;
-    if (segmentIdx < segments.length - 1) {
-      setAutoPlayNext(true);
-      setSegmentIdx((i) => i + 1);
-    }
-  }, [
-    status.didJustFinish,
-    status.currentTime,
-    status.duration,
-    status.playing,
-    segmentIdx,
-    segments.length,
-  ]);
-
-  // Start playing automatically when the next segment's audio is loaded
-  useEffect(() => {
-    if (autoPlayNext && status.isLoaded && audioUri) {
+    if (autoPlayNext) {
       setAutoPlayNext(false);
       try {
         player.play();
       } catch {}
     }
-  }, [autoPlayNext, status.isLoaded, player, audioUri]);
+  }, [status.isLoaded, audioUri, player, autoPlayNext]);
 
-  // Save progress every 5s while playing
+  // ---- On-demand preparation (same logic as the website) ----
+  const requestedRef = useRef<Set<number>>(new Set());
+  const [segErrors, setSegErrors] = useState<Record<number, string>>({});
+  const [inFlight, setInFlight] = useState<Record<number, number>>({});
+  const [lastEnd, setLastEnd] = useState<Record<number, number>>({});
+  const [limitMsg, setLimitMsg] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!narrationId) return;
-    const save = () => {
-      authFetch('/api/playback', {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const requestGenerate = useCallback(
+    (idx: number, force = false) => {
+      if (!narrationId || requestedRef.current.has(idx)) return;
+      requestedRef.current.add(idx);
+      setInFlight((f) => ({ ...f, [idx]: Date.now() }));
+      setSegErrors((e) => {
+        const next = { ...e };
+        delete next[idx];
+        return next;
+      });
+      api<{ result: string; error: string | null }>(`/api/narrations/${narrationId}/generate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          narrationId,
-          segmentIdx,
-          positionSeconds: Math.floor(player.currentTime || 0),
-        }),
+        body: JSON.stringify({ idx, force }),
+      })
+        .then((r) => {
+          if (r.result === 'limit') {
+            setLimitMsg('Your listening time for this period is used up. Parts that are already made still play.');
+            queryClient.invalidateQueries({ queryKey: ['usage'] });
+            return;
+          }
+          setSegErrors((e) => {
+            const next = { ...e };
+            if (r.error) next[idx] = r.error;
+            else delete next[idx];
+            return next;
+          });
+        })
+        .catch((err: Error) => {
+          // The phone gives up waiting after about a minute, or a gateway times out,
+          // while the server keeps working and saves the part → keep polling.
+          if (/connection|network|timed out|\((502|504|520|522|524)\)/i.test(err.message)) return;
+          setSegErrors((e) => ({ ...e, [idx]: err.message }));
+        })
+        .finally(() => {
+          requestedRef.current.delete(idx);
+          setInFlight((f) => {
+            const next = { ...f };
+            delete next[idx];
+            return next;
+          });
+          setLastEnd((m) => ({ ...m, [idx]: Date.now() }));
+          void refetch();
+        });
+    },
+    [narrationId, refetch, queryClient]
+  );
+
+  useEffect(() => {
+    if (limitMsg) return;
+    for (const i of [segmentIdx, segmentIdx + 1]) {
+      if (segments[i]?.status === 'pending') requestGenerate(i);
+    }
+  }, [segments, segmentIdx, requestGenerate, lastEnd, limitMsg]);
+
+  // Auto-advance to the next part when the current one ends
+  useEffect(() => {
+    if (!status.didJustFinish) return;
+    if (segmentIdx < segments.length - 1) {
+      setAutoPlayNext(true);
+      setSegmentIdx((i) => i + 1);
+    }
+  }, [status.didJustFinish, segmentIdx, segments.length]);
+
+  // Save progress every 5 s
+  const posRef = useRef(0);
+  posRef.current = status.currentTime || 0;
+  useEffect(() => {
+    if (!narrationId || !audioUri) return;
+    const save = () => {
+      api('/api/playback', {
+        method: 'POST',
+        body: JSON.stringify({ narrationId, segmentIdx, positionSeconds: Math.floor(posRef.current) }),
       }).catch(() => {});
     };
-    const interval = setInterval(save, 5000);
+    const t = setInterval(save, 5000);
     return () => {
-      clearInterval(interval);
+      clearInterval(t);
       save();
     };
-  }, [narrationId, segmentIdx, player.currentTime]);
+  }, [narrationId, segmentIdx, audioUri]);
 
   const togglePlay = useCallback(() => {
-    if (player.playing) {
-      player.pause();
-    } else {
-      player.play();
-    }
-  }, [player]);
+    if (!audioUri) return;
+    try {
+      if (player.playing) player.pause();
+      else player.play();
+    } catch {}
+  }, [player, audioUri]);
 
-  const back15 = useCallback(() => {
-    player.seekTo(Math.max(0, (status.currentTime || 0) - 15)).catch(() => {});
-  }, [player, status.currentTime]);
+  const seekBy = useCallback(
+    (s: number) => {
+      const dur = status.duration || 0;
+      const to = Math.max(0, Math.min(dur > 1 ? dur - 0.5 : 0, (status.currentTime || 0) + s));
+      player.seekTo(to).catch(() => {});
+    },
+    [player, status.currentTime, status.duration]
+  );
 
-  const prevSection = useCallback(() => {
-    if (segmentIdx > 0) {
-      setSegmentIdx(segmentIdx - 1);
-    } else {
-      player.seekTo(0).catch(() => {});
-    }
-  }, [segmentIdx, player]);
+  const goTo = useCallback(
+    (idx: number) => {
+      setAutoPlayNext(status.playing);
+      setSegmentIdx(idx);
+    },
+    [status.playing]
+  );
 
-  const nextSection = useCallback(() => {
-    if (segmentIdx < segments.length - 1) {
-      setSegmentIdx(segmentIdx + 1);
-    }
-  }, [segmentIdx, segments.length]);
+  if (!isReady || !isAuthenticated) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 
-  if (!isReady || !isAuthenticated) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  const currentInFlight = inFlight[segmentIdx];
+  const endedAt = lastEnd[segmentIdx];
+  const waitingOnServer =
+    current?.status === 'generating' &&
+    currentInFlight === undefined &&
+    endedAt !== undefined &&
+    now - endedAt < STUCK_AFTER_MS;
+  const stuck = current?.status === 'generating' && currentInFlight === undefined && !waitingOnServer;
+  const waitedSec = currentInFlight ? Math.floor((now - currentInFlight) / 1000) : 0;
 
-  const isPlaying = status.playing;
-  const totalDuration = segments.reduce((acc, s) => acc + (s.duration || 0), 0);
   const readyCount = segments.filter((s) => s.status === 'ready').length;
-  const generating =
-    !limitReached &&
-    (narration?.status === 'generating' ||
-      segments.some((s) => s.status === 'pending' || s.status === 'generating'));
+  const totalDuration = segments.reduce((acc, s) => acc + (s.duration || 0), 0);
+  const generating = !limitMsg && segments.some((s) => s.status === 'pending' || s.status === 'generating');
+  const modeLabel = narration
+    ? narration.mode === 'explain'
+      ? `Explain · ${narration.style === 'podcast' ? 'Podcast' : 'Single narrator'}`
+      : `${MODE_INFO[narration.mode]?.name ?? ''} · ${MODE_INFO[narration.mode]?.tr ?? ''}`
+    : '';
 
-  const segStatusIcon = (s: Segment) => {
-    if (s.status === 'ready') return <CheckCircle2 size={16} color={colors.success} />;
-    if (s.status === 'error') return <AlertCircle size={16} color={colors.danger} />;
-    return <Loader2 size={16} color={colors.warning} />;
+  const segIcon = (s: Segment) => {
+    if (s.status === 'ready') return <CheckCircle2 size={16} color={c.success} />;
+    if (s.status === 'error') return <AlertCircle size={16} color={c.danger} />;
+    if (s.status === 'generating') return <Loader2 size={16} color={c.warning} />;
+    return <Circle size={16} color={c.muted} />;
   };
 
-  const modeLabel =
-    narration?.mode === 'read'
-      ? 'Read · Word for word'
-      : narration?.mode === 'explain'
-        ? `Explain · ${narration?.style === 'podcast' ? 'Podcast' : 'Single narrator'}`
-        : 'Abstract · Summary';
+  const progressPct = Math.min(100, ((status.currentTime || 0) / (status.duration || 1)) * 100);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
-      {/* Header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 12,
-          paddingVertical: 10,
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()} style={{ padding: 10 }}>
-          <ChevronLeft size={28} color={colors.text} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 4 }}>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>{modeLabel}</Text>
-          {generating && (
-            <Text style={{ color: colors.warning, fontSize: 12 }}>
-              Preparing parts in the background… ({readyCount}/{segments.length})
-            </Text>
-          )}
-          {limitReached && (
-            <Text style={{ color: colors.warning, fontSize: 12 }}>
-              Your listening time for this period is used up. Parts already made still play.
-            </Text>
-          )}
-        </View>
-        <TouchableOpacity
-          onPress={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10 }}
-        >
-          <Gauge size={20} color={colors.muted} />
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>
-            {SPEEDS[speedIdx]}x
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <Header
+        title={modeLabel}
+        subtitle={generating ? `Preparing parts… (${readyCount}/${segments.length})` : undefined}
+        right={
+          <TouchableOpacity
+            onPress={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
+            accessibilityLabel={`Speed ${SPEEDS[speedIdx]}x`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10 }}
+          >
+            <Gauge size={20} color={c.muted} />
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{SPEEDS[speedIdx]}x</Text>
+          </TouchableOpacity>
+        }
+      />
 
-      {/* Now playing */}
-      <View style={{ paddingHorizontal: 24, paddingTop: 12, alignItems: 'center' }}>
-        <Text
-          numberOfLines={2}
-          style={{ color: colors.text, fontSize: 22, fontWeight: '800', textAlign: 'center' }}
-        >
-          {currentSegment?.title || '…'}
+      {q.isError && (
+        <Text style={{ color: c.danger, paddingHorizontal: 24 }}>{(q.error as Error).message}</Text>
+      )}
+
+      <View style={{ paddingHorizontal: 24, paddingTop: 8, alignItems: 'center' }}>
+        <Text numberOfLines={3} style={{ color: c.text, fontSize: 22, fontWeight: '800', textAlign: 'center' }}>
+          {current?.title || '…'}
         </Text>
-        <Text style={{ color: colors.muted, fontSize: 14, marginTop: 6 }}>
-          Part {segmentIdx + 1}/{segments.length || 1} · {fmt(status.currentTime)} /{' '}
-          {fmt(status.duration || currentSegment?.duration)}
+        <Text style={{ color: c.muted, fontSize: 14, marginTop: 6 }}>
+          Part {segmentIdx + 1}/{segments.length || 1} · {fmtTime(status.currentTime)} /{' '}
+          {fmtTime(status.duration || current?.duration)}
         </Text>
-        {/* Progress bar */}
         <View
           style={{
             width: '100%',
             height: 6,
-            backgroundColor: colors.cardLight,
+            backgroundColor: c.cardLight,
             borderRadius: 3,
             marginTop: 16,
             overflow: 'hidden',
           }}
         >
-          <View
-            style={{
-              height: 6,
-              borderRadius: 3,
-              backgroundColor: colors.accent,
-              width: `${Math.min(100, ((status.currentTime || 0) / (status.duration || 1)) * 100)}%`,
-            }}
-          />
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: c.accent, width: `${progressPct}%` }} />
         </View>
+
+        {!audioUri && current && limitMsg && (
+          <View style={{ marginTop: 14, backgroundColor: c.accentSoft, borderRadius: 12, padding: 12 }}>
+            <Text style={{ color: c.text, fontSize: 14 }}>{limitMsg}</Text>
+          </View>
+        )}
+        {!audioUri && current && !limitMsg && (
+          <Text style={{ color: c.warning, fontSize: 14, marginTop: 14, textAlign: 'center' }}>
+            {current.status === 'error'
+              ? 'This part could not be prepared.'
+              : waitingOnServer
+                ? 'Still preparing this part in the background. Waiting…'
+                : stuck
+                  ? 'Preparing this part was interrupted.'
+                  : `Preparing this part… ${waitedSec > 0 ? `(${waitedSec} s)` : ''}`}
+          </Text>
+        )}
+        {!audioUri && current && !limitMsg && (current.status === 'error' || stuck) && (
+          <TouchableOpacity
+            onPress={() => requestGenerate(current.idx, true)}
+            style={{ marginTop: 10, backgroundColor: c.warning, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 9 }}
+          >
+            <Text style={{ color: '#0B0F14', fontSize: 14, fontWeight: '800' }}>Try again</Text>
+          </TouchableOpacity>
+        )}
+        {!audioUri && current?.status === 'error' && segErrors[segmentIdx] && (
+          <Text style={{ color: c.danger, fontSize: 12, marginTop: 8, textAlign: 'center' }}>
+            {segErrors[segmentIdx]}
+          </Text>
+        )}
       </View>
 
-      {/* Controls */}
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 24,
-          paddingVertical: 28,
+          gap: 18,
+          paddingVertical: 24,
         }}
       >
         <TouchableOpacity
-          onPress={prevSection}
-          disabled={segmentIdx === 0}
-          style={{ padding: 12, opacity: segmentIdx === 0 ? 0.4 : 1 }}
+          onPress={() => (segmentIdx > 0 ? goTo(segmentIdx - 1) : player.seekTo(0).catch(() => {}))}
+          accessibilityLabel="Previous part"
+          style={{ padding: 12 }}
         >
-          <SkipBack size={30} color={colors.text} />
+          <SkipBack size={28} color={c.text} />
         </TouchableOpacity>
-        <TouchableOpacity onPress={back15} style={{ padding: 12 }}>
-          <RotateCcw size={28} color={colors.text} />
+        <TouchableOpacity onPress={() => seekBy(-15)} accessibilityLabel="Back 15 seconds" style={{ padding: 12 }}>
+          <RotateCcw size={28} color={c.text} />
         </TouchableOpacity>
         <TouchableOpacity
           onPress={togglePlay}
           disabled={!audioUri}
+          accessibilityLabel={status.playing ? 'Pause' : 'Play'}
           style={{
-            width: 92,
-            height: 92,
-            borderRadius: 46,
-            backgroundColor: audioUri ? colors.accent : colors.cardLight,
+            width: 88,
+            height: 88,
+            borderRadius: 44,
+            backgroundColor: audioUri ? c.accent : c.cardLight,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {isPlaying ? (
-            <Pause size={40} color="#0B0F14" />
+          {status.playing ? (
+            <Pause size={38} color={c.onAccent} />
           ) : (
-            <Play size={40} color="#0B0F14" style={{ marginLeft: 4 }} />
+            <Play size={38} color={audioUri ? c.onAccent : c.muted} style={{ marginLeft: 4 }} />
           )}
         </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => {
-            player.seekTo(Math.max(0, (status.currentTime || 0) + 15)).catch(() => {});
-          }}
-          style={{ padding: 12, transform: [{ scaleX: -1 }] }}
-        >
-          <RotateCcw size={28} color={colors.text} />
+        <TouchableOpacity onPress={() => seekBy(15)} accessibilityLabel="Forward 15 seconds" style={{ padding: 12 }}>
+          <RotateCw size={28} color={c.text} />
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={nextSection}
+          onPress={() => segmentIdx < segments.length - 1 && goTo(segmentIdx + 1)}
           disabled={segmentIdx >= segments.length - 1}
+          accessibilityLabel="Next part"
           style={{ padding: 12, opacity: segmentIdx >= segments.length - 1 ? 0.4 : 1 }}
         >
-          <SkipForward size={30} color={colors.text} />
+          <SkipForward size={28} color={c.text} />
         </TouchableOpacity>
       </View>
 
-      {/* Section list */}
       <FlatList
         data={segments}
         keyExtractor={(s) => s.id}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24, gap: 8 }}
         ListHeaderComponent={
-          <Text
-            style={{
-              color: colors.muted,
-              fontSize: 13,
-              fontWeight: '700',
-              textTransform: 'uppercase',
-              marginBottom: 8,
-              marginTop: 8,
-            }}
-          >
-            Parts · about {fmt(totalDuration)} in total
+          <Text style={{ color: c.muted, fontSize: 14, fontWeight: '700', marginBottom: 8 }}>
+            Parts{totalDuration > 0 ? ` · about ${fmtTime(totalDuration)} in total` : ''} · tap a part to listen
           </Text>
         }
         renderItem={({ item }) => {
           const active = item.idx === segmentIdx;
           return (
             <TouchableOpacity
-              onPress={() => {
-                if (item.status === 'ready') {
-                  setSegmentIdx(item.idx);
-                } else if (item.status === 'error') {
-                  // retry a failed segment
-                  triggerGenerate(item.idx);
-                }
-              }}
-              disabled={item.status !== 'ready' && item.status !== 'error'}
+              onPress={() => goTo(item.idx)}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 12,
-                backgroundColor: active ? colors.accentSoft : colors.card,
+                backgroundColor: active ? c.accentSoft : c.card,
                 borderRadius: 14,
-                padding: 16,
+                padding: 15,
                 borderWidth: 1.5,
-                borderColor: active ? colors.accent : 'transparent',
-                opacity: item.status === 'ready' ? 1 : 0.6,
+                borderColor: active ? c.accent : 'transparent',
               }}
             >
-              {segStatusIcon(item)}
-              <View style={{ flex: 1 }}>
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    color: active ? colors.text : colors.muted,
-                    fontSize: 15,
-                    fontWeight: active ? '700' : '500',
-                  }}
-                >
-                  {item.title}
-                </Text>
-              </View>
-              <Text style={{ color: colors.muted, fontSize: 13 }}>{fmt(item.duration)}</Text>
+              {segIcon(item)}
+              <Text
+                numberOfLines={2}
+                style={{ flex: 1, color: active ? c.text : c.muted, fontSize: 15, fontWeight: active ? '700' : '500' }}
+              >
+                {item.title}
+              </Text>
+              <Text style={{ color: c.muted, fontSize: 13 }}>{fmtTime(item.duration)}</Text>
             </TouchableOpacity>
           );
         }}

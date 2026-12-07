@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
+import { ThemeProvider, useTheme } from '@/utils/theme';
 void SplashScreen.preventAutoHideAsync();
 
 export const unstable_settings = { initialRouteName: 'index' };
@@ -37,19 +38,28 @@ const queryClient = new QueryClient({
   },
 });
 
-// Vera dark theme colors
-export const colors = {
-  bg: '#0B0F14',
-  card: '#151C26',
-  cardLight: '#1E2836',
-  text: '#F2F5F7',
-  muted: '#8A94A6',
-  accent: '#85CED1',
-  accentSoft: '#1B3538',
-  danger: '#FF5A6E',
-  success: '#3ECF8E',
-  warning: '#F5B759',
-};
+function ThemedStack() {
+  const { c, scheme } = useTheme();
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: c.bg },
+          }}
+        >
+          <Stack.Screen name="index" />
+          <Stack.Screen name="mode" />
+          <Stack.Screen name="player" />
+          <Stack.Screen name="account" />
+        </Stack>
+        <AuthModal />
+      </View>
+    </GestureHandlerRootView>
+  );
+}
 
 export default function RootLayout() {
   const { initiate, isReady } = useAuth();
@@ -77,23 +87,9 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
-          <View style={{ flex: 1, backgroundColor: colors.bg }}>
-            <StatusBar style="light" />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.bg },
-              }}
-            >
-              <Stack.Screen name="index" />
-              <Stack.Screen name="mode" />
-              <Stack.Screen name="player" />
-              <Stack.Screen name="account" />
-            </Stack>
-            <AuthModal />
-          </View>
-        </GestureHandlerRootView>
+        <ThemeProvider>
+          <ThemedStack />
+        </ThemeProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );

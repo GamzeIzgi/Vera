@@ -1,343 +1,360 @@
 /**
- * Mode screen — Read / Explain / Abstract cards + options + "Listen now".
+ * Mode screen — Read / Explain / Abstract + options (same as the website's document page):
+ * style, length, pages or sections, describe images, language, then "Listen now".
  */
 import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Platform } from 'react-native';
 import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Lightbulb, Zap, ChevronLeft, Check } from 'lucide-react-native';
+import { BookOpen, Lightbulb, Zap, Check, Play, Square, CheckSquare } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRequireAuth } from '@/utils/auth/useAuth';
-import { authFetch } from '@/utils/auth/getSession';
+import { useTheme } from '@/utils/theme';
+import {
+  api,
+  FILE_TYPE_LABEL,
+  formatPages,
+  LANGS,
+  langName,
+  MODE_INFO,
+  PAGED_TYPES,
+  parsePages,
+  useUsage,
+  type Mode,
+} from '@/utils/vera';
+import { Chip, ErrorBox, Header, PrimaryButton, SectionTitle, Select, UsageNote } from '@/components/ui';
 
-const colors = {
-  bg: '#0B0F14',
-  card: '#151C26',
-  cardLight: '#1E2836',
-  text: '#F2F5F7',
-  muted: '#8A94A6',
-  accent: '#85CED1',
-  accentSoft: '#1B3538',
-};
-
-type Mode = 'read' | 'explain' | 'abstract';
-
-const MODES: { key: Mode; title: string; subtitle: string; Icon: typeof BookOpen }[] = [
-  { key: 'read', title: 'Read', subtitle: 'Word for word', Icon: BookOpen },
-  { key: 'explain', title: 'Explain', subtitle: 'Explained', Icon: Lightbulb },
-  { key: 'abstract', title: 'Abstract', subtitle: 'Summary', Icon: Zap },
-];
-
-// Languages Vera reads and speaks (same list as the server, api/utils/lang.ts).
-const LANGS: [string, string][] = [
-  ['en', 'English'],
-  ['tr', 'Turkish'],
-  ['de', 'German'],
-  ['fr', 'French'],
-  ['es', 'Spanish'],
-  ['it', 'Italian'],
-  ['pt', 'Portuguese'],
-  ['nl', 'Dutch'],
-  ['pl', 'Polish'],
-  ['id', 'Indonesian'],
-];
-
-function languageOptions(docLanguage?: string | null): { code: string; label: string }[] {
-  const docName = LANGS.find(([c]) => c === docLanguage)?.[1];
-  return [
-    { code: 'auto', label: docName ? `Document (${docName})` : 'Document language' },
-    ...LANGS.filter(([c]) => c !== docLanguage).map(([code, label]) => ({ code, label })),
-  ];
+interface DocDetail {
+  document: {
+    id: string;
+    title: string;
+    file_type: string;
+    page_count: number;
+    language: string | null;
+    page_selectable?: boolean;
+    image_count?: number;
+    parts?: { n: number; title: string }[] | null;
+  };
+  sections: unknown[];
 }
 
-function chunk<T>(items: T[], size: number): T[][] {
-  const rows: T[][] = [];
-  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size));
-  return rows;
-}
-
-function OptionChip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      style={{
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
-        paddingVertical: 14,
-        borderRadius: 14,
-        backgroundColor: selected ? colors.accentSoft : colors.cardLight,
-        borderWidth: 1.5,
-        borderColor: selected ? colors.accent : 'transparent',
-      }}
-    >
-      {selected && <Check size={16} color={colors.accent} />}
-      <Text
-        style={{ color: selected ? colors.text : colors.muted, fontSize: 14, fontWeight: '600' }}
-      >
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-}
+const MODE_ICON = { read: BookOpen, explain: Lightbulb, abstract: Zap } as const;
 
 export default function ModeScreen() {
   const { documentId } = useLocalSearchParams<{ documentId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const { c } = useTheme();
   const { isAuthenticated, isReady } = useRequireAuth();
-  const [mode, setMode] = useState<Mode>('read');
+  const usage = useUsage().data;
+  const podcastAllowed = usage ? usage.podcast : true;
+  const noAllowance = usage ? usage.remainingSeconds !== null && usage.remainingSeconds <= 0 : false;
+
+  const [mode, setMode] = useState<Mode>('explain');
   const [style, setStyle] = useState<'single' | 'podcast'>('single');
+  const [podcastNote, setPodcastNote] = useState(false);
   const [length, setLength] = useState<'short' | 'normal' | 'full'>('normal');
   // 'auto' = the document's own language; Read in another language = translated.
   const [language, setLanguage] = useState<string>('auto');
-  const [creating, setCreating] = useState(false);
+  // "Describe images": per-mode default (Read off, Explain on) until the user changes it.
+  const [imagesChoice, setImagesChoice] = useState<Partial<Record<Mode, boolean>>>({});
+  const describeImages = imagesChoice[mode] ?? mode === 'explain';
+  const [pageMode, setPageMode] = useState<'all' | 'some'>('all');
+  const [pageSpec, setPageSpec] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const docQuery = useQuery({
     queryKey: ['document', documentId],
-    queryFn: async () => {
-      const res = await authFetch(`/api/documents/${documentId}`);
-      if (!res.ok) throw new Error('Could not load the document');
-      return res.json();
-    },
+    queryFn: () => api<DocDetail>(`/api/documents/${documentId}`),
     enabled: !!documentId && !!isAuthenticated,
   });
 
-  const startListening = async () => {
-    if (creating) return;
-    setCreating(true);
+  const doc = docQuery.data?.document;
+  const paged = doc ? PAGED_TYPES.includes(doc.file_type) : true;
+  const maxPage = doc?.page_count || 1;
+  const pageCheck = pageMode === 'some' ? parsePages(pageSpec, maxPage) : { pages: null, error: null };
+  const pageHintIsError = Boolean(pageSpec && pageCheck.error);
+  let pageHint = 'A single page (5), a range (1-3) or both (1-3, 5).';
+  if (pageHintIsError) pageHint = pageCheck.error || '';
+  else if (pageCheck.pages)
+    pageHint = `${pageCheck.pages.length} ${pageCheck.pages.length === 1 ? 'page' : 'pages'} selected`;
+
+  const start = async () => {
+    if (starting) return;
+    if (pageMode === 'some' && pageCheck.error) {
+      setError(!paged && !pageSpec ? 'Choose at least one section.' : pageCheck.error);
+      return;
+    }
+    setStarting(true);
+    setError(null);
     try {
-      const res = await authFetch('/api/narrations', {
+      const res = await api<{ id: string }>('/api/narrations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           documentId,
           mode,
           style: mode === 'explain' ? style : null,
           length: mode === 'explain' ? length : null,
+          describeImages: mode === 'abstract' ? true : describeImages,
+          pages: pageMode === 'some' ? pageSpec : null,
           language,
         }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        Alert.alert('Error', err.error || 'Could not start');
-        return;
-      }
-      const data = await res.json();
       queryClient.invalidateQueries({ queryKey: ['documents'] });
-      router.replace({ pathname: '/player' as never, params: { narrationId: data.id } });
+      queryClient.invalidateQueries({ queryKey: ['usage'] });
+      router.replace({ pathname: '/player' as never, params: { narrationId: res.id } });
     } catch (e) {
-      console.error(e);
-      Alert.alert('Error', 'Something went wrong');
+      setError(e instanceof Error ? e.message : 'Could not start.');
     } finally {
-      setCreating(false);
+      setStarting(false);
     }
   };
 
-  if (!isReady || !isAuthenticated) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  if (!isReady || !isAuthenticated) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 
-  const doc = docQuery.data?.document;
-  const sections = docQuery.data?.sections || [];
+  const languageOptions = [
+    {
+      value: 'auto',
+      label: doc?.language ? `Document language (${langName(doc.language)})` : 'Document language',
+    },
+    ...LANGS.filter(([code]) => code !== doc?.language).map(([value, label]) => ({ value, label })),
+  ];
+
+  const subtitle = doc
+    ? `${FILE_TYPE_LABEL[doc.file_type] ?? doc.file_type.toUpperCase()} · ${doc.page_count} ${
+        paged ? (doc.page_count === 1 ? 'page' : 'pages') : doc.page_count === 1 ? 'section' : 'sections'
+      }${doc.language ? ` · ${langName(doc.language)}` : ''}`
+    : '';
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
-      {/* Header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 12,
-          paddingVertical: 10,
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()} style={{ padding: 10 }}>
-          <ChevronLeft size={28} color={colors.text} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 4 }}>
-          <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>
-            {doc?.title || '…'}
-          </Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
-            {doc
-              ? `${doc.file_type.toUpperCase()} · ${doc.page_count} pages · ${sections.length} sections`
-              : ''}
-          </Text>
-        </View>
-      </View>
+      <Header title={doc?.title || '…'} subtitle={subtitle} />
 
       <ScrollView
-        contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 140, gap: 20 }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40, gap: 22 }}
       >
-        {/* Mode cards */}
-        {MODES.map(({ key, title, subtitle, Icon }) => {
-          const selected = mode === key;
-          return (
-            <TouchableOpacity
-              key={key}
-              onPress={() => setMode(key)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 16,
-                backgroundColor: selected ? colors.accentSoft : colors.card,
-                borderRadius: 20,
-                padding: 20,
-                borderWidth: 2,
-                borderColor: selected ? colors.accent : 'transparent',
-              }}
-            >
-              <View
+        {docQuery.isError && <ErrorBox message={(docQuery.error as Error).message} />}
+
+        <View style={{ gap: 12 }}>
+          <SectionTitle>How would you like to listen?</SectionTitle>
+          {(Object.keys(MODE_INFO) as Mode[]).map((key) => {
+            const selected = mode === key;
+            const Icon = MODE_ICON[key];
+            return (
+              <TouchableOpacity
+                key={key}
+                onPress={() => setMode(key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
                 style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 16,
-                  backgroundColor: colors.cardLight,
+                  flexDirection: 'row',
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  gap: 14,
+                  backgroundColor: selected ? c.accentSoft : c.card,
+                  borderRadius: 18,
+                  padding: 16,
+                  borderWidth: 2,
+                  borderColor: selected ? c.accent : 'transparent',
                 }}
               >
-                <Icon size={28} color={selected ? colors.accent : colors.muted} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>{title}</Text>
-                <Text style={{ color: colors.muted, fontSize: 14, marginTop: 2 }}>{subtitle}</Text>
-              </View>
-              {selected && <Check size={24} color={colors.accent} />}
-            </TouchableOpacity>
-          );
-        })}
+                <View
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 14,
+                    backgroundColor: c.cardLight,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icon size={24} color={selected ? c.accentText : c.muted} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: c.text, fontSize: 19, fontWeight: '800' }}>{MODE_INFO[key].name}</Text>
+                  <Text style={{ color: c.muted, fontSize: 13, marginTop: 2, lineHeight: 18 }}>
+                    {MODE_INFO[key].desc}
+                  </Text>
+                </View>
+                {selected && <Check size={22} color={c.accentText} />}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
 
-        {/* Explain options */}
         {mode === 'explain' && (
-          <View style={{ gap: 12 }}>
-            <Text
-              style={{
-                color: colors.muted,
-                fontSize: 13,
-                fontWeight: '700',
-                textTransform: 'uppercase',
-              }}
-            >
-              Style
-            </Text>
+          <>
+            <View>
+              <SectionTitle>Style</SectionTitle>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Chip label="Single narrator" selected={style === 'single'} onPress={() => setStyle('single')} />
+                <Chip
+                  label={`Podcast (two hosts)${podcastAllowed ? '' : ' · Plus'}`}
+                  selected={style === 'podcast'}
+                  onPress={() => (podcastAllowed ? setStyle('podcast') : setPodcastNote(true))}
+                />
+              </View>
+              {!podcastAllowed && podcastNote && (
+                <Text style={{ color: c.muted, fontSize: 12, marginTop: 8 }}>
+                  The two-host podcast is part of the trial week and the Plus and Pro plans.
+                </Text>
+              )}
+            </View>
+            <View>
+              <SectionTitle>Length</SectionTitle>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Chip label="Short" selected={length === 'short'} onPress={() => setLength('short')} />
+                <Chip label="Normal" selected={length === 'normal'} onPress={() => setLength('normal')} />
+                <Chip label="Full" selected={length === 'full'} onPress={() => setLength('full')} />
+              </View>
+            </View>
+          </>
+        )}
+
+        {doc && doc.page_selectable !== false && maxPage > 1 && (
+          <View>
+            <SectionTitle note={`(${maxPage} ${paged ? 'pages' : 'sections'})`}>
+              {paged ? 'Pages' : 'Sections'}
+            </SectionTitle>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <OptionChip
-                label="Single narrator"
-                selected={style === 'single'}
-                onPress={() => setStyle('single')}
+              <Chip
+                label="All"
+                selected={pageMode === 'all'}
+                onPress={() => {
+                  setPageMode('all');
+                  setError(null);
+                }}
               />
-              <OptionChip
-                label="Podcast (two hosts)"
-                selected={style === 'podcast'}
-                onPress={() => setStyle('podcast')}
+              <Chip
+                label={paged ? 'Selected pages' : 'Selected sections'}
+                selected={pageMode === 'some'}
+                onPress={() => setPageMode('some')}
               />
             </View>
-            <Text
-              style={{
-                color: colors.muted,
-                fontSize: 13,
-                fontWeight: '700',
-                textTransform: 'uppercase',
-              }}
-            >
-              Length
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <OptionChip
-                label="Short"
-                selected={length === 'short'}
-                onPress={() => setLength('short')}
-              />
-              <OptionChip
-                label="Normal"
-                selected={length === 'normal'}
-                onPress={() => setLength('normal')}
-              />
-              <OptionChip
-                label="Full"
-                selected={length === 'full'}
-                onPress={() => setLength('full')}
-              />
-            </View>
+
+            {pageMode === 'some' && !paged && doc.parts && (
+              <View style={{ marginTop: 10, backgroundColor: c.card, borderRadius: 14, padding: 6 }}>
+                {doc.parts.map((p) => {
+                  const on = (pageCheck.pages ?? []).includes(p.n);
+                  const Box = on ? CheckSquare : Square;
+                  return (
+                    <TouchableOpacity
+                      key={p.n}
+                      onPress={() => {
+                        const set = new Set(pageCheck.pages ?? []);
+                        if (on) set.delete(p.n);
+                        else set.add(p.n);
+                        setPageSpec(formatPages([...set].sort((a, b) => a - b)));
+                        setError(null);
+                      }}
+                      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 10 }}
+                    >
+                      <Box size={20} color={on ? c.accentText : c.muted} />
+                      <Text style={{ flex: 1, color: c.text, fontSize: 14 }}>
+                        <Text style={{ color: c.muted }}>{p.n}. </Text>
+                        {p.title}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+            {pageMode === 'some' && !paged && doc.parts && (
+              <Text style={{ color: pageSpec ? c.muted : c.danger, fontSize: 12, marginTop: 6 }}>
+                {pageCheck.pages
+                  ? `${pageCheck.pages.length} ${pageCheck.pages.length === 1 ? 'section' : 'sections'} selected`
+                  : 'Choose at least one section.'}
+              </Text>
+            )}
+
+            {pageMode === 'some' && (paged || !doc.parts) && (
+              <View style={{ marginTop: 10 }}>
+                <TextInput
+                  value={pageSpec}
+                  onChangeText={(t) => {
+                    setPageSpec(t);
+                    setError(null);
+                  }}
+                  placeholder="e.g. 1-3, 5, 8"
+                  placeholderTextColor={c.muted}
+                  // Digits plus "-" and "," (a pure number pad has no dash or comma).
+                  keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  style={{
+                    borderRadius: 14,
+                    borderWidth: 1.5,
+                    borderColor: pageHintIsError ? c.danger : c.line,
+                    backgroundColor: c.card,
+                    color: c.text,
+                    fontSize: 16,
+                    paddingHorizontal: 16,
+                    paddingVertical: 14,
+                  }}
+                />
+                <Text style={{ color: pageHintIsError ? c.danger : c.muted, fontSize: 12, marginTop: 6 }}>
+                  {pageHint}
+                </Text>
+              </View>
+            )}
           </View>
         )}
 
-        {/* Language */}
-        <View style={{ gap: 12 }}>
-          <Text
-            style={{
-              color: colors.muted,
-              fontSize: 13,
-              fontWeight: '700',
-              textTransform: 'uppercase',
-            }}
-          >
-            {mode === 'read' ? 'Read in' : 'Listening language'}
-          </Text>
-          {chunk(languageOptions(doc?.language), 2).map((row) => (
-            <View key={row[0].code} style={{ flexDirection: 'row', gap: 10 }}>
-              {row.map((o) => (
-                <OptionChip
-                  key={o.code}
-                  label={o.label}
-                  selected={language === o.code}
-                  onPress={() => setLanguage(o.code)}
-                />
-              ))}
-              {row.length === 1 && <View style={{ flex: 1 }} />}
+        {doc && (doc.image_count ?? 0) > 0 && mode !== 'abstract' && (
+          <View>
+            <SectionTitle note={`(${doc.image_count} ${doc.file_type === 'pdf' ? 'page images' : 'images/charts'})`}>
+              Describe images
+            </SectionTitle>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Chip
+                label="On"
+                selected={describeImages}
+                onPress={() => setImagesChoice((x) => ({ ...x, [mode]: true }))}
+              />
+              <Chip
+                label="Off"
+                selected={!describeImages}
+                onPress={() => setImagesChoice((x) => ({ ...x, [mode]: false }))}
+              />
             </View>
-          ))}
+            <Text style={{ color: c.muted, fontSize: 12, marginTop: 8, lineHeight: 17 }}>
+              Charts, diagrams and photos are briefly described aloud. The first listen takes a few extra
+              seconds to prepare.
+            </Text>
+          </View>
+        )}
+
+        <View>
+          <SectionTitle>{mode === 'read' ? 'Read in' : 'Listening language'}</SectionTitle>
+          <Select
+            title={mode === 'read' ? 'Read in' : 'Listening language'}
+            value={language}
+            options={languageOptions}
+            onChange={setLanguage}
+          />
           {mode === 'read' && language !== 'auto' && (
-            <Text style={{ color: colors.muted, fontSize: 12 }}>
-              The text is translated and then read aloud. Preparing takes a little longer.
+            <Text style={{ color: c.muted, fontSize: 12, marginTop: 8 }}>
+              The text is translated into {langName(language)} and then read aloud. Preparing takes a little
+              longer.
             </Text>
           )}
         </View>
-      </ScrollView>
 
-      {/* CTA */}
-      <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          paddingHorizontal: 20,
-          paddingBottom: insets.bottom + 16,
-          paddingTop: 12,
-          backgroundColor: colors.bg,
-        }}
-      >
-        <TouchableOpacity
-          onPress={startListening}
-          disabled={creating || docQuery.isLoading}
-          style={{
-            backgroundColor: colors.accent,
-            borderRadius: 18,
-            paddingVertical: 18,
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexDirection: 'row',
-            gap: 10,
-            opacity: creating ? 0.6 : 1,
-          }}
-        >
-          {creating && <ActivityIndicator color="#0B0F14" />}
-          <Text style={{ color: '#0B0F14', fontSize: 18, fontWeight: '800' }}>Listen now</Text>
-        </TouchableOpacity>
-      </View>
+        <ErrorBox message={error} />
+        <UsageNote />
+        <PrimaryButton
+          label={starting ? 'Starting…' : 'Listen now'}
+          onPress={() => void start()}
+          disabled={!doc || noAllowance}
+          busy={starting}
+          icon={<Play size={20} color={c.onAccent} />}
+        />
+      </ScrollView>
     </View>
   );
 }

@@ -1,30 +1,25 @@
 /**
- * Account — signed-in user, sign out, delete account (App Store guideline 5.1.1(v)).
+ * Account — signed-in user, plan and listening time, appearance (light/dark),
+ * sign out, delete account (App Store guideline 5.1.1(v)).
  */
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Alert, ActivityIndicator, ScrollView, Linking } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft } from 'lucide-react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/utils/auth/useAuth';
 import { authFetch } from '@/utils/auth/getSession';
-
-const colors = {
-  bg: '#0B0F14',
-  card: '#151C26',
-  cardLight: '#1E2836',
-  text: '#F2F5F7',
-  muted: '#8A94A6',
-  danger: '#FF5A6E',
-  dangerSoft: '#3A1D24',
-};
+import { useTheme, type ThemePref } from '@/utils/theme';
+import { PLAN_NAME, useUsage } from '@/utils/vera';
+import { Chip, Header, SectionTitle, UsageNote } from '@/components/ui';
 
 export default function AccountScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { auth, signOut } = useAuth();
+  const { c: colors, pref, setPref } = useTheme();
+  const usage = useUsage().data;
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -72,27 +67,57 @@ export default function AccountScreen() {
     );
   };
 
+  const themes: [ThemePref, string][] = [
+    ['system', 'Device'],
+    ['light', 'Light'],
+    ['dark', 'Dark'],
+  ];
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 8 }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ padding: 10 }}>
-          <ChevronLeft size={28} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>My account</Text>
-      </View>
+      <Header title="My account" />
 
-      <View style={{ padding: 20, gap: 20 }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 40 }}
+      >
         <View style={{ backgroundColor: colors.card, borderRadius: 18, padding: 18, gap: 12 }}>
           <Text style={{ color: colors.muted, fontSize: 13 }}>Signed in as</Text>
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>
             {auth?.user?.email ?? ''}
           </Text>
+          {usage && (
+            <Text style={{ color: colors.muted, fontSize: 14 }}>
+              Plan: <Text style={{ color: colors.text, fontWeight: '700' }}>{PLAN_NAME[usage.plan]}</Text>
+            </Text>
+          )}
           <TouchableOpacity
             onPress={doSignOut}
             style={{ backgroundColor: colors.cardLight, borderRadius: 14, paddingVertical: 12, alignItems: 'center' }}
           >
             <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>Sign out</Text>
+          </TouchableOpacity>
+        </View>
+
+        <UsageNote />
+
+        <View>
+          <SectionTitle>Appearance</SectionTitle>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {themes.map(([value, label]) => (
+              <Chip key={value} label={label} selected={pref === value} onPress={() => setPref(value)} />
+            ))}
+          </View>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 18, justifyContent: 'center' }}>
+          <TouchableOpacity onPress={() => void Linking.openURL('https://heyvera.live/privacy')}>
+            <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>Privacy</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => void Linking.openURL('mailto:info@heyvera.live')}>
+            <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>Contact</Text>
           </TouchableOpacity>
         </View>
 
@@ -120,6 +145,8 @@ export default function AccountScreen() {
             style={{
               backgroundColor: colors.bg,
               color: colors.text,
+              borderWidth: 1.5,
+              borderColor: colors.line,
               borderRadius: 12,
               paddingHorizontal: 14,
               paddingVertical: 12,
@@ -144,7 +171,7 @@ export default function AccountScreen() {
             )}
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
     </View>
   );
 }

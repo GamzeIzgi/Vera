@@ -1,0 +1,161 @@
+/**
+ * Shared helpers for the HeyVera screens (same rules and texts as the website).
+ */
+import { useQuery } from '@tanstack/react-query';
+import { authFetch } from '@/utils/auth/getSession';
+import { useAuthStore } from '@/utils/auth/store';
+
+/** Calls the web API with the signed-in user's token; throws with the server's message. */
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (init?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  let res: Response;
+  try {
+    res = await authFetch(path, { ...init, headers });
+  } catch {
+    throw new Error('No connection. Check your internet and try again.');
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error((data && data.error) || `Something went wrong (${res.status}).`);
+  }
+  return data as T;
+}
+
+export type Mode = 'read' | 'explain' | 'abstract';
+
+export const MODE_INFO: Record<Mode, { name: string; tr: string; desc: string }> = {
+  read: { name: 'Read', tr: 'Word for word', desc: 'Reads the text exactly as written.' },
+  explain: {
+    name: 'Explain',
+    tr: 'Explained',
+    desc: 'Walks you through the document part by part in plain language.',
+  },
+  abstract: {
+    name: 'Abstract',
+    tr: 'Summary',
+    desc: 'A short briefing sized to the document (up to ~5 min): main message, key points, numbers.',
+  },
+};
+
+// Languages Vera reads and speaks (same list as the server, api/utils/lang.ts).
+export const LANGS: [string, string][] = [
+  ['en', 'English'],
+  ['tr', 'Turkish'],
+  ['de', 'German'],
+  ['fr', 'French'],
+  ['es', 'Spanish'],
+  ['it', 'Italian'],
+  ['pt', 'Portuguese'],
+  ['nl', 'Dutch'],
+  ['pl', 'Polish'],
+  ['id', 'Indonesian'],
+];
+export const langName = (code: string) => LANGS.find(([c]) => c === code)?.[1] ?? code;
+
+export const FILE_TYPE_LABEL: Record<string, string> = {
+  pdf: 'PDF',
+  pptx: 'PPTX',
+  docx: 'DOCX',
+  txt: 'TXT',
+  md: 'MD',
+  rtf: 'RTF',
+  web: 'WEB',
+  images: 'PHOTOS',
+};
+export const PAGED_TYPES = ['pdf', 'pptx', 'images'];
+
+export function fmtTime(sec: number | null | undefined): string {
+  if (sec == null || !isFinite(sec)) return '–:––';
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+// "1-3, 5" → sorted page numbers, or an error message (same rules as the server).
+export function parsePages(spec: string, max: number): { pages: number[] | null; error: string | null } {
+  const parts = spec
+    .replace(/[–—]/g, '-')
+    .replace(/\s*-\s*/g, '-')
+    .split(/[,;\s]+/)
+    .filter(Boolean);
+  if (parts.length === 0) return { pages: null, error: 'Enter page numbers, e.g. 1-3, 5' };
+  const set = new Set<number>();
+  for (const part of parts) {
+    const m = part.match(/^(\d+)-(\d+)$/) || part.match(/^(\d+)$/);
+    if (!m) return { pages: null, error: `Invalid: "${part}"` };
+    const a = Number(m[1]);
+    const b = m[2] !== undefined ? Number(m[2]) : a;
+    const [from, to] = a <= b ? [a, b] : [b, a];
+    if (from < 1 || to > max) return { pages: null, error: `Pages must be between 1 and ${max}` };
+    for (let p = from; p <= to; p++) set.add(p);
+  }
+  return { pages: [...set].sort((x, y) => x - y), error: null };
+}
+
+// [1,2,3,5] → "1-3, 5"
+export function formatPages(pages: number[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < pages.length; i++) {
+    let j = i;
+    while (j + 1 < pages.length && pages[j + 1] === pages[j] + 1) j++;
+    out.push(i === j ? `${pages[i]}` : `${pages[i]}-${pages[j]}`);
+    i = j;
+  }
+  return out.join(', ');
+}
+
+export interface Usage {
+  plan: 'trial' | 'free' | 'plus' | 'pro' | 'unlimited';
+  limitSeconds: number | null;
+  usedSeconds: number;
+  remainingSeconds: number | null;
+  periodEndsAt: string | null;
+  podcast: boolean;
+  ocrPages: number;
+}
+
+export function useUsage() {
+  const signedIn = useAuthStore((s) => !!s.auth);
+  return useQuery({
+    queryKey: ['usage'],
+    queryFn: () => api<Usage>('/api/usage'),
+    staleTime: 30_000,
+    enabled: signedIn,
+  });
+}
+
+function fmtAllowance(seconds: number): string {
+  const min = Math.max(0, Math.floor(seconds / 60));
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const fmtDay = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+};
+
+// One line about the plan, e.g. "Trial week: 2 h 40 min of new audio left, until 13 December."
+export function usageLine(u: Usage): string | null {
+  if (u.plan === 'unlimited' || u.remainingSeconds === null) return null;
+  const left = fmtAllowance(u.remainingSeconds);
+  const until = u.periodEndsAt ? fmtDay(u.periodEndsAt) : '';
+  if (u.plan === 'trial') return `Trial week: ${left} of new audio left, until ${until}.`;
+  if (u.plan === 'plus' || u.plan === 'pro')
+    return `${u.plan === 'plus' ? 'Plus' : 'Pro'}: ${left} of new audio left this month (renews ${until}).`;
+  return `Free plan: ${left} of new audio left this month (renews ${until}).`;
+}
+
+export const PLAN_NAME: Record<Usage['plan'], string> = {
+  trial: 'Trial week',
+  free: 'Free',
+  plus: 'Plus',
+  pro: 'Pro',
+  unlimited: 'Unlimited',
+};

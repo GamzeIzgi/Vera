@@ -1,104 +1,263 @@
 /**
- * Library — list of user's documents + upload button.
+ * Library — sign-in screen when signed out; otherwise add documents (files, photos,
+ * camera, links), recent listens and the document list (same as the website).
  */
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
   Text,
-  FlatList,
+  ScrollView,
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  TextInput,
+  Alert,
+  Platform,
 } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
-import {
-  FileText,
-  Presentation,
-  Plus,
-  AlertCircle,
-  Clock,
-  CheckCircle2,
-  Play,
-  UserCircle,
-} from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { FileUp, Images, Camera, Link2, Play, Trash2, UserCircle, Mail } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRequireAuth } from '@/utils/auth/useAuth';
-import { authFetch } from '@/utils/auth/getSession';
+import { useAuth } from '@/utils/auth/useAuth';
+import { appleSignInAvailable, signInWithApple, signInWithGoogle } from '@/utils/auth/social';
+import { useTheme } from '@/utils/theme';
+import { api, FILE_TYPE_LABEL, MODE_INFO, PAGED_TYPES, type Mode } from '@/utils/vera';
+import { ErrorBox, PrimaryButton, UsageNote } from '@/components/ui';
 import useUpload from '@/utils/useUpload';
-
-const colors = {
-  bg: '#0B0F14',
-  card: '#151C26',
-  cardLight: '#1E2836',
-  text: '#F2F5F7',
-  muted: '#8A94A6',
-  accent: '#85CED1',
-  danger: '#FF5A6E',
-  success: '#3ECF8E',
-  warning: '#F5B759',
-};
 
 const MAX_SIZE = 25 * 1024 * 1024; // 25 MB, same as the web app
 const MAX_PROXY_SIZE = 4 * 1024 * 1024; // larger files must go straight to storage
+const MAX_PHOTOS = 30;
+const FILE_TYPES = ['pdf', 'pptx', 'docx', 'txt', 'md', 'rtf'];
 
 interface Doc {
   id: string;
   title: string;
-  file_type: 'pdf' | 'pptx';
+  file_type: string;
   page_count: number;
   status: 'processing' | 'ready' | 'error';
   error_message: string | null;
-  section_count: number;
 }
 
-function StatusBadge({ status }: { status: Doc['status'] }) {
-  const map = {
-    processing: { label: 'Processing', color: colors.warning, Icon: Clock },
-    ready: { label: 'Ready', color: colors.success, Icon: CheckCircle2 },
-    error: { label: 'Error', color: colors.danger, Icon: AlertCircle },
-  } as const;
-  const { label, color, Icon } = map[status];
+interface NarrationItem {
+  id: string;
+  mode: Mode;
+  style: string | null;
+  document_title: string;
+  ready_count: number | string;
+  total_count: number | string;
+}
+
+type Asset = { uri: string; name: string; size?: number | null; mimeType?: string | null };
+
+/** Uploads a file straight to storage (R2) with a presigned URL; returns its address. */
+async function presignedUpload(asset: Asset): Promise<string> {
+  const p = await api<{ uploadUrl?: string; fileUrl?: string }>('/api/upload/presign', {
+    method: 'POST',
+    body: JSON.stringify({ fileName: asset.name, size: asset.size ?? 1 }),
+  });
+  if (!p.uploadUrl || !p.fileUrl) throw new Error('Upload is not available right now.');
+  const blob = await (await fetch(asset.uri)).blob();
+  const put = await fetch(p.uploadUrl, { method: 'PUT', body: blob });
+  if (!put.ok) throw new Error('The file could not be sent to storage. Check your connection and try again.');
+  return p.fileUrl;
+}
+
+function SignInScreen() {
+  const { c, scheme } = useTheme();
+  const { signIn, signUp } = useAuth();
+  const [busy, setBusy] = useState<'google' | 'apple' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [apple, setApple] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'ios') void appleSignInAvailable().then(setApple);
+  }, []);
+
+  const run = async (which: 'google' | 'apple') => {
+    setError(null);
+    setBusy(which);
+    try {
+      await (which === 'google' ? signInWithGoogle() : signInWithApple());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Sign-in failed.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const outline = {
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: c.line,
+    backgroundColor: c.card,
+    paddingVertical: 15,
+    alignItems: 'center' as const,
+    flexDirection: 'row' as const,
+    justifyContent: 'center' as const,
+    gap: 10,
+  };
+
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Icon size={13} color={color} />
-      <Text style={{ color, fontSize: 12, fontWeight: '600' }}>{label}</Text>
+    <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: 'center', padding: 28, gap: 14 }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <Text style={{ color: c.text, fontSize: 34, fontWeight: '800', textAlign: 'center' }}>HeyVera</Text>
+      <Text style={{ color: c.muted, fontSize: 15, textAlign: 'center', marginBottom: 18, lineHeight: 21 }}>
+        Listen to your documents: PDFs, slides, Word files, photos of pages and web articles.
+      </Text>
+
+      {apple && (
+        <AppleAuthentication.AppleAuthenticationButton
+          buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+          buttonStyle={
+            scheme === 'dark'
+              ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+              : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+          }
+          cornerRadius={16}
+          onPress={() => !busy && void run('apple')}
+          style={{ height: 54, opacity: busy === 'apple' ? 0.6 : 1 }}
+        />
+      )}
+      <TouchableOpacity onPress={() => void run('google')} disabled={!!busy} style={outline}>
+        {busy === 'google' && <ActivityIndicator color={c.text} />}
+        <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Continue with Google</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={signIn} disabled={!!busy} style={outline}>
+        <Mail size={19} color={c.text} />
+        <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Sign in with email</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={signUp} disabled={!!busy} style={{ padding: 10, alignItems: 'center' }}>
+        <Text style={{ color: c.accentText, fontSize: 15, fontWeight: '700' }}>Create an account with email</Text>
+      </TouchableOpacity>
+      <ErrorBox message={error} />
     </View>
   );
 }
 
 export default function LibraryScreen() {
-  const { isAuthenticated, isReady, signIn } = useRequireAuth();
+  const { isAuthenticated, isReady } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const { c } = useTheme();
   const [upload] = useUpload();
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [link, setLink] = useState('');
   const busyRef = useRef(false);
 
   const docsQuery = useQuery({
     queryKey: ['documents'],
-    queryFn: async () => {
-      const res = await authFetch('/api/documents');
-      if (!res.ok) throw new Error('Could not load documents');
-      const data = await res.json();
-      return data.documents as Doc[];
-    },
+    queryFn: () => api<{ documents: Doc[] }>('/api/documents').then((d) => d.documents),
     enabled: !!isAuthenticated,
     refetchInterval: (query) => {
-      // keep polling while any doc is processing
       const docs = query.state.data as Doc[] | undefined;
       return docs?.some((d) => d.status === 'processing') ? 4000 : false;
     },
   });
+  const narrationsQuery = useQuery({
+    queryKey: ['narrations'],
+    queryFn: () => api<{ narrations: NarrationItem[] }>('/api/narrations').then((d) => d.narrations),
+    enabled: !!isAuthenticated,
+  });
 
-  const pickAndUpload = useCallback(async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setUploadError(null);
-    try {
+  const openMode = useCallback(
+    (id: string) => router.push({ pathname: '/mode' as never, params: { documentId: id } }),
+    [router]
+  );
+
+  /** Runs one add-document job with a busy label and a readable error. */
+  const job = useCallback(
+    async (label: string, fn: () => Promise<void>) => {
+      if (busyRef.current) return;
+      busyRef.current = true;
+      setError(null);
+      setBusy(label);
+      try {
+        await fn();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Something went wrong.');
+      } finally {
+        busyRef.current = false;
+        setBusy(null);
+        void queryClient.invalidateQueries({ queryKey: ['documents'] });
+        void queryClient.invalidateQueries({ queryKey: ['usage'] });
+      }
+    },
+    [queryClient]
+  );
+
+  // Photos of printed pages → one document, one page per photo (read with OCR).
+  const uploadPhotos = useCallback(
+    async (photos: Asset[]) => {
+      if (photos.length > MAX_PHOTOS) {
+        throw new Error(`Choose up to ${MAX_PHOTOS} photos at a time.`);
+      }
+      const fileUrls: string[] = [];
+      for (let i = 0; i < photos.length; i++) {
+        setBusy(`Uploading photo ${i + 1} of ${photos.length}…`);
+        fileUrls.push(await presignedUpload(photos[i]));
+      }
+      setBusy('Reading the pages…');
+      const doc = await api<{ id: string; status: string; error?: string | null }>('/api/documents', {
+        method: 'POST',
+        body: JSON.stringify({ fileType: 'images', fileUrls }),
+      });
+      if (doc.status !== 'ready') throw new Error(doc.error || 'No text could be read from the photos.');
+      openMode(doc.id);
+    },
+    [openMode]
+  );
+
+  const toAsset = (a: ImagePicker.ImagePickerAsset, i: number): Asset => ({
+    uri: a.uri,
+    name: a.fileName || `page-${i + 1}.${(a.mimeType ?? 'image/jpeg').includes('png') ? 'png' : 'jpg'}`,
+    size: a.fileSize ?? 1,
+    mimeType: a.mimeType,
+  });
+
+  const pickPhotos = () =>
+    job('Opening photos…', async () => {
+      const r = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: MAX_PHOTOS,
+        orderedSelection: true,
+        quality: 0.8,
+      });
+      if (r.canceled || !r.assets?.length) return;
+      await uploadPhotos(r.assets.map(toAsset));
+    });
+
+  const takePhotos = () =>
+    job('Opening camera…', async () => {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        throw new Error('Camera access is off. Turn it on in Settings → HeyVera to photograph pages.');
+      }
+      const shots: Asset[] = [];
+      // Take pages one after another until the user is done.
+      for (;;) {
+        const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+        if (r.canceled || !r.assets?.length) break;
+        shots.push(toAsset(r.assets[0], shots.length));
+        if (shots.length >= MAX_PHOTOS) break;
+        const more = await new Promise<boolean>((resolve) =>
+          Alert.alert(`${shots.length} ${shots.length === 1 ? 'page' : 'pages'} taken`, 'Photograph another page?', [
+            { text: 'Done', onPress: () => resolve(false) },
+            { text: 'Next page', onPress: () => resolve(true) },
+          ])
+        );
+        if (!more) break;
+      }
+      if (shots.length) await uploadPhotos(shots);
+    });
+
+  const pickFile = () =>
+    job('Uploading…', async () => {
       const result = await DocumentPicker.getDocumentAsync({
         type: [
           'application/pdf',
@@ -113,316 +272,295 @@ export default function LibraryScreen() {
         copyToCacheDirectory: true,
         multiple: true,
       });
-      if (result.canceled || !result.assets?.[0]) return;
+      if (result.canceled || !result.assets?.length) return;
       const isPhoto = (a: { name?: string | null; mimeType?: string | null }) =>
-        (a.mimeType ?? '').startsWith('image/') ||
-        /\.(jpe?g|png|webp|heic|heif)$/i.test(a.name ?? '');
-      // Photos of pages → one document, one page per photo (read with OCR).
+        (a.mimeType ?? '').startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(a.name ?? '');
       if (result.assets.every(isPhoto)) {
-        const photos = result.assets.slice(0, 30);
-        setUploading(true);
-        const fileUrls: string[] = [];
-        for (const photo of photos) {
-          const pre = await authFetch('/api/upload/presign', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              fileName: photo.name || 'photo.jpg',
-              size: photo.size ?? 1,
-            }),
-          });
-          const p = await pre.json().catch(() => ({}));
-          if (!pre.ok || !p.uploadUrl) {
-            setUploadError(p.error || 'The photo could not be uploaded.');
-            return;
-          }
-          const blob = await (await fetch(photo.uri)).blob();
-          const put = await fetch(p.uploadUrl, { method: 'PUT', body: blob });
-          if (!put.ok) {
-            setUploadError('The photo could not be sent to storage. Check your connection and try again.');
-            return;
-          }
-          fileUrls.push(p.fileUrl);
-        }
-        const res = await authFetch('/api/documents', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fileType: 'images', fileUrls }),
-        });
-        const data = await res.json().catch(() => ({}));
-        await queryClient.invalidateQueries({ queryKey: ['documents'] });
-        if (!res.ok || data.status !== 'ready') {
-          setUploadError(data.error || 'No text could be read from the photos.');
-          return;
-        }
-        router.push({ pathname: '/mode' as never, params: { documentId: data.id } });
+        await uploadPhotos(result.assets.map((a) => ({ uri: a.uri, name: a.name, size: a.size, mimeType: a.mimeType })));
         return;
       }
-      if (result.assets.length > 1) {
-        setUploadError('Choose one document at a time, or several photos of pages.');
-        return;
-      }
+      if (result.assets.length > 1) throw new Error('Choose one document at a time, or several photos of pages.');
       const asset = result.assets[0];
-      if (asset.size && asset.size > MAX_SIZE) {
-        setUploadError('The file is too large. The maximum is 25 MB.');
-        return;
-      }
+      if (asset.size && asset.size > MAX_SIZE) throw new Error('The file is too large. The maximum is 25 MB.');
       const name = asset.name || 'Document';
       const lower = name.toLowerCase();
       const fileType =
-        ['pdf', 'pptx', 'docx', 'txt', 'md', 'rtf'].find((t) => lower.endsWith(`.${t}`)) ??
-        (asset.mimeType === 'application/pdf' ? 'pdf' : null);
+        FILE_TYPES.find((t) => lower.endsWith(`.${t}`)) ?? (asset.mimeType === 'application/pdf' ? 'pdf' : null);
       if (!fileType) {
-        setUploadError('Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF and photos.');
-        return;
+        throw new Error('Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF and photos.');
       }
-
-      setUploading(true);
-      // Straight to storage (R2) with a presigned URL, so files over 4 MB work too.
       let fileUrl: string | null = null;
       try {
-        const pre = await authFetch('/api/upload/presign', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fileName: name, size: asset.size ?? 0 }),
-        });
-        const p = await pre.json().catch(() => ({}));
-        if ([400, 401, 413].includes(pre.status)) {
-          setUploadError(p.error || 'The file could not be uploaded.');
-          return;
-        }
-        if (pre.ok && p.uploadUrl && p.fileUrl) {
-          const blob = await (await fetch(asset.uri)).blob();
-          const put = await fetch(p.uploadUrl, { method: 'PUT', body: blob });
-          if (put.ok) fileUrl = p.fileUrl;
-        }
+        fileUrl = await presignedUpload({ uri: asset.uri, name, size: asset.size });
       } catch (e) {
-        console.warn('Direct upload failed', e);
+        if ((asset.size ?? 0) > MAX_PROXY_SIZE) throw e;
       }
-      if (!fileUrl && (asset.size ?? 0) > MAX_PROXY_SIZE) {
-        setUploadError('The file could not be sent to storage. Check your connection and try again.');
-        return;
+      if (!fileUrl) {
+        const up = await upload({ reactNativeAsset: asset as never });
+        if (up.error || !up.url) throw new Error(up.error || 'Upload failed');
+        fileUrl = up.url;
       }
-      const up = fileUrl ? { url: fileUrl, error: null } : await upload({
-        reactNativeAsset: asset as unknown as Parameters<typeof upload>[0] extends never
-          ? never
-          : Parameters<typeof upload>[0] extends { reactNativeAsset: infer T }
-            ? T
-            : never,
-      });
-      if (up.error || !up.url) {
-        setUploadError(up.error || 'Upload failed');
-        return;
-      }
-
-      const res = await authFetch('/api/documents', {
+      setBusy('Reading the document…');
+      const doc = await api<{ id: string }>('/api/documents', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileUrl: up.url, title: name.replace(/\.[^.]+$/, ''), fileType }),
+        body: JSON.stringify({ fileUrl, title: name.replace(/\.[^.]+$/, ''), fileType }),
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        setUploadError(err.error || 'Could not save the document');
-        return;
-      }
-      await queryClient.invalidateQueries({ queryKey: ['documents'] });
-      const data = await res.json();
-      if (data.id) {
-        router.push({ pathname: '/mode' as never, params: { documentId: data.id } });
-      }
-    } catch (e) {
-      console.error(e);
-      setUploadError('Something went wrong during the upload');
-    } finally {
-      setUploading(false);
-      busyRef.current = false;
-    }
-  }, [upload, queryClient, router]);
+      if (doc.id) openMode(doc.id);
+    });
 
-  const openDoc = useCallback(
-    (doc: Doc) => {
-      if (doc.status !== 'ready') return;
-      router.push({ pathname: '/mode', params: { documentId: doc.id } });
-    },
-    [router]
-  );
+  // A web page, a PDF/Word link, or a Google Docs/Slides share link.
+  const addLink = () => {
+    const url = link.trim();
+    if (!url) return;
+    void job('Reading the page…', async () => {
+      const doc = await api<{ id: string; status: string; error: string | null }>('/api/documents', {
+        method: 'POST',
+        body: JSON.stringify({ url }),
+      });
+      setLink('');
+      if (doc.status !== 'ready') throw new Error(doc.error || 'The page could not be processed.');
+      openMode(doc.id);
+    });
+  };
 
-  if (!isReady) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
-
-  if (!isAuthenticated) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: colors.bg,
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 32,
-          gap: 16,
-        }}
-      >
-        <Text style={{ color: colors.text, fontSize: 28, fontWeight: '700' }}>Vera</Text>
-        <Text style={{ color: colors.muted, fontSize: 15, textAlign: 'center' }}>
-          Sign in to listen to your documents.
-        </Text>
-        <TouchableOpacity
-          onPress={signIn}
-          style={{
-            backgroundColor: colors.accent,
-            borderRadius: 16,
-            paddingVertical: 16,
-            paddingHorizontal: 48,
-          }}
-        >
-          <Text style={{ color: '#0B0F14', fontSize: 17, fontWeight: '700' }}>Sign in</Text>
-        </TouchableOpacity>
-      </View>
+  const remove = (kind: 'documents' | 'narrations', id: string, label: string) => {
+    Alert.alert(
+      kind === 'documents' ? 'Delete document?' : 'Delete listen?',
+      kind === 'documents' ? `"${label}" and all of its listens will be deleted.` : `The listen "${label}" will be deleted.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api(`/api/${kind}/${id}`, { method: 'DELETE' });
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'Could not delete');
+            }
+            void queryClient.invalidateQueries({ queryKey: ['documents'] });
+            void queryClient.invalidateQueries({ queryKey: ['narrations'] });
+          },
+        },
+      ]
     );
-  }
+  };
+
+  if (!isReady) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (!isAuthenticated) return <SignInScreen />;
 
   const docs = docsQuery.data || [];
+  const narrations = (narrationsQuery.data || []).slice(0, 5);
+  const smallButton = {
+    flex: 1,
+    backgroundColor: c.card,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: c.line,
+    paddingVertical: 14,
+    alignItems: 'center' as const,
+    gap: 6,
+    opacity: busy ? 0.5 : 1,
+  };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: colors.text, fontSize: 30, fontWeight: '800' }}>Library</Text>
-          <TouchableOpacity
-            onPress={() => router.push('/account' as never)}
-            accessibilityLabel="My account"
-            style={{ padding: 6 }}
-          >
-            <UserCircle size={28} color={colors.muted} />
-          </TouchableOpacity>
-        </View>
-        <Text style={{ color: colors.muted, fontSize: 14, marginTop: 4 }}>
-          Listen to your documents and web articles.
-        </Text>
-      </View>
-
-      {uploadError && (
-        <View
-          style={{
-            marginHorizontal: 20,
-            backgroundColor: '#3A1D24',
-            borderRadius: 12,
-            padding: 12,
-          }}
-        >
-          <Text style={{ color: colors.danger, fontSize: 13 }}>{uploadError}</Text>
-        </View>
-      )}
-
-      <TouchableOpacity
-        onPress={pickAndUpload}
-        disabled={uploading}
-        style={{
-          marginHorizontal: 20,
-          marginTop: 12,
-          backgroundColor: colors.accent,
-          borderRadius: 18,
-          paddingVertical: 18,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 10,
-          opacity: uploading ? 0.6 : 1,
-        }}
-      >
-        {uploading ? <ActivityIndicator color="#0B0F14" /> : <Plus size={24} color="#0B0F14" />}
-        <Text style={{ color: '#0B0F14', fontSize: 18, fontWeight: '700' }}>
-          {uploading ? 'Uploading…' : 'Add document'}
-        </Text>
-      </TouchableOpacity>
-
-      <FlatList
-        data={docs}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40, gap: 12 }}
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40, gap: 14 }}
         refreshControl={
           <RefreshControl
             refreshing={docsQuery.isRefetching}
-            onRefresh={() => docsQuery.refetch()}
-            tintColor={colors.muted}
+            onRefresh={() => {
+              void docsQuery.refetch();
+              void narrationsQuery.refetch();
+              void queryClient.invalidateQueries({ queryKey: ['usage'] });
+            }}
+            tintColor={c.muted}
           />
         }
-        ListEmptyComponent={
-          !docsQuery.isLoading ? (
-            <View style={{ alignItems: 'center', paddingVertical: 60, gap: 12 }}>
-              <FileText size={48} color={colors.muted} />
-              <Text style={{ color: colors.muted, fontSize: 15, textAlign: 'center' }}>
-                No documents yet.{'\n'}Add your first one with the button above.
-              </Text>
-            </View>
-          ) : (
-            <ActivityIndicator color={colors.accent} style={{ paddingVertical: 60 }} />
-          )
-        }
-        renderItem={({ item }) => (
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ color: c.text, fontSize: 30, fontWeight: '800' }}>Library</Text>
           <TouchableOpacity
-            onPress={() => openDoc(item)}
-            disabled={item.status !== 'ready'}
+            onPress={() => router.push('/account' as never)}
+            accessibilityLabel="My account"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 }}
+          >
+            <UserCircle size={26} color={c.muted} />
+            <Text style={{ color: c.muted, fontSize: 14, fontWeight: '600' }}>My account</Text>
+          </TouchableOpacity>
+        </View>
+
+        <PrimaryButton
+          label={busy ?? 'Add document'}
+          onPress={() => void pickFile()}
+          busy={!!busy}
+          icon={<FileUp size={22} color={c.onAccent} />}
+        />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <TouchableOpacity onPress={() => void pickPhotos()} disabled={!!busy} style={smallButton}>
+            <Images size={22} color={c.accentText} />
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Photos</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => void takePhotos()} disabled={!!busy} style={smallButton}>
+            <Camera size={22} color={c.accentText} />
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Camera</Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={{ color: c.muted, fontSize: 12, textAlign: 'center' }}>
+          PDF, Word, PowerPoint, TXT, Markdown, RTF or photos of pages · up to 25 MB
+        </Text>
+
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View
             style={{
-              backgroundColor: colors.card,
-              borderRadius: 18,
-              padding: 18,
-              opacity: item.status === 'error' ? 0.7 : 1,
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              borderRadius: 16,
+              borderWidth: 1.5,
+              borderColor: c.line,
+              backgroundColor: c.card,
+              paddingHorizontal: 12,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: colors.cardLight,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {item.file_type === 'pdf' ? (
-                  <FileText size={24} color={colors.accent} />
-                ) : (
-                  <Presentation size={24} color={colors.warning} />
-                )}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  numberOfLines={2}
-                  style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}
-                >
-                  {item.title}
-                </Text>
-                <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>
-                  {item.file_type.toUpperCase()} · {item.page_count} pages
-                </Text>
-              </View>
-              {item.status === 'ready' && <Play size={22} color={colors.accent} />}
-            </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginTop: 12,
-              }}
-            >
-              <StatusBadge status={item.status} />
-              {item.status === 'ready' && item.section_count > 0 && (
-                <Text style={{ color: colors.muted, fontSize: 12 }}>
-                  {item.section_count} sections
-                </Text>
-              )}
-            </View>
-            {item.status === 'error' && item.error_message && (
-              <Text style={{ color: colors.danger, fontSize: 12, marginTop: 8 }}>
-                {item.error_message}
-              </Text>
-            )}
+            <Link2 size={18} color={c.muted} />
+            <TextInput
+              value={link}
+              onChangeText={setLink}
+              onSubmitEditing={addLink}
+              placeholder="Paste a link: article, PDF, Google Doc"
+              placeholderTextColor={c.muted}
+              keyboardType="url"
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="go"
+              style={{ flex: 1, color: c.text, fontSize: 15, paddingVertical: 13 }}
+            />
+          </View>
+          <TouchableOpacity
+            onPress={addLink}
+            disabled={!!busy || !link.trim()}
+            style={{
+              backgroundColor: c.cardLight,
+              borderRadius: 16,
+              paddingHorizontal: 18,
+              justifyContent: 'center',
+              opacity: busy || !link.trim() ? 0.5 : 1,
+            }}
+          >
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>Add</Text>
           </TouchableOpacity>
+        </View>
+
+        <ErrorBox message={error} />
+        <UsageNote />
+
+        {narrations.length > 0 && (
+          <View style={{ gap: 8, marginTop: 8 }}>
+            <Text style={{ color: c.muted, fontSize: 15, fontWeight: '700' }}>Recent listens</Text>
+            {narrations.map((n) => (
+              <TouchableOpacity
+                key={n.id}
+                onPress={() => router.push({ pathname: '/player' as never, params: { narrationId: n.id } })}
+                style={{ backgroundColor: c.card, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={2} style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>
+                    {n.document_title}
+                  </Text>
+                  <Text style={{ color: c.muted, fontSize: 13, marginTop: 2 }}>
+                    {n.mode === 'explain'
+                      ? `Explain · ${n.style === 'podcast' ? 'Podcast' : 'Single narrator'}`
+                      : `${MODE_INFO[n.mode]?.name} · ${MODE_INFO[n.mode]?.tr}`}{' '}
+                    · {Number(n.ready_count)}/{Number(n.total_count)} parts ready
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => remove('narrations', n.id, n.document_title)}
+                  accessibilityLabel="Delete listen"
+                  style={{ padding: 8 }}
+                >
+                  <Trash2 size={18} color={c.muted} />
+                </TouchableOpacity>
+                <Play size={20} color={c.accentText} />
+              </TouchableOpacity>
+            ))}
+          </View>
         )}
-      />
+
+        <View style={{ gap: 10, marginTop: 8 }}>
+          <Text style={{ color: c.muted, fontSize: 15, fontWeight: '700' }}>Documents</Text>
+          {docsQuery.isLoading ? (
+            <ActivityIndicator color={c.accent} style={{ paddingVertical: 40 }} />
+          ) : docsQuery.isError ? (
+            <ErrorBox message={(docsQuery.error as Error).message} />
+          ) : docs.length === 0 ? (
+            <Text style={{ color: c.muted, fontSize: 15, textAlign: 'center', paddingVertical: 40 }}>
+              No documents yet. Add your first one with the buttons above.
+            </Text>
+          ) : (
+            docs.map((d) => {
+              const paged = PAGED_TYPES.includes(d.file_type);
+              const statusColor = d.status === 'ready' ? c.success : d.status === 'error' ? c.danger : c.warning;
+              return (
+                <TouchableOpacity
+                  key={d.id}
+                  onPress={() => d.status === 'ready' && openMode(d.id)}
+                  disabled={d.status !== 'ready'}
+                  style={{ backgroundColor: c.card, borderRadius: 16, padding: 14, opacity: d.status === 'ready' ? 1 : 0.75 }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View
+                      style={{
+                        width: 50,
+                        height: 50,
+                        borderRadius: 12,
+                        backgroundColor: c.cardLight,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text style={{ color: c.accentText, fontSize: 11, fontWeight: '800' }}>
+                        {FILE_TYPE_LABEL[d.file_type] ?? d.file_type.toUpperCase()}
+                      </Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text numberOfLines={2} style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>
+                        {d.title}
+                      </Text>
+                      <Text style={{ color: c.muted, fontSize: 13, marginTop: 2 }}>
+                        {d.page_count}{' '}
+                        {paged
+                          ? Number(d.page_count) === 1 ? 'page' : 'pages'
+                          : Number(d.page_count) === 1 ? 'section' : 'sections'}
+                        <Text style={{ color: statusColor }}>
+                          {' · '}
+                          {d.status === 'ready' ? 'Ready' : d.status === 'error' ? 'Error' : 'Processing'}
+                        </Text>
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => remove('documents', d.id, d.title)}
+                      accessibilityLabel="Delete document"
+                      style={{ padding: 8 }}
+                    >
+                      <Trash2 size={18} color={c.muted} />
+                    </TouchableOpacity>
+                  </View>
+                  {d.status === 'error' && d.error_message && (
+                    <Text style={{ color: c.danger, fontSize: 12, marginTop: 8 }}>{d.error_message}</Text>
+                  )}
+                </TouchableOpacity>
+              );
+            })
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }

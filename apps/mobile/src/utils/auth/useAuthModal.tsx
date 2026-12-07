@@ -12,7 +12,7 @@
 'use client';
 
 import React from 'react';
-import { Modal, Text, View } from 'react-native';
+import { Modal, Text, TouchableOpacity, View } from 'react-native';
 import { AuthWebView } from './AuthWebView';
 import { useAuthModal, useAuthStore } from './store';
 
@@ -43,7 +43,7 @@ export { useAuthModal } from './store';
  */
 export const AuthModal = () => {
   const { auth } = useAuthStore();
-  const { isOpen, mode } = useAuthModal();
+  const { isOpen, mode, close } = useAuthModal();
 
   // Never mount the native modal when it is not in use. React Native's Modal
   // keeps its iOS presentation layer alive even when visible={false}, and a
@@ -85,17 +85,21 @@ export const AuthModal = () => {
   }
 
   return (
-    <Modal visible={isOpen && !auth} animationType="slide" presentationStyle="pageSheet">
+    <Modal
+      visible={isOpen && !auth}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={close}
+    >
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', backgroundColor: '#fff' }}>
+        <TouchableOpacity onPress={close} accessibilityLabel="Cancel" style={{ padding: 14 }}>
+          <Text style={{ fontSize: 16, fontWeight: '600', color: '#1F6B70' }}>Cancel</Text>
+        </TouchableOpacity>
+      </View>
       <View
         style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: '100%',
-          width: '100%',
+          flex: 1,
           backgroundColor: '#fff',
-          padding: 0,
         }}
       >
         <AuthWebView mode={mode} proxyURL={proxyURL} baseURL={baseURL} />
