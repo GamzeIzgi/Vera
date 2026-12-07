@@ -200,6 +200,7 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
 |---|---|---|
 | `2026-12-06_narrations_describe_images_pages.sql` | `narrations.describe_images`, `narrations.pages` | [x] canlı (2026-12-06) · test dalı [ ] |
 | `2026-12-06_billing.sql` | `billing` tablosu (Stripe müşteri ve abonelik) | [x] canlı (2026-12-06) · test dalı [ ] |
+| `2026-12-07_app_store_subscriptions.sql` | `app_store_subscriptions` (iPhone uygulamasında alınan abonelikler) | [ ] canlı · test dalı [ ] |
 | `2026-12-06_usage_events.sql` | `usage_events` tablosu (üretilen ses süresi) | [x] canlı (2026-12-06) · test dalı [ ] |
 | `2026-12-06_document_file_types.sql` | `documents.file_type` üzerindeki pdf/pptx kısıtını (varsa) kaldırır | [x] canlı (2026-12-06) · test dalı [ ] |
 | `2026-12-06_document_language.sql` | `documents.detected_language`; `narrations.language` üzerindeki tr/en kısıtını (varsa) kaldırır | [x] canlı (2026-12-06) · test dalı [ ] |
@@ -214,6 +215,17 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
   Apple girişi için Vercel'de `APPLE_CLIENT_ID=live.heyvera.app`,
   `APPLE_APP_BUNDLE_IDENTIFIER=live.heyvera.app` ve boş olmayan bir `APPLE_CLIENT_SECRET`
   gerekli (yalnızca uygulama içi Apple girişi var; sır bu yolda kullanılmıyor).
+
+- **v2.3 (uygulama içi satın alma):** Plus/Pro iPhone'da Apple aboneliği olarak (RevenueCat).
+  App Store ürünleri `heyvera_plus_monthly`, `heyvera_plus_yearly`, `heyvera_pro_monthly`,
+  `heyvera_pro_yearly` (tek abonelik grubu "HeyVera"); RevenueCat entitlement'ları `plus` ve
+  `pro`, varsayılan offering'de 4 paket. Uygulama RevenueCat'e kullanıcı kimliğimizle giriyor;
+  satın alma / "Restore purchases" sonrası `POST /api/billing/app-store/sync`, ayrıca
+  RevenueCat webhook'u `POST /api/billing/app-store/webhook`. Vercel: `REVENUECAT_SECRET_KEY`,
+  `REVENUECAT_WEBHOOK_AUTH`. Uygulama: `EXPO_PUBLIC_REVENUE_CAT_APP_STORE_API_KEY`
+  (`eas.json`, herkese açık anahtar). Webden alınmış (Stripe) abonelik uygulamada sadece
+  gösteriliyor; App Store aboneliği webde "iPhone'da yönetiliyor" diye görünüyor ve Stripe
+  ödemesi engelleniyor. **Gerekli migration:** `2026-12-07_app_store_subscriptions.sql`.
 
 ## Yapılacaklar
 

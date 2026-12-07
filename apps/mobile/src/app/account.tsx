@@ -101,7 +101,15 @@ export default function AccountScreen() {
           </TouchableOpacity>
         </View>
 
-        <UsageNote />
+        <UsageNote showPlans={false} />
+        <TouchableOpacity
+          onPress={() => router.push('/plans' as never)}
+          style={{ backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 14, alignItems: 'center' }}
+        >
+          <Text style={{ color: colors.onAccent, fontSize: 16, fontWeight: '800' }}>
+            {usage?.plan === 'plus' || usage?.plan === 'pro' ? 'Your plan' : 'Plans: Plus and Pro'}
+          </Text>
+        </TouchableOpacity>
 
         <View>
           <SectionTitle>Appearance</SectionTitle>

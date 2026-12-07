@@ -21,6 +21,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { ThemeProvider, useTheme } from '@/utils/theme';
+import { useAuthStore } from '@/utils/auth/store';
+import { syncPurchasesUser } from '@/utils/purchases';
 void SplashScreen.preventAutoHideAsync();
 
 export const unstable_settings = { initialRouteName: 'index' };
@@ -55,6 +57,7 @@ function ThemedStack() {
           <Stack.Screen name="player" />
           <Stack.Screen name="account" />
           <Stack.Screen name="home" />
+          <Stack.Screen name="plans" />
         </Stack>
         <AuthModal />
       </View>
@@ -69,6 +72,12 @@ export default function RootLayout() {
   useEffect(() => {
     initiate();
   }, [initiate]);
+
+  // In-app purchases follow the signed-in user.
+  const userId = useAuthStore((st) => st.auth?.user?.id ?? null);
+  useEffect(() => {
+    if (isReady) void syncPurchasesUser(userId);
+  }, [isReady, userId]);
 
   useEffect(() => {
     const timeout = setTimeout(() => setTimedOut(true), SPLASH_TIMEOUT_MS);

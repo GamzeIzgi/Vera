@@ -112,6 +112,14 @@ export interface Usage {
   periodEndsAt: string | null;
   podcast: boolean;
   ocrPages: number;
+  billing: {
+    plan: 'plus' | 'pro' | null;
+    interval: 'month' | 'year' | null;
+    status: string | null;
+    cancelAtPeriodEnd: boolean;
+    renewsAt: string | null;
+    store?: 'stripe' | 'app_store' | null;
+  };
 }
 
 export function useUsage() {

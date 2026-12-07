@@ -68,6 +68,19 @@ export function PlanPicker() {
         <p className="text-[13px] text-[var(--c-muted)]">
           Plus (8 hours a month) and Pro (25 hours a month) are coming soon.
         </p>
+      ) : subscribed && b.store === "app_store" ? (
+        <div className="rounded-2xl bg-[var(--c-surface)] p-4">
+          <div className="font-semibold">
+            {PLANS[b.plan!].name}, {b.interval === "year" ? "yearly" : "monthly"}, bought in the iPhone app
+          </div>
+          <div className="mt-1 text-[13px] text-[var(--c-muted)]">
+            {b.renewsAt
+              ? `${b.cancelAtPeriodEnd ? "Ends" : "Renews"} on ${new Date(b.renewsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}. `
+              : ""}
+            Apple manages this subscription: change or cancel it on your iPhone in Settings → your
+            name → Subscriptions.
+          </div>
+        </div>
       ) : subscribed ? (
         <div className="rounded-2xl bg-[var(--c-surface)] p-4">
           <div className="font-semibold">

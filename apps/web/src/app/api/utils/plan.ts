@@ -13,6 +13,7 @@ import sql from "./sql";
 import { auth } from "@/lib/auth";
 import { billingEnabled } from "@/lib/stripe";
 import { ACTIVE_STATUSES, billingRow, type BillingRow } from "./billing";
+import { appStoreActive, appStoreRow } from "./app-store";
 
 export type PlanId = "trial" | "free" | "plus" | "pro" | "unlimited";
 
@@ -43,6 +44,8 @@ export interface PlanStatus {
     status: string | null;
     cancelAtPeriodEnd: boolean;
     renewsAt: string | null;
+    /** where the active paid plan was bought: "stripe" (website) or "app_store" (iPhone app) */
+    store: "stripe" | "app_store" | null;
     /** only for UNLIMITED_EMAILS accounts: what the server sees of the Stripe setup */
     setup?: { key: string; webhook: boolean };
   };
@@ -73,14 +76,34 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
   const email = (user?.email || "").toLowerCase();
 
   const row = await billingRow(userId);
-  const billing: PlanStatus["billing"] = {
-    enabled: billingEnabled(email),
-    plan: row?.plan ?? null,
-    interval: row?.billing_interval ?? null,
-    status: row?.status ?? null,
-    cancelAtPeriodEnd: !!row?.cancel_at_period_end,
-    renewsAt: row?.current_period_end ? new Date(row.current_period_end).toISOString() : null,
-  };
+  const stripeActive = !!(
+    row?.plan &&
+    row.status &&
+    ACTIVE_STATUSES.includes(row.status) &&
+    row.current_period_end &&
+    new Date(row.current_period_end) > now
+  );
+  const apple = await appStoreRow(userId);
+  const appleActive = !stripeActive && appStoreActive(apple, now);
+  const billing: PlanStatus["billing"] = appleActive
+    ? {
+        enabled: billingEnabled(email),
+        plan: apple!.plan,
+        interval: apple!.billing_interval,
+        status: "active",
+        cancelAtPeriodEnd: apple!.will_renew === false,
+        renewsAt: apple!.expires_at ? new Date(apple!.expires_at).toISOString() : null,
+        store: "app_store",
+      }
+    : {
+        enabled: billingEnabled(email),
+        plan: row?.plan ?? null,
+        interval: row?.billing_interval ?? null,
+        status: row?.status ?? null,
+        cancelAtPeriodEnd: !!row?.cancel_at_period_end,
+        renewsAt: row?.current_period_end ? new Date(row.current_period_end).toISOString() : null,
+        store: stripeActive ? "stripe" : null,
+      };
 
   if (email && unlimitedEmails().includes(email)) {
     const key = process.env.STRIPE_SECRET_KEY || "";
@@ -109,25 +132,31 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
     };
   }
 
-  // Paid plan: allowance per billing month (a yearly plan still gets it per month).
-  if (
-    row?.plan &&
-    row.status &&
-    ACTIVE_STATUSES.includes(row.status) &&
-    row.current_period_end &&
-    new Date(row.current_period_end) > now
-  ) {
+  // Paid plan (website or App Store): allowance per billing month (a yearly plan still
+  // gets it per month).
+  const paid: BillingRow | null = stripeActive
+    ? row
+    : appleActive
+    ? ({
+        plan: apple!.plan,
+        billing_interval: apple!.billing_interval,
+        current_period_start: apple!.period_start,
+        current_period_end: apple!.expires_at,
+      } as BillingRow)
+    : null;
+  if (paid?.plan) {
+    const row = paid;
     const { start, end } = paidMonth(row, now);
-    const limit = PAID_SECONDS[row.plan];
+    const limit = PAID_SECONDS[row.plan!];
     const used = await usedSince(userId, start, end);
     return {
-      plan: row.plan,
+      plan: row.plan!,
       limitSeconds: limit,
       usedSeconds: used,
       remainingSeconds: Math.max(0, limit - used),
       periodEndsAt: end.toISOString(),
       podcast: true,
-      ocrPages: OCR_PAGES[row.plan],
+      ocrPages: OCR_PAGES[row.plan!],
       billing,
     };
   }

@@ -16,8 +16,14 @@ import {
 export async function POST(request: Request) {
   const userId = await getUserId();
   if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  if (!(await planStatus(userId)).billing.enabled)
+  const status = await planStatus(userId);
+  if (!status.billing.enabled)
     return Response.json({ error: "Payments are not available yet." }, { status: 503 });
+  if (status.billing.store === "app_store")
+    return Response.json(
+      { error: "Your subscription was bought in the HeyVera iPhone app. Change it in iPhone Settings → Subscriptions." },
+      { status: 409 }
+    );
 
   const body = (await request.json().catch(() => ({}))) as { plan?: unknown; interval?: unknown };
   if (!isPaidPlan(body.plan) || !isInterval(body.interval))

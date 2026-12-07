@@ -232,8 +232,9 @@ export function ErrorBox({ message }: { message: string | null }) {
 }
 
 /** "Trial week: 2 h 40 min of new audio left…" with a progress bar. */
-export function UsageNote() {
+export function UsageNote({ showPlans = true }: { showPlans?: boolean }) {
   const { c } = useTheme();
+  const router = useRouter();
   const { data } = useUsage();
   if (!data) return null;
   const line = usageLine(data);
@@ -250,6 +251,13 @@ export function UsageNote() {
       <View style={{ marginTop: 8, height: 6, borderRadius: 3, backgroundColor: c.cardLight, overflow: 'hidden' }}>
         <View style={{ height: 6, borderRadius: 3, backgroundColor: c.accent, width: `${pct}%` }} />
       </View>
+      {showPlans && (data.plan === 'trial' || data.plan === 'free' || empty) && (
+        <TouchableOpacity onPress={() => router.push('/plans' as never)} style={{ marginTop: 8 }}>
+          <Text style={{ color: c.accentText, fontSize: 13, fontWeight: '700' }}>
+            {empty ? 'Get more listening time' : 'See Plus and Pro'}
+          </Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }

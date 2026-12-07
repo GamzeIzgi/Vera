@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { View, Text, FlatList, TouchableOpacity } from 'react-native';
-import { useLocalSearchParams, Stack } from 'expo-router';
+import { useLocalSearchParams, Stack, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Play,
@@ -47,6 +47,7 @@ interface NarrationDetail {
 
 export default function PlayerScreen() {
   const { narrationId } = useLocalSearchParams<{ narrationId: string }>();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { c } = useTheme();
   const queryClient = useQueryClient();
@@ -326,6 +327,9 @@ export default function PlayerScreen() {
         {!audioUri && current && limitMsg && (
           <View style={{ marginTop: 14, backgroundColor: c.accentSoft, borderRadius: 12, padding: 12 }}>
             <Text style={{ color: c.text, fontSize: 14 }}>{limitMsg}</Text>
+            <TouchableOpacity onPress={() => router.push('/plans' as never)} style={{ marginTop: 8 }}>
+              <Text style={{ color: c.accentText, fontSize: 14, fontWeight: '700' }}>Get more listening time</Text>
+            </TouchableOpacity>
           </View>
         )}
         {!audioUri && current && !limitMsg && (

@@ -241,6 +241,7 @@ export interface Usage {
     status: string | null;
     cancelAtPeriodEnd: boolean;
     renewsAt: string | null;
+    store?: "stripe" | "app_store" | null;
     setup?: { key: string; webhook: boolean };
   };
 }

@@ -199,9 +199,12 @@ export default function ModeScreen() {
                 />
               </View>
               {!podcastAllowed && podcastNote && (
-                <Text style={{ color: c.muted, fontSize: 12, marginTop: 8 }}>
-                  The two-host podcast is part of the trial week and the Plus and Pro plans.
-                </Text>
+                <TouchableOpacity onPress={() => router.push('/plans' as never)}>
+                  <Text style={{ color: c.muted, fontSize: 12, marginTop: 8 }}>
+                    The two-host podcast is part of the trial week and the Plus and Pro plans.{' '}
+                    <Text style={{ color: c.accentText, fontWeight: '700' }}>See plans</Text>
+                  </Text>
+                </TouchableOpacity>
               )}
             </View>
             <View>
