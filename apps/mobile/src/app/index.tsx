@@ -19,12 +19,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { FileUp, Images, Camera, Link2, Play, Trash2, UserCircle, Mail } from 'lucide-react-native';
+import { FileUp, Images, Camera, Link2, Trash2, UserCircle, Mail } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/utils/auth/useAuth';
 import { appleSignInAvailable, signInWithApple, signInWithGoogle } from '@/utils/auth/social';
 import { useTheme } from '@/utils/theme';
-import { api, FILE_TYPE_LABEL, MODE_INFO, PAGED_TYPES, type Mode } from '@/utils/vera';
+import { api, FILE_TYPE_LABEL, PAGED_TYPES, useNarrations } from '@/utils/vera';
+import { useDownloads } from '@/utils/downloads';
+import { ListenRow } from '@/components/ListenRow';
 import { ErrorBox, PrimaryButton, UsageNote } from '@/components/ui';
 import { AboutSections, Hero, LogoMark } from '@/components/About';
 import useUpload from '@/utils/useUpload';
@@ -43,14 +45,6 @@ interface Doc {
   error_message: string | null;
 }
 
-interface NarrationItem {
-  id: string;
-  mode: Mode;
-  style: string | null;
-  document_title: string;
-  ready_count: number | string;
-  total_count: number | string;
-}
 
 type Asset = { uri: string; name: string; size?: number | null; mimeType?: string | null };
 
@@ -162,11 +156,12 @@ export default function LibraryScreen() {
       return docs?.some((d) => d.status === 'processing') ? 4000 : false;
     },
   });
-  const narrationsQuery = useQuery({
-    queryKey: ['narrations'],
-    queryFn: () => api<{ narrations: NarrationItem[] }>('/api/narrations').then((d) => d.narrations),
-    enabled: !!isAuthenticated,
-  });
+  const narrationsQuery = useNarrations();
+  const loadDownloads = useDownloads((st) => st.load);
+  const downloads = useDownloads((st) => st.items);
+  useEffect(() => {
+    void loadDownloads();
+  }, [loadDownloads]);
 
   const openMode = useCallback(
     (id: string) => router.push({ pathname: '/mode' as never, params: { documentId: id } }),
@@ -354,7 +349,12 @@ export default function LibraryScreen() {
   if (!isAuthenticated) return <SignInScreen />;
 
   const docs = docsQuery.data || [];
-  const narrations = (narrationsQuery.data || []).slice(0, 5);
+  const allNarrations = narrationsQuery.data || [];
+  const narrations = allNarrations.slice(0, 3);
+  const savedCount = Object.keys(downloads).length;
+  const offline = docsQuery.isError && !docsQuery.data;
+  const listensPerDoc = new Map<string, number>();
+  for (const n of allNarrations) listensPerDoc.set(n.document_id, (listensPerDoc.get(n.document_id) ?? 0) + 1);
   const smallButton = {
     flex: 1,
     backgroundColor: c.card,
@@ -471,36 +471,44 @@ export default function LibraryScreen() {
         <ErrorBox message={error} />
         <UsageNote />
 
+        {offline && (
+          <TouchableOpacity
+            onPress={() => router.push({ pathname: '/listens' as never, params: { saved: '1' } })}
+            style={{ backgroundColor: c.accentSoft, borderRadius: 14, padding: 14, gap: 4 }}
+          >
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>You are offline</Text>
+            <Text style={{ color: c.muted, fontSize: 13 }}>
+              {savedCount > 0
+                ? `${savedCount} ${savedCount === 1 ? 'listen is' : 'listens are'} saved on this phone. Tap to listen.`
+                : 'Listens you save for offline in the player can be played without a connection.'}
+            </Text>
+          </TouchableOpacity>
+        )}
+
         {narrations.length > 0 && (
           <View style={{ gap: 8, marginTop: 8 }}>
-            <Text style={{ color: c.muted, fontSize: 15, fontWeight: '700' }}>Recent listens</Text>
-            {narrations.map((n) => (
-              <TouchableOpacity
-                key={n.id}
-                onPress={() => router.push({ pathname: '/player' as never, params: { narrationId: n.id } })}
-                style={{ backgroundColor: c.card, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={2} style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>
-                    {n.document_title}
-                  </Text>
-                  <Text style={{ color: c.muted, fontSize: 13, marginTop: 2 }}>
-                    {n.mode === 'explain'
-                      ? `Explain · ${n.style === 'podcast' ? 'Podcast' : 'Single narrator'}`
-                      : `${MODE_INFO[n.mode]?.name} · ${MODE_INFO[n.mode]?.tr}`}{' '}
-                    · {Number(n.ready_count)}/{Number(n.total_count)} parts ready
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  onPress={() => remove('narrations', n.id, n.document_title)}
-                  accessibilityLabel="Delete listen"
-                  style={{ padding: 8 }}
-                >
-                  <Trash2 size={18} color={c.muted} />
-                </TouchableOpacity>
-                <Play size={20} color={c.accentText} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ color: c.muted, fontSize: 15, fontWeight: '700' }}>Recent listens</Text>
+              <TouchableOpacity onPress={() => router.push('/listens' as never)} style={{ padding: 4 }}>
+                <Text style={{ color: c.accentText, fontSize: 14, fontWeight: '700' }}>
+                  All listens ({allNarrations.length})
+                </Text>
               </TouchableOpacity>
+            </View>
+            {narrations.map((n) => (
+              <ListenRow key={n.id} n={n} />
             ))}
+            {savedCount > 0 && (
+              <TouchableOpacity
+                onPress={() => router.push({ pathname: '/listens' as never, params: { saved: '1' } })}
+                style={{ padding: 4 }}
+              >
+                <Text style={{ color: c.muted, fontSize: 13 }}>
+                  {savedCount} saved for offline ·{' '}
+                  <Text style={{ color: c.accentText, fontWeight: '700' }}>Show</Text>
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
@@ -509,7 +517,7 @@ export default function LibraryScreen() {
           {docsQuery.isLoading ? (
             <ActivityIndicator color={c.accent} style={{ paddingVertical: 40 }} />
           ) : docsQuery.isError ? (
-            <ErrorBox message={(docsQuery.error as Error).message} />
+            offline ? null : <ErrorBox message={(docsQuery.error as Error).message} />
           ) : docs.length === 0 ? (
             <Text style={{ color: c.muted, fontSize: 15, textAlign: 'center', paddingVertical: 40 }}>
               No documents yet. Add your first one with the buttons above.
@@ -553,6 +561,7 @@ export default function LibraryScreen() {
                           {' · '}
                           {d.status === 'ready' ? 'Ready' : d.status === 'error' ? 'Error' : 'Processing'}
                         </Text>
+                        {listensPerDoc.get(d.id) ? ` · ${listensPerDoc.get(d.id)} ${listensPerDoc.get(d.id) === 1 ? 'listen' : 'listens'}` : ''}
                       </Text>
                     </View>
                     <TouchableOpacity

@@ -167,3 +167,30 @@ export const PLAN_NAME: Record<Usage['plan'], string> = {
   pro: 'Pro',
   unlimited: 'Unlimited',
 };
+
+export interface NarrationItem {
+  id: string;
+  document_id: string;
+  mode: Mode;
+  style: string | null;
+  language: string | null;
+  created_at: string;
+  document_title: string;
+  ready_count: number | string;
+  total_count: number | string;
+  ready_duration: number | string | null;
+}
+
+export function useNarrations() {
+  const signedIn = useAuthStore((s) => !!s.auth);
+  return useQuery({
+    queryKey: ['narrations'],
+    queryFn: () => api<{ narrations: NarrationItem[] }>('/api/narrations').then((d) => d.narrations),
+    enabled: signedIn,
+  });
+}
+
+export const listenLabel = (mode: Mode, style: string | null) =>
+  mode === 'explain'
+    ? `Explain · ${style === 'podcast' ? 'Podcast' : 'Single narrator'}`
+    : `${MODE_INFO[mode]?.name ?? ''} · ${MODE_INFO[mode]?.tr ?? ''}`;

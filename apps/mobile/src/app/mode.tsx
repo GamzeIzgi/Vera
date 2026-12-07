@@ -19,10 +19,12 @@ import {
   MODE_INFO,
   PAGED_TYPES,
   parsePages,
+  useNarrations,
   useUsage,
   type Mode,
 } from '@/utils/vera';
 import { Chip, ErrorBox, Header, PrimaryButton, SectionTitle, Select, UsageNote } from '@/components/ui';
+import { ListenRow } from '@/components/ListenRow';
 
 interface DocDetail {
   document: {
@@ -72,6 +74,7 @@ export default function ModeScreen() {
   });
 
   const doc = docQuery.data?.document;
+  const docListens = (useNarrations().data ?? []).filter((n) => n.document_id === documentId);
   const paged = doc ? PAGED_TYPES.includes(doc.file_type) : true;
   const maxPage = doc?.page_count || 1;
   const pageCheck = pageMode === 'some' ? parsePages(pageSpec, maxPage) : { pages: null, error: null };
@@ -140,8 +143,27 @@ export default function ModeScreen() {
       >
         {docQuery.isError && <ErrorBox message={(docQuery.error as Error).message} />}
 
+        {docListens.length > 0 && (
+          <View style={{ gap: 8 }}>
+            <SectionTitle>Your listens of this document</SectionTitle>
+            {docListens.slice(0, 3).map((n) => (
+              <ListenRow key={n.id} n={n} showDocument={false} />
+            ))}
+            {docListens.length > 3 && (
+              <TouchableOpacity
+                onPress={() => router.push({ pathname: '/listens' as never, params: { documentId } })}
+                style={{ padding: 4 }}
+              >
+                <Text style={{ color: c.accentText, fontSize: 14, fontWeight: '700' }}>
+                  All {docListens.length} listens of this document
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
         <View style={{ gap: 12 }}>
-          <SectionTitle>How would you like to listen?</SectionTitle>
+          <SectionTitle>{docListens.length > 0 ? 'Make a new listen' : 'How would you like to listen?'}</SectionTitle>
           {(Object.keys(MODE_INFO) as Mode[]).map((key) => {
             const selected = mode === key;
             const Icon = MODE_ICON[key];
@@ -330,6 +352,17 @@ export default function ModeScreen() {
               seconds to prepare.
             </Text>
           </View>
+        )}
+
+        {doc && (doc.image_count ?? 0) === 0 && doc.file_type !== 'images' && (
+          <Text style={{ color: c.muted, fontSize: 12, marginTop: -8 }}>
+            No charts or images were found in this document, so there is nothing to describe.
+          </Text>
+        )}
+        {doc && (doc.image_count ?? 0) > 0 && mode === 'abstract' && (
+          <Text style={{ color: c.muted, fontSize: 12, marginTop: -8 }}>
+            Abstract always takes the charts and images into account.
+          </Text>
         )}
 
         <View>

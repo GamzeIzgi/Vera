@@ -227,6 +227,14 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
   gösteriliyor; App Store aboneliği webde "iPhone'da yönetiliyor" diye görünüyor ve Stripe
   ödemesi engelleniyor. **Gerekli migration:** `2026-12-07_app_store_subscriptions.sql`.
 
+- **v2.4 (uygulama):** Tüm dinlemeler ekranı (belgeye göre filtre, "Saved on phone"),
+  Library'de son 3 dinleme + "All listens", mod ekranında "Your listens of this document",
+  belge satırında dinleme sayısı. **Çevrimdışı dinleme:** oynatıcıda "Save for offline
+  listening" parçaları telefona indiriyor (Documents/downloads/<id>/); bağlantı yokken oynatıcı
+  ve Library kayıtlı kopyayı kullanıyor. Görsel yoksa "Describe images" yerine açıklama
+  gösteriliyor. API: `GET /api/narrations` artık `document_id` ve `ready_duration`,
+  `GET /api/narrations/[id]` `document_title` döndürüyor.
+
 ## Yapılacaklar
 
 - [x] **App Store öncesi zorunlu:** uygulama içinden hesap silme (Apple kuralı 5.1.1(v)) — v0.9.

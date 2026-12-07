@@ -3,7 +3,7 @@
  * (same rules as the website player), speed, 15 s back/forward, resume, lock screen.
  */
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
-import { View, Text, FlatList, TouchableOpacity } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, Stack, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -18,6 +18,8 @@ import {
   Loader2,
   AlertCircle,
   Circle,
+  Download,
+  Smartphone,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
@@ -25,6 +27,7 @@ import { useRequireAuth } from '@/utils/auth/useAuth';
 import { useTheme } from '@/utils/theme';
 import { api, fmtTime, MODE_INFO, type Mode } from '@/utils/vera';
 import { Header } from '@/components/ui';
+import { downloadListen, localPartUri, useDownloads } from '@/utils/downloads';
 
 const SPEEDS = [0.8, 1.0, 1.2, 1.5, 2.0];
 // A part still "generating" this long after our last request ended was cut off.
@@ -40,7 +43,14 @@ interface Segment {
 }
 
 interface NarrationDetail {
-  narration: { id: string; mode: Mode; style: string | null; status: string; title?: string };
+  narration: {
+    id: string;
+    documentId?: string;
+    mode: Mode;
+    style: string | null;
+    status: string;
+    document_title?: string;
+  };
   segments: Segment[];
   progress: { segment_idx: number; position_seconds: number } | null;
 }
@@ -65,15 +75,50 @@ export default function PlayerScreen() {
     enabled: !!narrationId && !!isAuthenticated,
     refetchInterval: (query) => {
       const d = query.state.data as NarrationDetail | undefined;
-      if (!d) return 3000;
+      if (!d) return query.state.error ? 15000 : 3000;
       return d.segments.some((s) => s.status === 'pending' || s.status === 'generating') ? 4000 : false;
     },
   });
   const refetch = q.refetch;
-  const narration = q.data?.narration;
-  const segments: Segment[] = useMemo(() => q.data?.segments || [], [q.data]);
+
+  // Saved on the phone: play from the files, and without a connection use the saved list.
+  const loadDownloads = useDownloads((st) => st.load);
+  useEffect(() => {
+    void loadDownloads();
+  }, [loadDownloads]);
+  const saved = useDownloads((st) => (narrationId ? st.items[narrationId] : undefined));
+  const dlProgress = useDownloads((st) => (narrationId ? st.progress[narrationId] : undefined));
+  const removeDownload = useDownloads((st) => st.remove);
+  const offline = !q.data && q.isError && !!saved;
+
+  const data: NarrationDetail | undefined = useMemo(() => {
+    if (q.data) return q.data;
+    if (!saved) return undefined;
+    const [mode] = (Object.keys(MODE_INFO) as Mode[]).filter((m) => saved.label.startsWith(MODE_INFO[m].name));
+    return {
+      narration: {
+        id: saved.narrationId,
+        mode: mode ?? 'read',
+        style: saved.label.includes('Podcast') ? 'podcast' : null,
+        status: 'ready',
+        document_title: saved.documentTitle,
+      },
+      segments: saved.parts.map((p) => ({
+        id: String(p.idx),
+        idx: p.idx,
+        title: p.title,
+        audio_url: null,
+        duration: p.duration,
+        status: 'ready' as const,
+      })),
+      progress: null,
+    };
+  }, [q.data, saved]);
+  const narration = data?.narration;
+  const segments: Segment[] = useMemo(() => data?.segments || [], [data]);
   const current = segments[segmentIdx];
-  const audioUri = current?.status === 'ready' ? current.audio_url : null;
+  const localUri = current ? localPartUri(saved, current.idx) : null;
+  const audioUri = localUri ?? (current?.status === 'ready' ? current.audio_url : null);
 
   // Background / lock-screen audio
   useEffect(() => {
@@ -193,11 +238,11 @@ export default function PlayerScreen() {
   );
 
   useEffect(() => {
-    if (limitMsg) return;
+    if (limitMsg || offline) return;
     for (const i of [segmentIdx, segmentIdx + 1]) {
       if (segments[i]?.status === 'pending') requestGenerate(i);
     }
-  }, [segments, segmentIdx, requestGenerate, lastEnd, limitMsg]);
+  }, [segments, segmentIdx, requestGenerate, lastEnd, limitMsg, offline]);
 
   // Auto-advance to the next part when the current one ends
   useEffect(() => {
@@ -212,7 +257,7 @@ export default function PlayerScreen() {
   const posRef = useRef(0);
   posRef.current = status.currentTime || 0;
   useEffect(() => {
-    if (!narrationId || !audioUri) return;
+    if (!narrationId || !audioUri || offline) return;
     const save = () => {
       api('/api/playback', {
         method: 'POST',
@@ -224,7 +269,7 @@ export default function PlayerScreen() {
       clearInterval(t);
       save();
     };
-  }, [narrationId, segmentIdx, audioUri]);
+  }, [narrationId, segmentIdx, audioUri, offline]);
 
   const togglePlay = useCallback(() => {
     if (!audioUri) return;
@@ -251,6 +296,37 @@ export default function PlayerScreen() {
     [status.playing]
   );
 
+  const [dlError, setDlError] = useState<string | null>(null);
+  const startDownload = useCallback(async () => {
+    if (!q.data || !narrationId) return;
+    setDlError(null);
+    const n = q.data.narration;
+    try {
+      await downloadListen(
+        {
+          narrationId,
+          documentId: n.documentId ?? null,
+          documentTitle: n.document_title || 'Document',
+          label:
+            n.mode === 'explain'
+              ? `Explain · ${n.style === 'podcast' ? 'Podcast' : 'Single narrator'}`
+              : `${MODE_INFO[n.mode]?.name ?? ''} · ${MODE_INFO[n.mode]?.tr ?? ''}`,
+          totalParts: q.data.segments.length,
+        },
+        q.data.segments
+      );
+    } catch {
+      useDownloads.getState().setProgress(narrationId, null);
+      setDlError('The download stopped. Check your connection and try again.');
+    }
+  }, [q.data, narrationId]);
+
+  const confirmRemove = () =>
+    Alert.alert('Remove download?', 'The saved audio is deleted from this phone. You can still stream it.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => narrationId && void removeDownload(narrationId) },
+    ]);
+
   if (!isReady || !isAuthenticated) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 
   const currentInFlight = inFlight[segmentIdx];
@@ -265,7 +341,7 @@ export default function PlayerScreen() {
 
   const readyCount = segments.filter((s) => s.status === 'ready').length;
   const totalDuration = segments.reduce((acc, s) => acc + (s.duration || 0), 0);
-  const generating = !limitMsg && segments.some((s) => s.status === 'pending' || s.status === 'generating');
+  const generating = !limitMsg && !offline && segments.some((s) => s.status === 'pending' || s.status === 'generating');
   const modeLabel = narration
     ? narration.mode === 'explain'
       ? `Explain · ${narration.style === 'podcast' ? 'Podcast' : 'Single narrator'}`
@@ -285,8 +361,10 @@ export default function PlayerScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
       <Header
-        title={modeLabel}
-        subtitle={generating ? `Preparing parts… (${readyCount}/${segments.length})` : undefined}
+        title={narration?.document_title || modeLabel}
+        subtitle={
+          generating ? `${modeLabel} · preparing parts… (${readyCount}/${segments.length})` : modeLabel
+        }
         right={
           <TouchableOpacity
             onPress={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
@@ -299,7 +377,7 @@ export default function PlayerScreen() {
         }
       />
 
-      {q.isError && (
+      {q.isError && !offline && (
         <Text style={{ color: c.danger, paddingHorizontal: 24 }}>{(q.error as Error).message}</Text>
       )}
 
@@ -407,6 +485,56 @@ export default function PlayerScreen() {
         >
           <SkipForward size={28} color={c.text} />
         </TouchableOpacity>
+      </View>
+
+      <View style={{ paddingHorizontal: 20, paddingBottom: 12, gap: 6 }}>
+        {offline && (
+          <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center' }}>
+            You are offline. Playing the copy saved on this phone.
+          </Text>
+        )}
+        {dlProgress !== undefined ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}>
+            <ActivityIndicator color={c.accent} />
+            <Text style={{ color: c.muted, fontSize: 14 }}>
+              Saving for offline… {dlProgress}/{segments.filter((x) => x.status === 'ready').length}
+            </Text>
+          </View>
+        ) : saved && saved.parts.length >= readyCount && readyCount === segments.length ? (
+          <TouchableOpacity
+            onPress={confirmRemove}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}
+          >
+            <Smartphone size={18} color={c.success} />
+            <Text style={{ color: c.muted, fontSize: 14 }}>
+              Saved on this phone · <Text style={{ color: c.accentText, fontWeight: '700' }}>Remove</Text>
+            </Text>
+          </TouchableOpacity>
+        ) : !offline && readyCount > 0 ? (
+          <TouchableOpacity
+            onPress={() => void startDownload()}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              padding: 11,
+              borderRadius: 14,
+              borderWidth: 1.5,
+              borderColor: c.line,
+            }}
+          >
+            <Download size={18} color={c.accentText} />
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>
+              {saved
+                ? `Update offline copy (${readyCount}/${segments.length} parts)`
+                : readyCount < segments.length
+                  ? `Save ready parts for offline (${readyCount}/${segments.length})`
+                  : 'Save for offline listening'}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+        {dlError && <Text style={{ color: c.danger, fontSize: 12, textAlign: 'center' }}>{dlError}</Text>}
       </View>
 
       <FlatList

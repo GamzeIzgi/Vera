@@ -12,8 +12,10 @@ export async function GET(
   const { id } = await params;
 
   const narrations = await sql`
-    SELECT id, "documentId", mode, style, length, language, status, created_at
-    FROM narrations WHERE id = ${id} AND "userId" = ${userId}
+    SELECT n.id, n."documentId", n.mode, n.style, n.length, n.language, n.status, n.created_at,
+      d.title AS document_title
+    FROM narrations n LEFT JOIN documents d ON d.id = n."documentId"
+    WHERE n.id = ${id} AND n."userId" = ${userId}
   `;
   if (narrations.length === 0)
     return Response.json({ error: "Narration not found" }, { status: 404 });

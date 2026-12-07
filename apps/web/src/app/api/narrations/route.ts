@@ -180,8 +180,10 @@ export async function GET() {
   if (!userId) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const rows = await sql`
-    SELECT n.id, n.mode, n.style, n.length, n.language, n.status, n.created_at,
-      d.title AS document_title,
+    SELECT n.id, n."documentId" AS document_id, n.mode, n.style, n.length, n.language, n.status,
+      n.created_at, d.title AS document_title,
+      (SELECT COALESCE(SUM(s.duration), 0) FROM narration_segments s
+        WHERE s."narrationId" = n.id AND s.status = 'ready') AS ready_duration,
       (SELECT COUNT(*) FROM narration_segments s WHERE s."narrationId" = n.id AND s.status = 'ready') AS ready_count,
       (SELECT COUNT(*) FROM narration_segments s WHERE s."narrationId" = n.id) AS total_count
     FROM narrations n

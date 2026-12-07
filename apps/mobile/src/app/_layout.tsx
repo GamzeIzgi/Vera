@@ -58,6 +58,7 @@ function ThemedStack() {
           <Stack.Screen name="account" />
           <Stack.Screen name="home" />
           <Stack.Screen name="plans" />
+          <Stack.Screen name="listens" />
         </Stack>
         <AuthModal />
       </View>
