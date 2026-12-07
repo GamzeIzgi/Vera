@@ -26,6 +26,7 @@ import { appleSignInAvailable, signInWithApple, signInWithGoogle } from '@/utils
 import { useTheme } from '@/utils/theme';
 import { api, FILE_TYPE_LABEL, MODE_INFO, PAGED_TYPES, type Mode } from '@/utils/vera';
 import { ErrorBox, PrimaryButton, UsageNote } from '@/components/ui';
+import { AboutSections, Hero, LogoMark } from '@/components/About';
 import useUpload from '@/utils/useUpload';
 
 const MAX_SIZE = 25 * 1024 * 1024; // 25 MB, same as the web app
@@ -68,6 +69,7 @@ async function presignedUpload(asset: Asset): Promise<string> {
 
 function SignInScreen() {
   const { c, scheme } = useTheme();
+  const insets = useSafeAreaInsets();
   const { signIn, signUp } = useAuth();
   const [busy, setBusy] = useState<'google' | 'apple' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -101,12 +103,13 @@ function SignInScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: 'center', padding: 28, gap: 14 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: c.bg }}
+      contentContainerStyle={{ padding: 22, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 40, gap: 12 }}
+    >
       <Stack.Screen options={{ headerShown: false }} />
-      <Text style={{ color: c.text, fontSize: 34, fontWeight: '800', textAlign: 'center' }}>HeyVera</Text>
-      <Text style={{ color: c.muted, fontSize: 15, textAlign: 'center', marginBottom: 18, lineHeight: 21 }}>
-        Listen to your documents: PDFs, slides, Word files, photos of pages and web articles.
-      </Text>
+      <Hero />
+      <View style={{ height: 8 }} />
 
       {apple && (
         <AppleAuthentication.AppleAuthenticationButton
@@ -133,7 +136,8 @@ function SignInScreen() {
         <Text style={{ color: c.accentText, fontSize: 15, fontWeight: '700' }}>Create an account with email</Text>
       </TouchableOpacity>
       <ErrorBox message={error} />
-    </View>
+      <AboutSections />
+    </ScrollView>
   );
 }
 
@@ -383,7 +387,14 @@ export default function LibraryScreen() {
         }
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: c.text, fontSize: 30, fontWeight: '800' }}>Library</Text>
+          <TouchableOpacity
+            onPress={() => router.push('/home' as never)}
+            accessibilityLabel="HeyVera home"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+          >
+            <LogoMark size={34} />
+            <Text style={{ color: c.text, fontSize: 28, fontWeight: '800' }}>Library</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.push('/account' as never)}
             accessibilityLabel="My account"

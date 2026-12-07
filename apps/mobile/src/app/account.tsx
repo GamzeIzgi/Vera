@@ -68,7 +68,7 @@ export default function AccountScreen() {
   };
 
   const themes: [ThemePref, string][] = [
-    ['system', 'Device'],
+    ['system', 'Automatic'],
     ['light', 'Light'],
     ['dark', 'Dark'],
   ];
@@ -110,6 +110,9 @@ export default function AccountScreen() {
               <Chip key={value} label={label} selected={pref === value} onPress={() => setPref(value)} />
             ))}
           </View>
+          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>
+            Automatic follows your phone: light by day or dark, as set in iPhone Settings → Display &amp; Brightness.
+          </Text>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 18, justifyContent: 'center' }}>
