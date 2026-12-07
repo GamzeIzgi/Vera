@@ -204,6 +204,17 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
 | `2026-12-06_document_file_types.sql` | `documents.file_type` üzerindeki pdf/pptx kısıtını (varsa) kaldırır | [x] canlı (2026-12-06) · test dalı [ ] |
 | `2026-12-06_document_language.sql` | `documents.detected_language`; `narrations.language` üzerindeki tr/en kısıtını (varsa) kaldırır | [x] canlı (2026-12-06) · test dalı [ ] |
 
+- **v2.1 (uygulama webdeki özelliklere eşitlendi):** Açık/koyu tema (My account → Appearance,
+  cihazda saklanır), Library'de Photos / Camera / link ile ekleme, son dinlemeler, silme, kalan
+  süre; mod ekranında sayfa/bölüm seçimi, "Describe images", açılır dil listesi, podcast plan
+  kontrolü; oynatıcı webdeki hazırlama mantığıyla (telefon ~60 sn'de beklemeyi kesse de sunucu
+  çalışmaya devam ediyor, takılan parça için "Try again"), kilit ekranı kontrolleri. Giriş
+  ekranı: **Continue with Apple** (yerel), **Continue with Google** (sistem giriş penceresi →
+  `/account/mobile-social` → `/api/auth/mobile-callback` → `heyvera://auth`), e-posta.
+  Apple girişi için Vercel'de `APPLE_CLIENT_ID=live.heyvera.app`,
+  `APPLE_APP_BUNDLE_IDENTIFIER=live.heyvera.app` ve boş olmayan bir `APPLE_CLIENT_SECRET`
+  gerekli (yalnızca uygulama içi Apple girişi var; sır bu yolda kullanılmıyor).
+
 ## Yapılacaklar
 
 - [x] **App Store öncesi zorunlu:** uygulama içinden hesap silme (Apple kuralı 5.1.1(v)) — v0.9.
