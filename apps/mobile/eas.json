@@ -18,7 +18,8 @@
         "EXPO_PUBLIC_APP_ENV": "PRODUCTION",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
         "EXPO_USE_PRECOMPILED_MODULES": "0",
-        "EXPO_PUBLIC_APP_URL": "https://heyvera.live"
+        "EXPO_PUBLIC_APP_URL": "https://heyvera.live",
+        "EXPO_PUBLIC_REVENUE_CAT_APP_STORE_API_KEY": "appl_bqUnHIUnMvoFXjPDxWSGMDICpAw"
       }
     },
     "production": {
@@ -30,7 +31,8 @@
         "EXPO_PUBLIC_APP_ENV": "PRODUCTION",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true",
         "EXPO_USE_PRECOMPILED_MODULES": "0",
-        "EXPO_PUBLIC_APP_URL": "https://heyvera.live"
+        "EXPO_PUBLIC_APP_URL": "https://heyvera.live",
+        "EXPO_PUBLIC_REVENUE_CAT_APP_STORE_API_KEY": "appl_bqUnHIUnMvoFXjPDxWSGMDICpAw"
       }
     }
   },
