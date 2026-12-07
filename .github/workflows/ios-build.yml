@@ -80,12 +80,17 @@ jobs:
           expect /tmp/creds.exp
 
       - name: Build on EAS
+        run: eas build -p ios --profile production --non-interactive
+
+      # Upload to TestFlight from here with the API key (the key ID and issuer are
+      # added to eas.json only inside this run, never committed).
+      - name: Send to TestFlight
+        if: ${{ inputs.submit }}
         run: |
-          if [ "${{ inputs.submit }}" = "true" ]; then
-            eas build -p ios --profile production --non-interactive --auto-submit
-          else
-            eas build -p ios --profile production --non-interactive
-          fi
+          jq --arg p "$EXPO_ASC_API_KEY_PATH" --arg k "$EXPO_ASC_KEY_ID" --arg i "$EXPO_ASC_ISSUER_ID" \
+            '.submit.production.ios += {ascApiKeyPath: $p, ascApiKeyId: $k, ascApiKeyIssuerId: $i}' \
+            eas.json > eas.tmp.json && mv eas.tmp.json eas.json
+          eas submit -p ios --profile production --latest --non-interactive --wait
 
       - name: Remove key file
         if: always()
