@@ -285,7 +285,14 @@ export function extractPlain(buffer: Buffer, fileType: "txt" | "md" | "rtf"): Ex
 const DROP_SELECTOR =
   "script,style,noscript,template,svg,canvas,iframe,form,button,nav,header,footer,aside," +
   "[role=navigation],[role=banner],[role=contentinfo],[role=complementary],[aria-hidden=true]," +
-  ".nav,.navbar,.menu,.footer,.header,.sidebar,.cookie,.cookies,.advert,.ads,.ad,.share,.social,.comments,.newsletter,.related";
+  ".nav,.navbar,.menu,.footer,.header,.sidebar,.cookie,.cookies,.advert,.ads,.ad,.share,.social,.comments,.newsletter,.related," +
+  // Wikipedia and similar: footnote marks, edit links, reference lists, info and nav boxes, captions
+  "sup.reference,.mw-editsection,.reflist,ol.references,.references,.navbox,.vertical-navbox,.infobox,.hatnote," +
+  ".ambox,.metadata,.mw-empty-elt,.noprint,.thumbcaption,figcaption,.gallery,.toc,#toc";
+
+// Back matter that is not worth reading aloud: everything from such a heading on is left out.
+const BACK_MATTER_RE =
+  /^(see also|notes|references|citations|sources|footnotes|further reading|external links|bibliography|works cited|kaynakça|kaynaklar|notlar|ayrıca bakınız|dış bağlantılar|einzelnachweise|literatur|weblinks|anmerkungen|siehe auch|quellen|notes et références|références|liens externes|bibliographie|voir aussi|referencias|notas|enlaces externos|véase también|bibliografía|note|bibliografia|voci correlate|collegamenti esterni|referências|ligações externas|veja também|bronnen|referenties|externe links|zie ook|przypisy|bibliografia|linki zewnętrzne|zobacz też|referensi|pranala luar|lihat pula)$/i;
 
 // The main article of an HTML page: title + heading/paragraph blocks.
 export async function extractHtml(
@@ -343,7 +350,9 @@ export async function extractHtml(
     if (el.tagName !== "P" && el.querySelector("p,li")) continue;
     const text = (el.textContent || "").replace(/\s+/g, " ").trim();
     if (!text || text.length < 2) continue;
-    blocks.push({ text, heading: /^H[1-4]$/.test(el.tagName) });
+    const heading = /^H[1-4]$/.test(el.tagName);
+    if (heading && BACK_MATTER_RE.test(text.replace(/\[edit\]$/i, "").trim())) break;
+    blocks.push({ text, heading });
   }
   // Drop the title if it is repeated as the first heading.
   if (blocks[0]?.heading && blocks[0].text === title) blocks.shift();

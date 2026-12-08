@@ -208,7 +208,7 @@ export function splitPdfIntoSections(pages: ExtractedPage[]): DraftSection[] {
     if (cur.length === 0) return;
     const content = cur.join("\n\n");
     sections.push({
-      title: guessTitle(content, `Section ${sections.length + 1}`),
+      title: guessTitle(content, sections.length === 0 ? "Introduction" : `Section ${sections.length + 1}`),
       content,
       wordCount: curWords,
     });

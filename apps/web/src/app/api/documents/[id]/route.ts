@@ -53,7 +53,10 @@ export async function GET(
         }
         const t = line.replace(/\[\[IMG:[^\]]*\]\]/g, "").trim();
         if (current && t && !parts.some((p) => p.n === current)) {
-          parts.push({ n: current, title: t.length > 90 ? `${t.slice(0, 87)}…` : t });
+          // A part that opens with running text (no heading) is named by position.
+          const isHeading = t.length <= 80 && !/[.!?:;,]$/.test(t);
+          const title = isHeading ? t : current === 1 ? "Introduction" : t;
+          parts.push({ n: current, title: title.length > 90 ? `${title.slice(0, 87)}…` : title });
         }
       }
     }
