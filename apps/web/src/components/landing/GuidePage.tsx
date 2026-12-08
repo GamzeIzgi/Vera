@@ -100,37 +100,6 @@ export default function GuidePage({ slug }: { slug: string }) {
           </section>
         ))}
 
-        {x.table && (
-          <section className={s.section}>
-            <h2 className={s.h2}>At a glance</h2>
-            <div>
-              <table className={g.table}>
-                <caption>{x.table.caption}</caption>
-                <thead>
-                  <tr>
-                    {x.table.rows[0].map((c, i) => (
-                      <th key={i} scope="col">
-                        {c}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {x.table.rows.slice(1).map((r) => (
-                    <tr key={r[0]}>
-                      <th scope="row">{r[0]}</th>
-                      {r.slice(1).map((c, i) => (
-                        <td key={i}>{c}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className={g.note}>{x.table.note}</p>
-            </div>
-          </section>
-        )}
-
         <section className={s.section}>
           <h2 className={s.h2}>How it works</h2>
           <ol className={s.steps}>

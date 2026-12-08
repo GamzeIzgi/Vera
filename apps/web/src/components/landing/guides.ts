@@ -12,8 +12,6 @@ export type Guide = {
   /** short sections: heading + paragraphs */
   sections: { h: string; p: string[] }[];
   steps: [string, string][];
-  /** optional comparison table: first row is the header */
-  table?: { caption: string; rows: string[][]; note: string };
   faq: [string, string][];
   closing: string;
 };
@@ -221,57 +219,6 @@ export const GUIDES: Guide[] = [
       ],
     ],
     closing: "Point, shoot, listen.",
-  },
-  {
-    slug: "speechify-alternative",
-    title: "HeyVera vs Speechify: a Speechify alternative",
-    h1: "Looking for a Speechify alternative?",
-    description:
-      "How HeyVera compares with Speechify: reading word for word versus explaining and summarizing documents, languages, and price.",
-    lede:
-      "Speechify is built to read text aloud, word for word and fast. HeyVera is built to help you understand a document by ear: it can read it, explain it in plain language, or sum it up.",
-    sections: [
-      {
-        h: "When Speechify is the better fit",
-        p: [
-          "If you want to speed-listen to books and long texts word for word, in a wide choice of voices, Speechify is made for that.",
-        ],
-      },
-      {
-        h: "When HeyVera is the better fit",
-        p: [
-          "If your documents are reports, slides, papers or lecture notes, hearing every line is often not what you need. HeyVera explains them in plain language, describes charts and diagrams, and can give you a five-minute summary instead.",
-          "HeyVera can also translate a document into one of 10 languages before reading it, which helps if you work or study in a second language.",
-        ],
-      },
-    ],
-    steps: [
-      ["Add a document", "PDF, Word, PowerPoint, a photo or a link."],
-      ["Choose Read, Explain or Abstract", "Word for word, explained, or summarized."],
-      ["Try it free", "A trial week with 3 hours of audio, then 30 free minutes a month."],
-    ],
-    table: {
-      caption: "HeyVera and Speechify Premium at a glance",
-      rows: [
-        ["", "HeyVera", "Speechify Premium"],
-        ["Built for", "Understanding documents by ear", "Reading text aloud, fast"],
-        ["Ways to listen", "Read, Explain (one narrator or two hosts), Abstract", "See speechify.com"],
-        ["Price", "Plus €7.99 a month or €59 a year", "$29 a month or $139 a year"],
-      ],
-      note:
-        "Speechify prices as published by Speechify, checked December 2026. Plans and features change; see speechify.com for theirs.",
-    },
-    faq: [
-      [
-        "Can HeyVera read word for word like Speechify?",
-        "Yes. Read mode narrates every word, in the document's own language or translated into yours.",
-      ],
-      [
-        "Is there a free plan?",
-        "Yes. A trial week with 3 hours of new audio, then 30 free minutes a month. Listening again is always free.",
-      ],
-    ],
-    closing: "Try the reader that explains.",
   },
 ];
 
