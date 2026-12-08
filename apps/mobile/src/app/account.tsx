@@ -127,6 +127,9 @@ export default function AccountScreen() {
           <TouchableOpacity onPress={() => void Linking.openURL('https://heyvera.live/privacy')}>
             <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>Privacy</Text>
           </TouchableOpacity>
+          <TouchableOpacity onPress={() => void Linking.openURL('https://heyvera.live/impressum')}>
+            <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>Impressum</Text>
+          </TouchableOpacity>
           <TouchableOpacity onPress={() => void Linking.openURL('mailto:info@heyvera.live')}>
             <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>Contact</Text>
           </TouchableOpacity>

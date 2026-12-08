@@ -145,6 +145,10 @@ export default function PrivacyPage() {
           If we update this policy, we change the date on this page. Questions:{" "}
           <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a>
         </p>
+        <p>
+          Responsible for data processing (controller): Gamze Izgi, Rückertstraße 22, 91074
+          Herzogenaurach, Germany. See also the <a className="underline" href="/impressum">Impressum</a>.
+        </p>
       </Section>
 
       <hr className="my-12 opacity-20" />
@@ -265,6 +269,10 @@ export default function PrivacyPage() {
           <p>
             Bu politikayı güncellersek bu sayfadaki tarihi değiştiririz. Sorularınız için:{" "}
             <a className="underline" href={`mailto:${CONTACT}`}>{CONTACT}</a>
+          </p>
+          <p>
+            Veri işlemeden sorumlu: Gamze Izgi, Rückertstraße 22, 91074 Herzogenaurach, Almanya.
+            Ayrıca bkz. <a className="underline" href="/impressum">Impressum</a>.
           </p>
         </Section>
       </div>

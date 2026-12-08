@@ -339,6 +339,7 @@ export default function Landing({
         <span>Vera, Voice Enhanced Reading Assistant. heyvera.live</span>
         <span className={s.footerLinks}>
           <a href="/privacy">Privacy</a>
+          <a href="/impressum">Impressum</a>
           <a href={`mailto:${CONTACT}`}>Contact</a>
         </span>
       </footer>
