@@ -3,8 +3,8 @@
 import { Logo, LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import s from "./landing.module.css";
+import { SiteFooter } from "./GuidePage";
 
-const CONTACT = "info@heyvera.live";
 
 const MODES = [
   {
@@ -335,14 +335,7 @@ export default function Landing({
         </section>
       </main>
 
-      <footer className={s.footer}>
-        <span>Vera, Voice Enhanced Reading Assistant. heyvera.live</span>
-        <span className={s.footerLinks}>
-          <a href="/privacy">Privacy</a>
-          <a href="/impressum">Impressum</a>
-          <a href={`mailto:${CONTACT}`}>Contact</a>
-        </span>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
