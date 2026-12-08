@@ -32,7 +32,7 @@ export function SiteFooter() {
   return (
     <footer className={s.footer}>
       <span className={g.footerGuides}>
-        {GUIDES.map((x) => (
+        {GUIDES.filter((x) => !x.unlisted).map((x) => (
           <a key={x.slug} href={`/${x.slug}`}>
             {x.title.split(":")[0]}
           </a>

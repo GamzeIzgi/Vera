@@ -4,6 +4,8 @@
 
 export type Guide = {
   slug: string;
+  /** true = not linked from the site (footer); still in the sitemap for search */
+  unlisted?: boolean;
   /** <title> and the main heading */
   title: string;
   h1: string;
@@ -219,6 +221,62 @@ export const GUIDES: Guide[] = [
       ],
     ],
     closing: "Point, shoot, listen.",
+  },
+  {
+    slug: "alternatives",
+    unlisted: true,
+    title: "An alternative to Speechify, ElevenReader and NotebookLM",
+    h1: "Looking for a different way to listen to documents?",
+    description:
+      "Comparing Speechify, ElevenReader, NotebookLM and other read-aloud apps? HeyVera reads your PDFs, slides and Word files aloud, explains them in plain language, or sums them up in five minutes.",
+    lede:
+      "If you are comparing read-aloud and audio apps such as Speechify, ElevenReader, NaturalReader or NotebookLM, here is what HeyVera does, so you can decide whether it fits the way you read.",
+    sections: [
+      {
+        h: "Made for documents",
+        p: [
+          "HeyVera is built for the documents you work and study with: reports, slide decks, papers, contracts and lecture notes. It works out the structure first and narrates in parts you can skip between.",
+        ],
+      },
+      {
+        h: "Three ways to listen",
+        p: [
+          "Read narrates every word. Explain walks through the document in plain language, with charts and diagrams described, with one narrator or two hosts. Abstract gives the main message and the numbers that matter in up to five minutes.",
+        ],
+      },
+      {
+        h: "Only the pages you need, in 10 languages",
+        p: [
+          "Choose a page range before you start. Hear a document in its own language or translated into English, Turkish, German, French, Spanish, Italian, Portuguese, Dutch, Polish or Indonesian.",
+        ],
+      },
+      {
+        h: "Simple pricing",
+        p: [
+          "Start with a free trial week with 3 hours of audio, then keep 30 free minutes a month. Plus is €7.99 a month for 8 hours; Pro is €14.99 a month for 25 hours. Listening again is always free.",
+        ],
+      },
+    ],
+    steps: [
+      ["Add a document", "PDF, Word, PowerPoint, a photo of a page, or a link."],
+      ["Choose Read, Explain or Abstract", "Word for word, explained, or summarized."],
+      ["Press play", "The first part starts in moments."],
+    ],
+    faq: [
+      [
+        "Can HeyVera read word for word?",
+        "Yes. Read mode narrates every word, in the document's own language or translated into yours.",
+      ],
+      [
+        "Can I bring my documents from another app?",
+        "Add the same files to HeyVera: PDF, Word, PowerPoint, text files, photos of pages, web articles and shared Google Docs.",
+      ],
+      [
+        "Is there a free plan?",
+        "Yes. A trial week with 3 hours of new audio, then 30 free minutes a month.",
+      ],
+    ],
+    closing: "Try the reader that explains.",
   },
 ];
 
