@@ -30,6 +30,7 @@ import { ListenRow } from '@/components/ListenRow';
 import { ErrorBox, PrimaryButton, UsageNote } from '@/components/ui';
 import { AboutSections, Hero, LogoMark } from '@/components/About';
 import useUpload from '@/utils/useUpload';
+import { ensureAiConsent } from '@/utils/aiConsent';
 
 const MAX_SIZE = 25 * 1024 * 1024; // 25 MB, same as the web app
 const MAX_PROXY_SIZE = 4 * 1024 * 1024; // larger files must go straight to storage
@@ -136,7 +137,7 @@ function SignInScreen() {
 }
 
 export default function LibraryScreen() {
-  const { isAuthenticated, isReady } = useAuth();
+  const { isAuthenticated, isReady, auth } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -172,6 +173,7 @@ export default function LibraryScreen() {
   const job = useCallback(
     async (label: string, fn: () => Promise<void>) => {
       if (busyRef.current) return;
+      if (!(await ensureAiConsent(auth?.user?.id))) return;
       busyRef.current = true;
       setError(null);
       setBusy(label);
@@ -186,7 +188,7 @@ export default function LibraryScreen() {
         void queryClient.invalidateQueries({ queryKey: ['usage'] });
       }
     },
-    [queryClient]
+    [queryClient, auth?.user?.id]
   );
 
   // Photos of printed pages → one document, one page per photo (read with OCR).

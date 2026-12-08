@@ -2,8 +2,8 @@
 // Linked from the Google sign-in consent screen and the App Store listing.
 
 const CONTACT = "info@heyvera.live";
-const UPDATED = "6 Aralık 2026";
-const UPDATED_EN = "December 6, 2026";
+const UPDATED = "8 Aralık 2026";
+const UPDATED_EN = "December 8, 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -81,6 +81,11 @@ export default function PrivacyPage() {
             account.
           </li>
           <li>
+            <strong>Sign in with Apple:</strong> if you choose to sign in with your Apple ID in
+            the iPhone app. Apple shares your name and an email address (which can be a private
+            relay address).
+          </li>
+          <li>
             <strong>Vercel:</strong> website and app server, and anonymous visitor statistics
             (Vercel Web Analytics, without cookies: page views, referring site, country and
             device type).
@@ -92,6 +97,12 @@ export default function PrivacyPage() {
             <strong>Stripe:</strong> payments for paid plans. Stripe is the seller of record for
             subscriptions (Stripe Managed Payments) and processes your payment and billing
             details; Vera does not see or store your card number.
+          </li>
+          <li>
+            <strong>Apple (App Store) and RevenueCat:</strong> subscriptions bought in the iPhone
+            app are paid through your Apple ID; Apple processes the payment. RevenueCat keeps
+            track of these subscriptions and receives your Vera user ID and the purchase details,
+            not your payment details.
           </li>
           <li>
             <strong>Cloudflare R2:</strong> storage for uploaded files and audio files.
@@ -198,6 +209,9 @@ export default function PrivacyPage() {
               <strong>Google ile Giriş:</strong> Google hesabınızla giriş yapmayı seçerseniz.
             </li>
             <li>
+              <strong>Apple ile Giriş:</strong> iPhone uygulamasında Apple kimliğinizle giriş yapmayı seçerseniz. Apple adınızı ve bir e-posta adresini (gizli yönlendirme adresi olabilir) paylaşır.
+            </li>
+            <li>
               <strong>Vercel:</strong> web sitesi ve uygulama sunucusu; ayrıca çerez kullanmayan anonim ziyaretçi istatistikleri (Vercel Web Analytics: sayfa görüntüleme, gelinen site, ülke ve cihaz türü).
           </li>
             <li>
@@ -205,6 +219,9 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Stripe:</strong> ücretli planların ödemeleri. Abonelik satışlarında satıcı Stripe'tır (Stripe Managed Payments); ödeme ve fatura bilgilerinizi Stripe işler, Vera kart numaranızı görmez ve saklamaz.
+            </li>
+            <li>
+              <strong>Apple (App Store) ve RevenueCat:</strong> iPhone uygulamasında alınan abonelikler Apple kimliğiniz üzerinden ödenir, ödemeyi Apple işler. RevenueCat bu abonelikleri takip eder; Vera kullanıcı kimliğinizi ve satın alma bilgilerini alır, ödeme bilgilerinizi almaz.
             </li>
             <li>
               <strong>Cloudflare R2:</strong> yüklenen dosyaların ve ses dosyalarının saklanması.
