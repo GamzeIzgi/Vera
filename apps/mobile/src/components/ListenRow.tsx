@@ -54,7 +54,7 @@ export function ListenRow({ n, showDocument = true }: { n: NarrationItem; showDo
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
           <Text style={{ color: c.muted, fontSize: 12 }}>
-            {fmtDay(n.created_at)} · {ready === total ? `${total} parts` : `${ready}/${total} parts ready`}
+            {fmtDay(n.created_at)} · {ready === total ? `${total} ${total === 1 ? "part" : "parts"}` : `${ready}/${total} parts ready`}
             {dur > 0 ? ` · ${fmtTime(dur)}` : ''}
           </Text>
           {saved && <Smartphone size={13} color={c.success} />}
