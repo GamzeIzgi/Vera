@@ -35,7 +35,7 @@ export function Logo({ size = 28 }: { size?: number }) {
           lineHeight: 1,
         }}
       >
-        vera
+        HeyVera
       </span>
     </span>
   );

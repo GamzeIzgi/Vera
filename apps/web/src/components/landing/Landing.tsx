@@ -70,15 +70,15 @@ const FAQ = [
     "Only you. Documents are processed by our AI provider to write and voice the narration and are never shared. You can delete a document, or your whole account with everything in it, at any time.",
   ],
   [
-    "Which languages does Vera speak?",
-    "English, Turkish, German, French, Spanish, Italian, Portuguese, Dutch, Polish and Indonesian. Vera detects the language of the document and can narrate it in any of the others.",
+    "Which languages does HeyVera speak?",
+    "English, Turkish, German, French, Spanish, Italian, Portuguese, Dutch, Polish and Indonesian. HeyVera detects the language of the document and can narrate it in any of the others.",
   ],
   [
     "What about charts, images and scanned pages?",
     "Charts, diagrams and photos are described aloud if you want them. Scanned PDFs and photos of printed pages are read too: take a picture of a page and listen to it.",
   ],
   [
-    "Is Vera free?",
+    "Is HeyVera free?",
     "Every account starts with a free trial week with 3 hours of audio. After that you keep 30 free minutes of new audio every month. Listening again to audio you already made is always free.",
   ],
   [
@@ -98,13 +98,13 @@ const WAVE = [6, 11, 17, 9, 22, 14, 27, 19, 12, 24, 30, 18, 10, 21, 26, 15, 8, 1
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "Vera",
-  alternateName: ["heyvera", "Hey Vera", "Vera, Voice Enhanced Reading Assistant"],
+  name: "HeyVera",
+  alternateName: ["Hey Vera", "Vera", "heyvera"],
   url: "https://heyvera.live",
   applicationCategory: "ProductivityApplication",
-  operatingSystem: "Web, iOS, Android",
+  operatingSystem: "Web, iOS",
   description:
-    "Vera turns PDFs, PowerPoint decks, Word files and web articles into audio: read word for word, explained in plain language, or summarized in a short briefing.",
+    "HeyVera turns PDFs, PowerPoint decks, Word files and web articles into audio: read word for word, explained in plain language, or summarized in a short briefing.",
   inLanguage: ["en", "tr", "de", "fr", "es", "it", "pt", "nl", "pl", "id"],
 };
 
@@ -133,7 +133,7 @@ export default function Landing({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
 
       <header className={s.header}>
-        <a href="/" className={s.brand} aria-label="Vera home">
+        <a href="/" className={s.brand} aria-label="HeyVera home">
           <Logo size={28} />
         </a>
         <nav className={s.nav} aria-label="Account">
@@ -165,7 +165,7 @@ export default function Landing({
           <div className={s.heroText}>
             <h1 className={s.h1}>Documents you can listen to.</h1>
             <p className={s.lede}>
-              Vera reads your PDFs, slide decks, Word files and web articles out loud. Word for
+              HeyVera reads your PDFs, slide decks, Word files and web articles out loud. Word for
               word, explained in plain language, or summed up in five minutes. For the commute,
               the drive and every hour away from a screen.
             </p>

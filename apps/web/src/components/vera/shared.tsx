@@ -190,12 +190,12 @@ export function Shell({
           ) : null}
           <a
             href="/"
-            aria-label="Vera home page"
+            aria-label="HeyVera home page"
             className="flex items-center gap-2 rounded-lg py-1 text-[22px] font-extrabold tracking-tight"
             style={{ ["--vera-mark-bg" as string]: "#85CED1", ["--vera-mark-fg" as string]: "#0B0F14" }}
           >
             <LogoMark size={26} />
-            vera
+            HeyVera
           </a>
           <div className="flex-1" />
           <ThemeToggle className="grid h-9 w-9 place-items-center rounded-full text-[var(--c-muted)] hover:bg-[var(--c-surface2)] hover:text-[var(--c-text)]" />

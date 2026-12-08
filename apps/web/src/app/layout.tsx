@@ -6,16 +6,16 @@ import { Providers } from "./providers";
 
 const SITE = "https://heyvera.live";
 const DESCRIPTION =
-  "Vera (heyvera.live) turns your PDFs, slide decks, Word files and web articles into audio. Listen word for word, explained in plain language, or as a five-minute summary, on the commute, the drive or the run.";
+  "HeyVera turns your PDFs, slide decks, Word files and web articles into audio. Listen word for word, explained in plain language, or as a five-minute summary, on the commute, the drive or the run.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL || SITE),
   title: {
-    default: "Vera: listen to your documents | heyvera",
-    template: "%s | Vera",
+    default: "HeyVera: listen to your documents",
+    template: "%s | HeyVera",
   },
   description: DESCRIPTION,
-  applicationName: "Vera",
+  applicationName: "HeyVera",
   keywords: [
     "listen to PDF",
     "PDF to audio",
@@ -37,14 +37,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: SITE,
-    siteName: "Vera",
-    title: "Vera: listen to your documents",
+    siteName: "HeyVera",
+    title: "HeyVera: listen to your documents",
     description: DESCRIPTION,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Vera: documents you can listen to" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "HeyVera: documents you can listen to" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Vera: listen to your documents",
+    title: "HeyVera: listen to your documents",
     description: DESCRIPTION,
     images: ["/og.png"],
   },

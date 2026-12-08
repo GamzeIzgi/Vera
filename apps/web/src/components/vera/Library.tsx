@@ -226,7 +226,7 @@ export default function Library() {
                 Your account and all of its data have been deleted.
               </div>
             )}
-          <h1 className="text-[34px] font-extrabold">Vera</h1>
+          <h1 className="text-[34px] font-extrabold">HeyVera</h1>
           <p className="max-w-[380px] text-[15px] text-[var(--c-muted)]">
             Listen to your PDFs and PowerPoint decks on the go: read word for
             word, explained, or summed up in 5 minutes.
@@ -441,7 +441,7 @@ export default function Library() {
       </section>
       <p className="mt-10 text-center text-[13px] text-[var(--c-muted)]">
         <a href="/" className="underline-offset-4 hover:text-[var(--c-text)] hover:underline">
-          About Vera
+          About HeyVera
         </a>
         <span className="mx-2">·</span>
         <a href="/privacy" className="underline-offset-4 hover:text-[var(--c-text)] hover:underline">
