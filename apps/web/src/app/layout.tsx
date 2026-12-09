@@ -52,6 +52,8 @@ export const metadata: Metadata = {
   ...(process.env.GOOGLE_SITE_VERIFICATION
     ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
     : {}),
+  // Safari on iPhone shows a "HeyVera: open in the App Store" banner.
+  itunes: { appId: "6843930394" },
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },

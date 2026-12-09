@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { Logo, LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { GUIDES, guide, type Guide } from "./guides";
+import { APP_STORE_URL } from "./appStore";
 import s from "./landing.module.css";
 import g from "./guide.module.css";
 
@@ -40,6 +41,7 @@ export function SiteFooter() {
       </span>
       <span>HeyVera · heyvera.live</span>
       <span className={s.footerLinks}>
+        <a href={APP_STORE_URL}>iPhone app</a>
         <a href="/privacy">Privacy</a>
         <a href="/impressum">Impressum</a>
         <a href={`mailto:${CONTACT}`}>Contact</a>
@@ -83,8 +85,8 @@ export default function GuidePage({ slug }: { slug: string }) {
             <a href={SIGNUP} className={s.primary}>
               Try it free
             </a>
-            <a href="/" className={s.secondary}>
-              How HeyVera works
+            <a href={APP_STORE_URL} className={s.secondary}>
+              Get the iPhone app
             </a>
           </div>
         </section>

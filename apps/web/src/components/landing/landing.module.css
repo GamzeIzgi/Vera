@@ -552,6 +552,12 @@
   text-align: center;
   gap: 22px;
 }
+.closingCtas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
 .closingText {
   margin: 0;
   font-size: clamp(28px, 4vw, 40px);

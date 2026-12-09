@@ -4,6 +4,7 @@ import { Logo, LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import s from "./landing.module.css";
 import { SiteFooter } from "./GuidePage";
+import { APP_STORE_URL } from "./appStore";
 
 
 const MODES = [
@@ -78,6 +79,10 @@ const FAQ = [
     "Charts, diagrams and photos are described aloud if you want them. Scanned PDFs and photos of printed pages are read too: take a picture of a page and listen to it.",
   ],
   [
+    "Is there an iPhone app?",
+    "Yes. HeyVera is on the App Store for iPhone, with offline listening and lock-screen controls. Your library is the same on the web and in the app.",
+  ],
+  [
     "Is HeyVera free?",
     "Every account starts with a free trial week with 3 hours of audio. After that you keep 30 free minutes of new audio every month. Listening again to audio you already made is always free.",
   ],
@@ -101,6 +106,8 @@ const jsonLd = {
   name: "HeyVera",
   alternateName: ["Hey Vera", "Vera", "heyvera"],
   url: "https://heyvera.live",
+  downloadUrl: APP_STORE_URL,
+  sameAs: [APP_STORE_URL],
   applicationCategory: "ProductivityApplication",
   operatingSystem: "Web, iOS",
   description:
@@ -175,15 +182,13 @@ export default function Landing({
                   Open your library
                 </a>
               ) : (
-                <>
-                  <a href="/account/signup?callbackUrl=/library" className={s.primary}>
-                    Create an account
-                  </a>
-                  <a href="/account/signin?callbackUrl=/library" className={s.secondary}>
-                    Sign in
-                  </a>
-                </>
+                <a href="/account/signup?callbackUrl=/library" className={s.primary}>
+                  Create an account
+                </a>
               )}
+              <a href={APP_STORE_URL} className={s.secondary}>
+                Get the iPhone app
+              </a>
             </div>
           </div>
 
@@ -323,15 +328,20 @@ export default function Landing({
         <section className={s.closing}>
           <LogoMark size={44} />
           <p className={s.closingText}>Your reading list, ready for the road.</p>
-          {signedIn ? (
-            <a href="/library" className={s.primary}>
-              Open your library
+          <div className={s.closingCtas}>
+            {signedIn ? (
+              <a href="/library" className={s.primary}>
+                Open your library
+              </a>
+            ) : (
+              <a href="/account/signup?callbackUrl=/library" className={s.primary}>
+                Create an account
+              </a>
+            )}
+            <a href={APP_STORE_URL} className={s.secondary}>
+              Get the iPhone app
             </a>
-          ) : (
-            <a href="/account/signup?callbackUrl=/library" className={s.primary}>
-              Create an account
-            </a>
-          )}
+          </div>
         </section>
       </main>
 
