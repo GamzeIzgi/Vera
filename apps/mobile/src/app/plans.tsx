@@ -43,13 +43,20 @@ export default function PlansScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!isAuthenticated) return;
+    setPlans(null);
+    setLoadError(null);
     loadStorePlans()
       .then(setPlans)
-      .catch(() => setPlans([]));
-  }, [isAuthenticated]);
+      .catch((e) => {
+        setLoadError(e instanceof Error ? e.message : String(e));
+        setPlans([]);
+      });
+  }, [isAuthenticated, attempt]);
 
   // After Apple confirms: ask the server to read the new subscription.
   const refresh = async () => {
@@ -153,7 +160,26 @@ export default function PlansScreen() {
             ) : plans === null ? (
               <ActivityIndicator color={c.accent} style={{ paddingVertical: 30 }} />
             ) : plans.length === 0 ? (
-              <ErrorBox message="The App Store could not be reached. Check your connection and try again later." />
+              <View style={{ gap: 10 }}>
+                <ErrorBox
+                  message={
+                    loadError
+                      ? 'The plans could not be loaded from the App Store right now. Please try again later.'
+                      : 'The plans are not available in the App Store in your country yet. Please try again later.'
+                  }
+                />
+                {loadError && (
+                  <Text selectable style={{ color: c.muted, fontSize: 12 }}>
+                    {loadError}
+                  </Text>
+                )}
+                <TouchableOpacity
+                  onPress={() => setAttempt((n) => n + 1)}
+                  style={{ backgroundColor: c.cardLight, borderRadius: 12, paddingVertical: 11, alignItems: 'center' }}
+                >
+                  <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>Try again</Text>
+                </TouchableOpacity>
+              </View>
             ) : (
               <>
                 <View style={{ flexDirection: 'row', gap: 10 }}>

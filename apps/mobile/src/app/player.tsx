@@ -28,6 +28,7 @@ import { useTheme } from '@/utils/theme';
 import { api, fmtTime, MODE_INFO, type Mode } from '@/utils/vera';
 import { Header } from '@/components/ui';
 import { downloadListen, localPartUri, useDownloads } from '@/utils/downloads';
+import { noteListened } from '@/utils/review';
 
 const SPEEDS = [0.8, 1.0, 1.2, 1.5, 2.0];
 // A part still "generating" this long after our last request ended was cut off.
@@ -252,6 +253,12 @@ export default function PlayerScreen() {
       setSegmentIdx((i) => i + 1);
     }
   }, [status.didJustFinish, segmentIdx, segments.length]);
+
+  // A real listen (a minute or more) counts towards asking for a rating
+  const listenedMinute = (status.currentTime || 0) >= 60 || segmentIdx > 0;
+  useEffect(() => {
+    if (narrationId && status.playing && listenedMinute) void noteListened(narrationId);
+  }, [narrationId, status.playing, listenedMinute]);
 
   // Save progress every 5 s
   const posRef = useRef(0);
