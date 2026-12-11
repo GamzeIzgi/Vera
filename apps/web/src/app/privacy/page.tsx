@@ -1,4 +1,4 @@
-// Vera — Privacy Policy, English first, Turkish below (public page, no sign-in needed).
+// HeyVera — Privacy Policy, English first, Turkish below (public page, no sign-in needed).
 // Linked from the Google sign-in consent screen and the App Store listing.
 
 const CONTACT = "info@heyvera.live";
@@ -20,16 +20,16 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-[720px] px-5 py-12">
       <a href="/" className="text-[14px] opacity-70 hover:opacity-100">
-        ← Vera
+        ← HeyVera
       </a>
 
       <h1 className="mt-6 text-[28px] font-bold">Privacy Policy</h1>
       <p className="mt-2 text-[14px] opacity-70">Last updated: {UPDATED_EN}</p>
 
-      <Section title="What is Vera?">
+      <Section title="What is HeyVera?">
         <p>
-          Vera (heyvera.live) is a reading assistant that turns the documents you upload into
-          narrated audio. This policy explains what information we collect for Vera's website
+          HeyVera (heyvera.live) is a reading assistant that turns the documents you upload into
+          narrated audio. This policy explains what information we collect for HeyVera's website
           and mobile app and how we use it.
         </p>
       </Section>
@@ -70,7 +70,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section title="Service providers">
-        <p>We use these services to run Vera:</p>
+        <p>We use these services to run HeyVera:</p>
         <ul className="list-disc pl-5">
           <li>
             <strong>Google (Gemini API):</strong> to write narration scripts and translations
@@ -96,12 +96,12 @@ export default function PrivacyPage() {
           <li>
             <strong>Stripe:</strong> payments for paid plans. Stripe is the seller of record for
             subscriptions (Stripe Managed Payments) and processes your payment and billing
-            details; Vera does not see or store your card number.
+            details; HeyVera does not see or store your card number.
           </li>
           <li>
             <strong>Apple (App Store) and RevenueCat:</strong> subscriptions bought in the iPhone
             app are paid through your Apple ID; Apple processes the payment. RevenueCat keeps
-            track of these subscriptions and receives your Vera user ID and the purchase details,
+            track of these subscriptions and receives your HeyVera user ID and the purchase details,
             not your payment details.
           </li>
           <li>
@@ -137,7 +137,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section title="Children">
-        <p>Vera is not intended for children under 13.</p>
+        <p>HeyVera is not intended for children under 13.</p>
       </Section>
 
       <Section title="Changes and contact">
@@ -157,10 +157,10 @@ export default function PrivacyPage() {
         <h1 className="text-[24px] font-bold">Gizlilik Politikası (Türkçe)</h1>
         <p className="mt-2 text-[14px] opacity-70">Son güncelleme: {UPDATED}</p>
 
-        <Section title="Vera nedir?">
+        <Section title="HeyVera nedir?">
           <p>
-            Vera (heyvera.live), yüklediğiniz belgeleri sesli anlatıma dönüştüren bir okuma
-            asistanıdır. Bu politika, Vera'nın web sitesi ve mobil uygulaması için hangi
+            HeyVera (heyvera.live), yüklediğiniz belgeleri sesli anlatıma dönüştüren bir okuma
+            asistanıdır. Bu politika, HeyVera'nın web sitesi ve mobil uygulaması için hangi
             bilgileri topladığımızı ve nasıl kullandığımızı açıklar.
           </p>
         </Section>
@@ -203,7 +203,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="Hizmet sağlayıcılarımız">
-          <p>Vera'yı çalıştırmak için şu hizmetleri kullanıyoruz:</p>
+          <p>HeyVera'yı çalıştırmak için şu hizmetleri kullanıyoruz:</p>
           <ul className="list-disc pl-5">
             <li>
               <strong>Google (Gemini API):</strong> belge metninden anlatım metni ve ses üretmek
@@ -222,10 +222,10 @@ export default function PrivacyPage() {
               <strong>Neon:</strong> veritabanı (Avrupa Birliği, Frankfurt).
             </li>
             <li>
-              <strong>Stripe:</strong> ücretli planların ödemeleri. Abonelik satışlarında satıcı Stripe'tır (Stripe Managed Payments); ödeme ve fatura bilgilerinizi Stripe işler, Vera kart numaranızı görmez ve saklamaz.
+              <strong>Stripe:</strong> ücretli planların ödemeleri. Abonelik satışlarında satıcı Stripe'tır (Stripe Managed Payments); ödeme ve fatura bilgilerinizi Stripe işler, HeyVera kart numaranızı görmez ve saklamaz.
             </li>
             <li>
-              <strong>Apple (App Store) ve RevenueCat:</strong> iPhone uygulamasında alınan abonelikler Apple kimliğiniz üzerinden ödenir, ödemeyi Apple işler. RevenueCat bu abonelikleri takip eder; Vera kullanıcı kimliğinizi ve satın alma bilgilerini alır, ödeme bilgilerinizi almaz.
+              <strong>Apple (App Store) ve RevenueCat:</strong> iPhone uygulamasında alınan abonelikler Apple kimliğiniz üzerinden ödenir, ödemeyi Apple işler. RevenueCat bu abonelikleri takip eder; HeyVera kullanıcı kimliğinizi ve satın alma bilgilerini alır, ödeme bilgilerinizi almaz.
             </li>
             <li>
               <strong>Cloudflare R2:</strong> yüklenen dosyaların ve ses dosyalarının saklanması.
@@ -262,7 +262,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="Çocuklar">
-          <p>Vera 13 yaşın altındaki çocuklara yönelik değildir.</p>
+          <p>HeyVera 13 yaşın altındaki çocuklara yönelik değildir.</p>
         </Section>
 
         <Section title="Değişiklikler ve iletişim">
