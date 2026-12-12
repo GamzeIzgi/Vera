@@ -23,6 +23,7 @@ import { betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { verifyPassword } from 'better-auth/crypto';
 import { bearer } from 'better-auth/plugins';
+import { sendWelcomeEmail } from '@/lib/welcome-email';
 
 const pool = getDatabasePool();
 
@@ -115,6 +116,21 @@ export const auth = betterAuth({
       const derived = body.email.split('@')[0];
       body.name = derived && derived.length > 0 ? derived : 'User';
     }),
+  },
+  // Added (v3.5): welcome email once a new account exists. Never blocks or breaks
+  // sign-up: sendWelcomeEmail has a 5 s timeout and swallows its own errors.
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          try {
+            await sendWelcomeEmail({ email: user.email, name: user.name });
+          } catch (err) {
+            console.error('[welcome-email]', err);
+          }
+        },
+      },
+    },
   },
   advanced: {
     useSecureCookies,

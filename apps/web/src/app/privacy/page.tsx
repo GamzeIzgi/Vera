@@ -2,8 +2,8 @@
 // Linked from the Google sign-in consent screen and the App Store listing.
 
 const CONTACT = "info@heyvera.live";
-const UPDATED = "8 Aralık 2026";
-const UPDATED_EN = "December 8, 2026";
+const UPDATED = "12 Aralık 2026";
+const UPDATED_EN = "December 12, 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -106,6 +106,10 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Cloudflare R2:</strong> storage for uploaded files and audio files.
+          </li>
+          <li>
+            <strong>Resend:</strong> sending service emails, such as the welcome email after you
+            create an account. Resend receives your email address and name.
           </li>
         </ul>
         <p>
@@ -229,6 +233,9 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Cloudflare R2:</strong> yüklenen dosyaların ve ses dosyalarının saklanması.
+            </li>
+            <li>
+              <strong>Resend:</strong> hesap açtıktan sonraki hoş geldin e-postası gibi hizmet e-postalarının gönderilmesi. Resend e-posta adresinizi ve adınızı alır.
             </li>
           </ul>
           <p>
