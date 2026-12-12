@@ -23,7 +23,7 @@ export const FREE_MONTHLY_SECONDS = 30 * 60;
 export const OCR_PAGES = { trial: 30, free: 5, plus: 30, pro: 30, unlimited: 30 } as const;
 export const PAID_SECONDS = { plus: 8 * 3600, pro: 25 * 3600 } as const;
 // Accounts created before limits existed get their trial from this day on.
-const LIMITS_START = Date.parse("2026-12-06T00:00:00Z");
+export const LIMITS_START = Date.parse("2026-12-06T00:00:00Z");
 
 export interface PlanStatus {
   plan: PlanId;

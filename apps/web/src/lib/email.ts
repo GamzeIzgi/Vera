@@ -13,6 +13,7 @@ export type Email = {
   html: string;
   text: string;
   bcc?: string[];
+  headers?: Record<string, string>;
 };
 
 export async function sendEmail(e: Email): Promise<boolean> {
@@ -35,6 +36,7 @@ export async function sendEmail(e: Email): Promise<boolean> {
         subject: e.subject,
         html: e.html,
         text: e.text,
+        headers: e.headers,
       }),
       signal: ctrl.signal,
     });

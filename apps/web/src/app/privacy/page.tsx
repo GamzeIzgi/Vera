@@ -108,8 +108,10 @@ export default function PrivacyPage() {
             <strong>Cloudflare R2:</strong> storage for uploaded files and audio files.
           </li>
           <li>
-            <strong>Resend:</strong> sending service emails, such as the welcome email after you
-            create an account. Resend receives your email address and name.
+            <strong>Resend:</strong> sending emails about your account: the welcome email and up
+            to three short emails during and right after your trial week (tips, a reminder before
+            the trial ends). Every one of these has an unsubscribe link. Resend receives your email
+            address and name.
           </li>
         </ul>
         <p>
@@ -235,7 +237,7 @@ export default function PrivacyPage() {
               <strong>Cloudflare R2:</strong> yüklenen dosyaların ve ses dosyalarının saklanması.
             </li>
             <li>
-              <strong>Resend:</strong> hesap açtıktan sonraki hoş geldin e-postası gibi hizmet e-postalarının gönderilmesi. Resend e-posta adresinizi ve adınızı alır.
+              <strong>Resend:</strong> hesabınızla ilgili e-postaların gönderilmesi: hoş geldin e-postası ve deneme haftası sırasında ve hemen sonrasında en fazla üç kısa e-posta (ipuçları, deneme bitmeden önce hatırlatma). Her birinde abonelikten çıkma bağlantısı vardır. Resend e-posta adresinizi ve adınızı alır.
             </li>
           </ul>
           <p>

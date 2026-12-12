@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "cd ../.. && node .yarn/releases/yarn-4.14.1.cjs workspaces focus web"
+  "installCommand": "cd ../.. && node .yarn/releases/yarn-4.14.1.cjs workspaces focus web",
+  "crons": [
+    {
+      "path": "/api/cron/trial-emails",
+      "schedule": "0 9 * * *"
+    }
+  ]
 }
