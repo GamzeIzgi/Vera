@@ -39,10 +39,9 @@ export async function sendWelcomeEmail(user: { email: string; name?: string | nu
     '',
     `Start here: ${library}`,
     '',
-    "I'd love to hear what you think. Just reply to this email.",
+    "We'd love to hear what you think. Just reply to this email.",
     '',
-    'Gamze',
-    'HeyVera',
+    'The HeyVera team',
     '',
     `Privacy: ${SITE}/privacy · Legal notice: ${SITE}/impressum`,
   ].join('\n');
@@ -66,8 +65,8 @@ ${steps
   .join('')}
 <p style="margin:18px 0;">Your first week is a <strong>free trial with 3 hours</strong> of new audio. After that you keep 30 free minutes every month.</p>
 <p style="margin:0 0 22px;"><a href="${library}" style="display:inline-block;background:#0d1322;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;">Open your library</a></p>
-<p style="margin:0 0 6px;">I'd love to hear what you think. Just reply to this email.</p>
-<p style="margin:0 0 26px;">Gamze<br><span style="color:#55607a;">HeyVera</span></p>
+<p style="margin:0 0 6px;">We'd love to hear what you think. Just reply to this email.</p>
+<p style="margin:0 0 26px;">The HeyVera team</p>
 </td></tr>
 <tr><td style="padding:16px 28px 24px;border-top:1px solid #e6e9ef;font-size:12px;line-height:1.5;color:#7a849a;">
 You get this email because you created a HeyVera account.<br>
