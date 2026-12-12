@@ -14,6 +14,7 @@ const SIGNUP = "/account/signup?callbackUrl=/library";
 export const SOCIAL = {
   x: "https://x.com/heyveraapp",
   instagram: "https://www.instagram.com/heyveraapp/",
+  tiktok: "https://www.tiktok.com/@heyveraapp",
 };
 
 export function guideMetadata(slug: string): Metadata {
@@ -49,6 +50,9 @@ export function SiteFooter() {
         </a>
         <a href={SOCIAL.instagram} target="_blank" rel="me noopener noreferrer">
           Instagram
+        </a>
+        <a href={SOCIAL.tiktok} target="_blank" rel="me noopener noreferrer">
+          TikTok
         </a>
         <a href="/privacy">Privacy</a>
         <a href="/impressum">Impressum</a>

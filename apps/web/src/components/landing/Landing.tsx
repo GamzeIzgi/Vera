@@ -101,7 +101,7 @@ const jsonLd = {
   name: "HeyVera",
   alternateName: ["Hey Vera", "Vera", "heyvera"],
   url: "https://heyvera.live",
-  sameAs: [SOCIAL.x, SOCIAL.instagram],
+  sameAs: [SOCIAL.x, SOCIAL.instagram, SOCIAL.tiktok],
   applicationCategory: "ProductivityApplication",
   operatingSystem: "Web, iOS",
   description:
