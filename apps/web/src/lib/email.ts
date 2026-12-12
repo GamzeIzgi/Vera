@@ -4,7 +4,7 @@
  * nothing is sent and nothing fails: the call is logged and skipped.
  */
 
-const FROM = process.env.EMAIL_FROM || 'HeyVera <hello@heyvera.live>';
+const FROM = process.env.EMAIL_FROM || 'HeyVera <info@heyvera.live>';
 const REPLY_TO = process.env.EMAIL_REPLY_TO || 'info@heyvera.live';
 
 export type Email = {
