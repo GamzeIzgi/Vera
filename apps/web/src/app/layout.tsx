@@ -40,13 +40,13 @@ export const metadata: Metadata = {
     siteName: "HeyVera",
     title: "HeyVera: listen to your documents",
     description: DESCRIPTION,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "HeyVera: documents you can listen to" }],
+    images: [{ url: "/og-heyvera.png", width: 1200, height: 630, alt: "HeyVera: documents you can listen to" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "HeyVera: listen to your documents",
     description: DESCRIPTION,
-    images: ["/og.png"],
+    images: ["/og-heyvera.png"],
   },
   // Google Search Console "HTML tag" verification: set GOOGLE_SITE_VERIFICATION in Vercel.
   ...(process.env.GOOGLE_SITE_VERIFICATION
