@@ -3,7 +3,7 @@
 import { Logo, LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import s from "./landing.module.css";
-import { SiteFooter } from "./GuidePage";
+import { SiteFooter, SOCIAL } from "./GuidePage";
 
 
 const MODES = [
@@ -101,6 +101,7 @@ const jsonLd = {
   name: "HeyVera",
   alternateName: ["Hey Vera", "Vera", "heyvera"],
   url: "https://heyvera.live",
+  sameAs: [SOCIAL.x, SOCIAL.instagram],
   applicationCategory: "ProductivityApplication",
   operatingSystem: "Web, iOS",
   description:

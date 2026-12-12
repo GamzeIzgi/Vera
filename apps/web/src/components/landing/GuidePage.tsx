@@ -11,6 +11,10 @@ import g from "./guide.module.css";
 const SITE = "https://heyvera.live";
 const CONTACT = "info@heyvera.live";
 const SIGNUP = "/account/signup?callbackUrl=/library";
+export const SOCIAL = {
+  x: "https://x.com/heyveraapp",
+  instagram: "https://www.instagram.com/heyveraapp/",
+};
 
 export function guideMetadata(slug: string): Metadata {
   const x = guide(slug);
@@ -40,6 +44,12 @@ export function SiteFooter() {
       </span>
       <span>HeyVera · heyvera.live</span>
       <span className={s.footerLinks}>
+        <a href={SOCIAL.x} target="_blank" rel="me noopener noreferrer">
+          X
+        </a>
+        <a href={SOCIAL.instagram} target="_blank" rel="me noopener noreferrer">
+          Instagram
+        </a>
         <a href="/privacy">Privacy</a>
         <a href="/impressum">Impressum</a>
         <a href={`mailto:${CONTACT}`}>Contact</a>
