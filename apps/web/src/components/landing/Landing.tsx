@@ -78,6 +78,10 @@ const FAQ = [
     "Charts, diagrams and photos are described aloud if you want them. Scanned PDFs and photos of printed pages are read too: take a picture of a page and listen to it.",
   ],
   [
+    "Can I listen offline?",
+    "Yes, in the iPhone app. Save a listen for offline listening and play it with no connection, on a plane, in the underground or anywhere without signal. Making new audio needs an internet connection.",
+  ],
+  [
     "Is HeyVera free?",
     "Every account starts with a free trial week with 3 hours of audio. After that you keep 30 free minutes of new audio every month. Listening again to audio you already made is always free.",
   ],
