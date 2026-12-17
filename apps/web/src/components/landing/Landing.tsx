@@ -194,6 +194,14 @@ export default function Landing({
                 Get the iPhone app
               </a>
             </div>
+            <a href={APP_STORE_URL} className={s.qr}>
+              <span className={s.qrCode}>
+                <img src="/appstore-qr.svg" alt="QR code for HeyVera on the App Store" width={84} height={84} />
+              </span>
+              <span className={s.qrText}>
+                On a computer? Point your iPhone camera here to get the app.
+              </span>
+            </a>
           </div>
 
           <figure className={s.specimen} aria-label="A page of a report turning into audio">
