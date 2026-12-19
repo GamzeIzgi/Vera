@@ -28,11 +28,14 @@ import { useTheme } from '@/utils/theme';
 import { api, fmtTime, MODE_INFO, type Mode } from '@/utils/vera';
 import { Header } from '@/components/ui';
 import { downloadListen, localPartUri, useDownloads } from '@/utils/downloads';
+import { Directory, File, Paths } from 'expo-file-system';
 import { noteListened } from '@/utils/review';
 
 const SPEEDS = [0.8, 1.0, 1.2, 1.5, 2.0];
 // A part still "generating" this long after our last request ended was cut off.
 const STUCK_AFTER_MS = 120_000;
+// A ready part whose audio hasn't loaded after this long is fetched to the phone first.
+const LOAD_FALLBACK_MS = 10_000;
 
 interface Segment {
   id: string;
@@ -119,7 +122,14 @@ export default function PlayerScreen() {
   const segments: Segment[] = useMemo(() => data?.segments || [], [data]);
   const current = segments[segmentIdx];
   const localUri = current ? localPartUri(saved, current.idx) : null;
-  const audioUri = localUri ?? (current?.status === 'ready' ? current.audio_url : null);
+  // Streaming fallback: a part that would not load is downloaded to the cache and played
+  // from there. loadKey > 0 forces a fresh player (Try again).
+  const [cachedUris, setCachedUris] = useState<Record<string, string>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadKey, setLoadKey] = useState(0);
+  const cacheKey = current ? `${narrationId}-${current.idx}` : '';
+  const audioUri =
+    localUri ?? cachedUris[cacheKey] ?? (current?.status === 'ready' ? current.audio_url : null);
 
   // Background / lock-screen audio
   useEffect(() => {
@@ -132,8 +142,54 @@ export default function PlayerScreen() {
     ).catch(() => {});
   }, []);
 
-  const player = useAudioPlayer(audioUri ? { uri: audioUri } : null);
+  const sourceUri =
+    audioUri && loadKey > 0 && /^https?:/i.test(audioUri)
+      ? `${audioUri}${audioUri.includes('?') ? '&' : '?'}r=${loadKey}`
+      : audioUri;
+  const player = useAudioPlayer(sourceUri ? { uri: sourceUri } : null);
   const status = useAudioPlayerStatus(player);
+
+  // A part that is ready but doesn't load (streaming refused or stalled): download it
+  // and play the file; if that fails too, say so instead of a silent Play button.
+  const currentIdx = current?.idx;
+  useEffect(() => {
+    setLoadError(null);
+    if (!audioUri || status.isLoaded || currentIdx === undefined) return;
+    const remote = /^https?:/i.test(audioUri);
+    const t = setTimeout(async () => {
+      if (!remote) {
+        setLoadError('This part could not be played on this phone.');
+        return;
+      }
+      try {
+        const dir = new Directory(Paths.cache, 'parts');
+        dir.create({ intermediates: true, idempotent: true });
+        const f = new File(dir, `${cacheKey}.mp3`);
+        if (!f.exists) await File.downloadFileAsync(audioUri, f, { idempotent: true });
+        setCachedUris((m) => ({ ...m, [cacheKey]: f.uri }));
+      } catch (e) {
+        setLoadError(
+          `The audio of this part could not be loaded. ${e instanceof Error ? e.message : ''}`.trim()
+        );
+      }
+    }, LOAD_FALLBACK_MS);
+    return () => clearTimeout(t);
+  }, [audioUri, status.isLoaded, currentIdx, cacheKey, loadKey]);
+
+  const retryLoad = useCallback(() => {
+    setLoadError(null);
+    setCachedUris((m) => {
+      const next = { ...m };
+      delete next[cacheKey];
+      return next;
+    });
+    try {
+      const f = new File(new Directory(Paths.cache, 'parts'), `${cacheKey}.mp3`);
+      if (f.exists) f.delete();
+    } catch {}
+    setAutoPlayNext(true);
+    setLoadKey((k) => k + 1);
+  }, [cacheKey]);
 
   // Show title and controls on the lock screen
   useEffect(() => {
@@ -280,11 +336,16 @@ export default function PlayerScreen() {
 
   const togglePlay = useCallback(() => {
     if (!audioUri) return;
+    // Not loaded yet: start as soon as it is (a tap used to be lost silently).
+    if (!status.isLoaded) {
+      setAutoPlayNext(true);
+      return;
+    }
     try {
       if (player.playing) player.pause();
       else player.play();
     } catch {}
-  }, [player, audioUri]);
+  }, [player, audioUri, status.isLoaded]);
 
   const seekBy = useCallback(
     (s: number) => {
@@ -409,6 +470,22 @@ export default function PlayerScreen() {
           <View style={{ height: 6, borderRadius: 3, backgroundColor: c.accent, width: `${progressPct}%` }} />
         </View>
 
+        {audioUri && !status.isLoaded && !loadError && (
+          <Text style={{ color: c.muted, fontSize: 14, marginTop: 14, textAlign: 'center' }}>
+            {autoPlayNext ? 'Loading audio… it starts by itself.' : 'Loading audio…'}
+          </Text>
+        )}
+        {audioUri && loadError && (
+          <View style={{ marginTop: 14, alignItems: 'center' }}>
+            <Text style={{ color: c.danger, fontSize: 14, textAlign: 'center' }}>{loadError}</Text>
+            <TouchableOpacity
+              onPress={retryLoad}
+              style={{ marginTop: 10, backgroundColor: c.warning, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 9 }}
+            >
+              <Text style={{ color: '#0B0F14', fontSize: 14, fontWeight: '800' }}>Try again</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         {!audioUri && current && limitMsg && (
           <View style={{ marginTop: 14, backgroundColor: c.accentSoft, borderRadius: 12, padding: 12 }}>
             <Text style={{ color: c.text, fontSize: 14 }}>{limitMsg}</Text>
