@@ -19,6 +19,13 @@ import { randomUUID } from "crypto";
 import { isLanguage } from "@/app/api/utils/lang";
 import { documentLanguage } from "@/app/api/utils/doc-language";
 import { planStatus, limitMessage } from "@/app/api/utils/plan";
+import { partTitles, repeatedLines } from "@/app/api/utils/titles";
+
+// One listen can have at most this many parts (~2 min each, so about 5 hours).
+// Longer requests get a clear message to choose pages instead of a timeout.
+const MAX_PARTS = 150;
+// Abstract reads at most this much text (the summary prompt's limit).
+const ABSTRACT_MAX_CHARS = 60000;
 
 export const maxDuration = 60;
 
@@ -107,6 +114,30 @@ export async function POST(request: Request) {
     // text is kept in "script" until the audio is made. Abstract: one segment.
     const segments: { title: string; source: string | null }[] = [];
     if (mode === "abstract") {
+      // The summary reads at most ABSTRACT_MAX_CHARS. Longer selections used to be cut
+      // silently (only the first pages were summarized); now the listener is told.
+      {
+        const allSections = (await sql`
+          SELECT title, content FROM document_sections
+          WHERE "documentId" = ${documentId} ORDER BY idx
+        `) as unknown as { title: string; content: string }[];
+        const chars = filterSectionsByPages(allSections, pageList).reduce(
+          (n, sec) => n + (sec.content || "").length + (sec.title || "").length + 4,
+          0
+        );
+        if (chars > ABSTRACT_MAX_CHARS) {
+          const total = Number(docs[0].page_count) || 0;
+          const perPage = chars / Math.max(1, pageList ? pageList.length : total || 1);
+          const fit = Math.max(5, Math.floor(ABSTRACT_MAX_CHARS / Math.max(1, perPage) / 5) * 5);
+          await sql`DELETE FROM narrations WHERE id = ${narrationId}`;
+          return Response.json(
+            {
+              error: `This is too long for one summary. Choose up to about ${fit} pages (for example 1-${fit}) under Pages, or use Explain for the whole document.`,
+            },
+            { status: 400 }
+          );
+        }
+      }
       segments.push({ title: "Summary", source: null });
     } else {
       const allSections = (await sql`
@@ -115,6 +146,7 @@ export async function POST(request: Request) {
       `) as unknown as { title: string; content: string }[];
       const sections = filterSectionsByPages(allSections, pageList);
       const imagesOn = visualsOn(mode, describe);
+      const drafts: { text: string; sectionTitle: string }[] = [];
       let carryPage = 0;
       for (const sec of sections) {
         // Explain: smaller parts so the written script fits one TTS call
@@ -130,21 +162,28 @@ export async function POST(request: Request) {
           carryPage
         );
         carryPage = split.lastPage;
-        const parts = split.parts.filter((part) => {
+        for (const part of split.parts) {
           // A part with nothing to say (e.g. only a picture while visuals are off) is skipped.
           const text = stripPageMarkers(part);
-          return imagesOn ? text.trim() !== "" : renderImages(text, "strip").trim() !== "";
-        });
-        parts.forEach((part, k) => {
-          segments.push({
-            title:
-              parts.length > 1
-                ? `${sec.title} (${k + 1}/${parts.length})`
-                : sec.title,
-            source: part,
-          });
-        });
+          const keep = imagesOn ? text.trim() !== "" : renderImages(text, "strip").trim() !== "";
+          if (keep) drafts.push({ text: part, sectionTitle: sec.title });
+        }
       }
+      if (drafts.length > MAX_PARTS) {
+        await sql`DELETE FROM narrations WHERE id = ${narrationId}`;
+        const hours = Math.round((drafts.length * 2) / 60);
+        return Response.json(
+          {
+            error: `That is about ${hours} hours of listening (${drafts.length} parts), more than one listen can hold. Choose pages under Pages, for example 1-40.`,
+          },
+          { status: 400 }
+        );
+      }
+      // Titles from headings found in the text (chart labels, broken sentences and
+      // running headers are ignored), otherwise the pages ("Page 24").
+      const repeated = repeatedLines(allSections.map((s) => s.content || ""));
+      const titles = partTitles(drafts, repeated);
+      drafts.forEach((d, i) => segments.push({ title: titles[i], source: d.text }));
     }
     if (segments.length === 0) {
       await sql`UPDATE narrations SET status = 'error' WHERE id = ${narrationId}`;
@@ -157,15 +196,15 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    for (let i = 0; i < segments.length; i++) {
-      await sql`
-        INSERT INTO narration_segments (id, "narrationId", "userId", idx, title, script, status)
-        VALUES (${randomUUID()}, ${narrationId}, ${userId}, ${i}, ${
-        segments[i].title
-      },
-                ${segments[i].source}, 'pending')
-      `;
-    }
+    // All parts in one statement (one INSERT per part took minutes for long
+    // documents and ended in a gateway timeout).
+    await sql`
+      INSERT INTO narration_segments (id, "narrationId", "userId", idx, title, script, status)
+      SELECT t.id, ${narrationId}, ${userId}, t.idx, t.title, t.script, 'pending'
+      FROM unnest(${segments.map(() => randomUUID())}::text[], ${segments.map((_, i) => i)}::int[],
+                  ${segments.map((s) => s.title)}::text[], ${segments.map((s) => s.source)}::text[])
+           AS t(id, idx, title, script)
+    `;
 
     return Response.json({ id: narrationId });
   } catch (e) {

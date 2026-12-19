@@ -2,7 +2,8 @@
 // PDF: text per page (pdf-parse). PPTX: text + speaker notes per slide (jszip + xml parsing).
 
 import JSZip from "jszip";
-import { pageMarker } from "./pages";
+import { pageMarker, pagesIn } from "./pages";
+import { findHeading } from "./titles";
 import { extractDocx, extractPlain } from "./extract-flow";
 
 export interface ExtractedPage {
@@ -149,24 +150,13 @@ const SECTION_TARGET_WORDS = 900;
 const SECTION_MAX_WORDS = 1400;
 const SECTION_MIN_LAST_WORDS = 150;
 
-// A short line without end punctuation near the top of a section is used as its title.
+// The first line near the top that looks like a heading is the title; otherwise the
+// section is named after the page it starts on (see titles.ts).
 function guessTitle(content: string, fallback: string): string {
-  const lines = content
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .slice(0, 6);
-  for (let i = 0; i < lines.length - 1 && i < 5; i++) {
-    const l = lines[i];
-    const next = lines[i + 1];
-    if (l.startsWith("[[IMG:") || l.startsWith("[[P:")) continue; // markers, not titles
-    const short = l.length >= 3 && l.length <= 80 && countWords(l) <= 10;
-    const noEndPunct = !/[.!?:;,]$/.test(l);
-    // A sentence wrapped by the PDF continues on the next line in lowercase → not a title.
-    const nextContinues = /^[a-zçğıöşü(,]/.test(next);
-    if (short && noEndPunct && !nextContinues) return l;
-  }
-  return fallback;
+  const heading = findHeading(content);
+  if (heading) return heading;
+  const first = pagesIn(content)[0];
+  return first ? `Page ${first}` : fallback;
 }
 
 // Split a block that is longer than maxWords into pieces on line boundaries.
