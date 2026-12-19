@@ -58,7 +58,12 @@ export async function GET(request: Request, { params }: RouteContext) {
       ...(file.contentRange && { 'content-range': file.contentRange }),
       'cache-control': 'public, max-age=31536000, immutable',
       'x-content-type-options': 'nosniff',
-      'content-security-policy': "sandbox; default-src 'none'",
+      // Audio/video open in the browser's own player page, which a "default-src 'none'"
+      // policy blocks from loading the file itself (endless spinner in Safari). They are
+      // not active content, so they get no policy; everything else stays sandboxed.
+      ...(!/^(audio|video)\//.test(file.contentType) && {
+        'content-security-policy': "sandbox; default-src 'none'",
+      }),
       ...(!INLINE_TYPE_PATTERN.test(file.contentType) && {
         'content-disposition': `attachment; filename="${key}"`,
       }),
