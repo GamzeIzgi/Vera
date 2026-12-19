@@ -1,6 +1,7 @@
 import sql from "@/app/api/utils/sql";
 import { getUserId } from "@/app/api/utils/authUser";
 import { narrationFileUrls, removeFiles } from "@/app/api/utils/cleanup";
+import { servedFileUrl } from "@/app/api/utils/audio-url";
 
 // GET /api/narrations/[id] — narration with its segments (polled by the player)
 export async function GET(
@@ -29,6 +30,12 @@ export async function GET(
     SELECT segment_idx, position_seconds FROM playback_progress
     WHERE "narrationId" = ${id} AND "userId" = ${userId}
   `;
+
+  // Files are played through the app's own address (r2.dev is blocked on some networks).
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto") ?? "https";
+  const origin = host ? `${proto.split(",")[0]}://${host.split(",")[0]}` : new URL(request.url).origin;
+  for (const s of segments) s.audio_url = servedFileUrl(s.audio_url, origin);
 
   return Response.json({
     narration: narrations[0],

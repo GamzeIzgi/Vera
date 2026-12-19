@@ -20,7 +20,7 @@ type RouteContext = { params: Promise<{ key: string }> };
  * they are sandboxed and never sniffed, and active types are downloaded
  * rather than rendered.
  */
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(request: Request, { params }: RouteContext) {
   const { key } = await params;
   if (!isUploadKey(key)) {
     return new Response('Not found', { status: 404 });
@@ -31,7 +31,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
   for (const storage of storages) {
     try {
       // Sequential on purpose: the first store holds almost every file.
-      file = await storage.get(key);
+      file = await storage.get(key, request.headers.get('range'));
     } catch (error) {
       console.error(
         `[uploads] could not read ${key} from ${storage.name}`,
@@ -50,8 +50,12 @@ export async function GET(_request: Request, { params }: RouteContext) {
     return new Response('Not found', { status: 404 });
   }
   return new Response(file.body, {
+    status: file.status ?? 200,
     headers: {
       'content-type': file.contentType,
+      'accept-ranges': 'bytes',
+      ...(file.contentLength && { 'content-length': file.contentLength }),
+      ...(file.contentRange && { 'content-range': file.contentRange }),
       'cache-control': 'public, max-age=31536000, immutable',
       'x-content-type-options': 'nosniff',
       'content-security-policy': "sandbox; default-src 'none'",

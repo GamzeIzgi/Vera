@@ -86,13 +86,16 @@ export const createS3Storage = (config: S3Config): UploadStorage => {
         );
       }
     },
-    get: async (key) => {
+    get: async (key, range) => {
       const url = objectUrl(key);
+      // Players (iPhone especially) ask for byte ranges; pass them on so audio streams.
+      const rangeHeader: Record<string, string> =
+        range && /^bytes=\d*-\d*$/.test(range) ? { range } : {};
       const response = await exportFetch(url, {
         headers: signS3Request({
           method: 'GET',
           url,
-          headers: {},
+          headers: rangeHeader,
           payloadHash: EMPTY_PAYLOAD_HASH,
           credentials: config,
           now: new Date(),
@@ -101,6 +104,14 @@ export const createS3Storage = (config: S3Config): UploadStorage => {
       if (response.status === 404 || response.status === 403) {
         return null;
       }
+      if (response.status === 416) {
+        return {
+          body: '',
+          contentType: 'application/octet-stream',
+          status: 416,
+          contentRange: response.headers.get('content-range'),
+        };
+      }
       if (!response.ok || !response.body) {
         throw new Error(`S3 download failed (${response.status})`);
       }
@@ -108,6 +119,9 @@ export const createS3Storage = (config: S3Config): UploadStorage => {
         body: response.body,
         contentType:
           response.headers.get('content-type') ?? 'application/octet-stream',
+        status: response.status === 206 ? 206 : 200,
+        contentLength: response.headers.get('content-length'),
+        contentRange: response.headers.get('content-range'),
       };
     },
     remove: async (key) => {
