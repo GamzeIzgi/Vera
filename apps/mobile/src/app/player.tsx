@@ -156,6 +156,9 @@ export default function PlayerScreen() {
     setLoadError(null);
     if (!audioUri || status.isLoaded || currentIdx === undefined) return;
     const remote = /^https?:/i.test(audioUri);
+    // Set when the stream loads after all or the part changes: a late download must not
+    // swap the source of audio that is already playing, or show its error on another part.
+    let cancelled = false;
     const t = setTimeout(async () => {
       if (!remote) {
         setLoadError('This part could not be played on this phone.');
@@ -166,14 +169,18 @@ export default function PlayerScreen() {
         dir.create({ intermediates: true, idempotent: true });
         const f = new File(dir, `${cacheKey}.mp3`);
         if (!f.exists) await File.downloadFileAsync(audioUri, f, { idempotent: true });
-        setCachedUris((m) => ({ ...m, [cacheKey]: f.uri }));
+        if (!cancelled) setCachedUris((m) => ({ ...m, [cacheKey]: f.uri }));
       } catch (e) {
+        if (cancelled) return;
         setLoadError(
           `The audio of this part could not be loaded. ${e instanceof Error ? e.message : ''}`.trim()
         );
       }
     }, LOAD_FALLBACK_MS);
-    return () => clearTimeout(t);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [audioUri, status.isLoaded, currentIdx, cacheKey, loadKey]);
 
   const retryLoad = useCallback(() => {
