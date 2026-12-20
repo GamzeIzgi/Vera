@@ -24,7 +24,7 @@ import {
 import { Chip, ErrorBox, Header, PrimaryButton, UsageNote } from '@/components/ui';
 
 const FEATURES: Record<PlanKey, string[]> = {
-  plus: ['8 hours of new audio a month', 'Two-host podcast', 'Photos and scanned PDFs up to 30 pages'],
+  plus: ['8 hours of new audio a month', 'Two-host podcast', 'Download the text as a Word file', 'Photos and scanned PDFs up to 30 pages'],
   pro: ['25 hours of new audio a month', 'Everything in Plus'],
 };
 

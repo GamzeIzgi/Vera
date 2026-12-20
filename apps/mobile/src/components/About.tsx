@@ -62,9 +62,9 @@ const STEPS = [
 ];
 
 const PLANS = [
-  ['Trial week', 'For 7 days after you sign up', ['3 hours of new audio', 'Every mode, including the two-host podcast', 'Photos and scanned PDFs up to 30 pages']],
+  ['Trial week', 'For 7 days after you sign up', ['3 hours of new audio', 'Every mode, including the two-host podcast', 'Download the text as a Word file', 'Photos and scanned PDFs up to 30 pages']],
   ['Free', 'After the trial week', ['30 minutes of new audio a month', 'Read, Explain and Abstract with one narrator', 'Photos and scanned PDFs up to 5 pages']],
-  ['Plus', 'Monthly or yearly subscription in the app', ['8 hours of new audio a month', 'Two-host podcast', 'Photos and scanned PDFs up to 30 pages']],
+  ['Plus', 'Monthly or yearly subscription in the app', ['8 hours of new audio a month', 'Two-host podcast', 'Download the text as a Word file', 'Photos and scanned PDFs up to 30 pages']],
   ['Pro', 'Monthly or yearly subscription in the app', ['25 hours of new audio a month', 'Everything in Plus']],
 ] as const;
 

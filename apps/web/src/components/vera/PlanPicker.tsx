@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, friendlyError, useUsage } from "@/components/vera/shared";
 
 const PLANS = {
-  plus: { name: "Plus", hours: "8 hours a month", extra: "Two-host podcast", month: "€7.99", year: "€59" },
+  plus: { name: "Plus", hours: "8 hours a month", extra: "Two-host podcast and text download (Word)", month: "€7.99", year: "€59" },
   pro: { name: "Pro", hours: "25 hours a month", extra: "Everything in Plus", month: "€14.99", year: "€119" },
 } as const;
 type Plan = keyof typeof PLANS;

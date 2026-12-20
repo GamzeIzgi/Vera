@@ -111,6 +111,7 @@ export interface Usage {
   remainingSeconds: number | null;
   periodEndsAt: string | null;
   podcast: boolean;
+  textDownload: boolean;
   ocrPages: number;
   billing: {
     plan: 'plus' | 'pro' | null;
@@ -132,7 +133,7 @@ export function useUsage() {
   });
 }
 
-function fmtAllowance(seconds: number): string {
+export function fmtAllowance(seconds: number): string {
   const min = Math.max(0, Math.floor(seconds / 60));
   const h = Math.floor(min / 60);
   const m = min % 60;

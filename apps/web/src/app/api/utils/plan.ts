@@ -35,6 +35,8 @@ export interface PlanStatus {
   /** trial: when it ends; free: when the monthly allowance renews */
   periodEndsAt: string | null;
   podcast: boolean;
+  /** the text of a listen as a Word file */
+  textDownload: boolean;
   ocrPages: number;
   /** payments: whether they are switched on, and the user's subscription if any */
   billing: {
@@ -127,6 +129,7 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
       remainingSeconds: null,
       periodEndsAt: null,
       podcast: true,
+      textDownload: true,
       ocrPages: OCR_PAGES.unlimited,
       billing,
     };
@@ -156,6 +159,7 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
       remainingSeconds: Math.max(0, limit - used),
       periodEndsAt: end.toISOString(),
       podcast: true,
+      textDownload: true,
       ocrPages: OCR_PAGES[row.plan!],
       billing,
     };
@@ -174,6 +178,7 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
       remainingSeconds: Math.max(0, TRIAL_SECONDS - used),
       periodEndsAt: trialEnd.toISOString(),
       podcast: true,
+      textDownload: true,
       ocrPages: OCR_PAGES.trial,
       billing,
     };
@@ -194,6 +199,7 @@ export async function planStatus(userId: string, now = new Date()): Promise<Plan
     remainingSeconds: Math.max(0, FREE_MONTHLY_SECONDS - used),
     periodEndsAt: nextMonth.toISOString(),
     podcast: false,
+    textDownload: false,
     ocrPages: OCR_PAGES.free,
     billing,
   };

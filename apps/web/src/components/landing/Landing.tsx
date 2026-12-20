@@ -43,7 +43,7 @@ const PLANS = [
     name: "Trial week",
     price: "Free",
     note: "for 7 days after you sign up",
-    points: ["3 hours of new audio", "Every mode, including the two-host podcast", "Photos and scanned PDFs up to 30 pages"],
+    points: ["3 hours of new audio", "Every mode, including the two-host podcast", "Download the text as a Word file", "Photos and scanned PDFs up to 30 pages"],
   },
   {
     name: "Free",
@@ -55,7 +55,7 @@ const PLANS = [
     name: "Plus",
     price: "€7.99",
     note: "a month, or €59 a year. Coming soon",
-    points: ["8 hours of new audio a month", "Two-host podcast", "Photos and scanned PDFs up to 30 pages"],
+    points: ["8 hours of new audio a month", "Two-host podcast", "Download the text as a Word file", "Photos and scanned PDFs up to 30 pages"],
   },
   {
     name: "Pro",
@@ -85,6 +85,10 @@ const FAQ = [
   [
     "Can I listen offline?",
     "Yes, in the iPhone app. Save a listen for offline listening and play it with no connection, on a plane, in the underground or anywhere without signal. Making new audio needs an internet connection.",
+  ],
+  [
+    "Can I download the text?",
+    "Yes, in the trial week and with Plus or Pro. When all parts of a listen are ready, download the summary, the explanation or the full text as one Word file, in the language you listened in.",
   ],
   [
     "Is HeyVera free?",

@@ -8,10 +8,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   api,
+  fmtAllowance,
   fmtTime,
+  friendlyError,
   modeLabel,
   Shell,
   Card,
+  useUsage,
   type Mode,
 } from "@/components/vera/shared";
 
@@ -31,6 +34,8 @@ interface NarrationDetail {
 }
 
 const SPEEDS = [0.8, 1, 1.2, 1.5, 2];
+// "Prepare all parts" (for the text download) works on this many parts at a time.
+const PREPARE_AT_ONCE = 2;
 
 export default function PlayerPage() {
   const { id } = useParams<{ id: string }>();
@@ -88,6 +93,8 @@ export default function PlayerPage() {
 
   // Ask the server to generate the current and the next segment.
   // force=true also restarts a segment stuck in "generating".
+  // Set when the listener asked for the text: prepare every part, not only the next one.
+  const [prepareAll, setPrepareAll] = useState(false);
   // Set when the plan's allowance of new audio is used up (from the server).
   const [limitMsg, setLimitMsg] = useState<string | null>(null);
   const requestGenerate = useCallback(
@@ -148,7 +155,41 @@ export default function PlayerPage() {
     for (const i of [segmentIdx, segmentIdx + 1]) {
       if (segments[i]?.status === "pending") requestGenerate(i);
     }
-  }, [segments, segmentIdx, requestGenerate, lastEnd, limitMsg]);
+    if (!prepareAll) return;
+    for (const s of segments) {
+      if (requestedRef.current.size >= PREPARE_AT_ONCE) break;
+      if (s.status === "pending") requestGenerate(s.idx);
+    }
+  }, [segments, segmentIdx, requestGenerate, lastEnd, limitMsg, prepareAll]);
+
+  // ---- The text as a Word file: one file, when every part is ready ----
+  const usage = useUsage().data;
+  const [textBusy, setTextBusy] = useState(false);
+  const [textError, setTextError] = useState<string | null>(null);
+  const downloadText = async () => {
+    setTextBusy(true);
+    setTextError(null);
+    try {
+      const res = await fetch(`/api/narrations/${id}/text`, { credentials: "include" });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || `Error (${res.status})`);
+      }
+      const named = res.headers.get("content-disposition")?.match(/filename\*=UTF-8''([^;]+)/);
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = named ? decodeURIComponent(named[1]) : "HeyVera.docx";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) {
+      setTextError(friendlyError(e, "The text could not be downloaded."));
+    } finally {
+      setTextBusy(false);
+    }
+  };
 
   // Load a new audio source when the segment changes / becomes ready.
   useEffect(() => {
@@ -259,6 +300,15 @@ export default function PlayerPage() {
   const generating = segments.some(
     (s) => s.status === "pending" || s.status === "generating"
   );
+
+  const allReady = segments.length > 0 && readyCount === segments.length;
+  const failed = segments.some((s) => s.status === "error");
+  // Listening time the remaining parts will use, from the average of the ready ones.
+  const readySeconds = segments.reduce((n, s) => n + (s.status === "ready" ? s.duration || 0 : 0), 0);
+  const restSeconds = readyCount > 0 ? (readySeconds / readyCount) * (segments.length - readyCount) : 0;
+  const restTime = restSeconds >= 60 ? ` This uses about ${fmtAllowance(restSeconds)} of your listening time.` : "";
+  const textButton =
+    "mt-3 rounded-xl border-2 border-[var(--c-line)] px-4 py-2.5 text-[14px] font-bold hover:bg-[var(--c-surface2)] disabled:opacity-50";
 
   return (
     <Shell back="/library">
@@ -393,6 +443,47 @@ export default function PlayerPage() {
               Speed: {SPEEDS[speedIdx]}x
             </button>
           </Card>
+
+          {usage && segments.length > 0 && (
+            <Card className="mt-4">
+              <div className="text-[15px] font-bold">Text as a Word file</div>
+              {!usage.textDownload ? (
+                <p className="mt-1 text-[14px] text-[var(--c-muted)]">
+                  Download the text with Plus or Pro.{" "}
+                  <a href="/account#plans" className="font-bold underline">
+                    See plans
+                  </a>
+                </p>
+              ) : allReady ? (
+                <button onClick={() => void downloadText()} disabled={textBusy} className={textButton}>
+                  {textBusy ? "Downloading…" : "Download text"}
+                </button>
+              ) : limitMsg ? (
+                <p className="mt-1 text-[14px] text-[var(--c-muted)]">
+                  {limitMsg}{" "}
+                  <a href="/account#plans" className="font-bold underline">
+                    See plans
+                  </a>
+                </p>
+              ) : prepareAll ? (
+                <p className="mt-1 text-[14px] text-[var(--c-muted)]">
+                  {failed
+                    ? `${readyCount} of ${segments.length} parts are ready. Open the part marked "Error" and try it again.`
+                    : `Preparing all parts… ${readyCount} of ${segments.length} ready. Keep this page open.`}
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-[14px] text-[var(--c-muted)]">
+                    You can download it when all parts are ready ({readyCount} of {segments.length}).{restTime}
+                  </p>
+                  <button onClick={() => setPrepareAll(true)} className={textButton}>
+                    Prepare all parts
+                  </button>
+                </>
+              )}
+              {textError && <p className="mt-2 text-[14px] text-[var(--c-danger)]">{textError}</p>}
+            </Card>
+          )}
 
           <h2 className="mt-7 mb-1 text-[16px] font-bold text-[var(--c-muted)]">
             Parts

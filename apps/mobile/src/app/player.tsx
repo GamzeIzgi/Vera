@@ -3,7 +3,7 @@
  * (same rules as the website player), speed, 15 s back/forward, resume, lock screen.
  */
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Alert, Share } from 'react-native';
 import { useLocalSearchParams, Stack, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -19,23 +19,27 @@ import {
   AlertCircle,
   Circle,
   Download,
+  FileText,
   Smartphone,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { useRequireAuth } from '@/utils/auth/useAuth';
 import { useTheme } from '@/utils/theme';
-import { api, fmtTime, MODE_INFO, type Mode } from '@/utils/vera';
+import { api, fmtAllowance, fmtTime, MODE_INFO, useUsage, type Mode } from '@/utils/vera';
 import { Header } from '@/components/ui';
 import { downloadListen, localPartUri, useDownloads } from '@/utils/downloads';
 import { Directory, File, Paths } from 'expo-file-system';
 import { noteListened } from '@/utils/review';
+import { downloadText } from '@/utils/textFile';
 
 const SPEEDS = [0.8, 1.0, 1.2, 1.5, 2.0];
 // A part still "generating" this long after our last request ended was cut off.
 const STUCK_AFTER_MS = 120_000;
 // A ready part whose audio hasn't loaded after this long is fetched to the phone first.
 const LOAD_FALLBACK_MS = 10_000;
+// "Prepare all parts" (for the text) works on this many parts at a time.
+const PREPARE_AT_ONCE = 2;
 
 interface Segment {
   id: string;
@@ -248,6 +252,8 @@ export default function PlayerScreen() {
   const [inFlight, setInFlight] = useState<Record<number, number>>({});
   const [lastEnd, setLastEnd] = useState<Record<number, number>>({});
   const [limitMsg, setLimitMsg] = useState<string | null>(null);
+  // Set when the listener asked for the text: prepare every part, not only the next one.
+  const [prepareAll, setPrepareAll] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -306,7 +312,12 @@ export default function PlayerScreen() {
     for (const i of [segmentIdx, segmentIdx + 1]) {
       if (segments[i]?.status === 'pending') requestGenerate(i);
     }
-  }, [segments, segmentIdx, requestGenerate, lastEnd, limitMsg, offline]);
+    if (!prepareAll) return;
+    for (const s of segments) {
+      if (requestedRef.current.size >= PREPARE_AT_ONCE) break;
+      if (s.status === 'pending') requestGenerate(s.idx);
+    }
+  }, [segments, segmentIdx, requestGenerate, lastEnd, limitMsg, offline, prepareAll]);
 
   // Auto-advance to the next part when the current one ends
   useEffect(() => {
@@ -396,6 +407,56 @@ export default function PlayerScreen() {
     }
   }, [q.data, narrationId]);
 
+  // ---- The text as a Word file: one file, when every part is ready ----
+  const usage = useUsage().data;
+  const [textBusy, setTextBusy] = useState(false);
+  const onText = async () => {
+    if (!narrationId || !usage || textBusy) return;
+    if (!usage.textDownload) {
+      router.push('/plans' as never);
+      return;
+    }
+    const ready = segments.filter((s) => s.status === 'ready');
+    if (ready.length < segments.length) {
+      if (limitMsg) {
+        Alert.alert('Listening time used up', limitMsg);
+        return;
+      }
+      if (prepareAll) {
+        const failed = segments.some((s) => s.status === 'error');
+        Alert.alert(
+          failed ? 'A part could not be prepared' : 'Still preparing',
+          failed
+            ? 'Open the part marked with a red sign and tap Try again.'
+            : `${ready.length} of ${segments.length} parts are ready. Keep this screen open.`
+        );
+        return;
+      }
+      // Listening time the remaining parts will use, from the average of the ready ones.
+      const rest =
+        (ready.reduce((n, s) => n + (s.duration || 0), 0) / Math.max(1, ready.length)) *
+        (segments.length - ready.length);
+      Alert.alert(
+        'Prepare all parts?',
+        `The text is one file with every part, and ${ready.length} of ${segments.length} are ready.` +
+          (rest >= 60 ? ` Preparing the rest uses about ${fmtAllowance(rest)} of your listening time.` : ''),
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Prepare all', onPress: () => setPrepareAll(true) },
+        ]
+      );
+      return;
+    }
+    setTextBusy(true);
+    try {
+      await Share.share({ url: await downloadText(narrationId) });
+    } catch (e) {
+      Alert.alert('The text could not be downloaded', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setTextBusy(false);
+    }
+  };
+
   const confirmRemove = () =>
     Alert.alert('Remove download?', 'The saved audio is deleted from this phone. You can still stream it.', [
       { text: 'Cancel', style: 'cancel' },
@@ -422,6 +483,12 @@ export default function PlayerScreen() {
       ? `Explain · ${narration.style === 'podcast' ? 'Podcast' : 'Single narrator'}`
       : `${MODE_INFO[narration.mode]?.name ?? ''} · ${MODE_INFO[narration.mode]?.tr ?? ''}`
     : '';
+
+  const textLabel = !usage?.textDownload
+    ? 'Download text (Word) · Plus and Pro'
+    : readyCount < segments.length && prepareAll && !limitMsg
+      ? `Preparing the text… (${readyCount}/${segments.length} parts)`
+      : 'Download text (Word)';
 
   const segIcon = (s: Segment) => {
     if (s.status === 'ready') return <CheckCircle2 size={16} color={c.success} />;
@@ -625,6 +692,25 @@ export default function PlayerScreen() {
             </Text>
           </TouchableOpacity>
         ) : null}
+        {!offline && usage && segments.length > 0 && (
+          <TouchableOpacity
+            onPress={() => void onText()}
+            disabled={textBusy}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              padding: 11,
+              borderRadius: 14,
+              borderWidth: 1.5,
+              borderColor: c.line,
+            }}
+          >
+            {textBusy ? <ActivityIndicator color={c.accent} /> : <FileText size={18} color={c.accentText} />}
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{textLabel}</Text>
+          </TouchableOpacity>
+        )}
         {dlError && <Text style={{ color: c.danger, fontSize: 12, textAlign: 'center' }}>{dlError}</Text>}
       </View>
 

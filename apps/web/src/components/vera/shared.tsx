@@ -233,6 +233,7 @@ export interface Usage {
   remainingSeconds: number | null;
   periodEndsAt: string | null;
   podcast: boolean;
+  textDownload: boolean;
   ocrPages: number;
   billing: {
     enabled: boolean;
