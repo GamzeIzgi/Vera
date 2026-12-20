@@ -15,11 +15,13 @@ import {
   splitByPages,
 } from "@/app/api/utils/pages";
 import { renderImages } from "@/app/api/utils/images";
+import { after } from "next/server";
 import { randomUUID } from "crypto";
 import { isLanguage } from "@/app/api/utils/lang";
 import { documentLanguage } from "@/app/api/utils/doc-language";
 import { planStatus, limitMessage } from "@/app/api/utils/plan";
 import { partTitles, repeatedLines } from "@/app/api/utils/titles";
+import { improveTitles, needsAiTitles } from "@/app/api/utils/ai-titles";
 
 // One listen can have at most this many parts (~2 min each, so about 5 hours).
 // Longer requests get a clear message to choose pages instead of a timeout.
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
 
     // Verify document belongs to user and is ready
     const docs = await sql`
-      SELECT id, status, page_count FROM documents WHERE id = ${documentId} AND "userId" = ${userId}
+      SELECT id, status, page_count, file_type FROM documents WHERE id = ${documentId} AND "userId" = ${userId}
     `;
     if (docs.length === 0)
       return Response.json({ error: "Document not found" }, { status: 404 });
@@ -205,6 +207,12 @@ export async function POST(request: Request) {
                   ${segments.map((s) => s.title)}::text[], ${segments.map((s) => s.source)}::text[])
            AS t(id, idx, title, script)
     `;
+
+    // Better titles from each part's content, after the response (the listen doesn't wait).
+    if (mode !== "abstract" && needsAiTitles(docs[0].file_type)) {
+      const titled = segments.map((s) => ({ title: s.title, text: s.source ?? "" }));
+      after(() => improveTitles(narrationId, titled, narrationLanguage));
+    }
 
     return Response.json({ id: narrationId });
   } catch (e) {

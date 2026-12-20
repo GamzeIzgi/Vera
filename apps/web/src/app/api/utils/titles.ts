@@ -74,17 +74,28 @@ export function repeatedLines(texts: string[]): Set<string> {
   return out;
 }
 
+// A line followed by two more heading-like lines is a row of a list, table or chart
+// ("Nurses / Full stack engineers / Big data specialists"), not a heading.
+function startsList(lines: string[], i: number): boolean {
+  if (/^\d+(\.\d+)+\.?\s/.test(lines[i])) return false; // "2.1 Jobs" is a heading
+  // A row is heading-like and is not a sentence that wraps onto a lowercase line.
+  const row = (k: number) =>
+    k < lines.length && isGoodTitle(lines[k]) && !/^[\p{Ll}(,]/u.test(lines[k + 1] ?? "");
+  return row(i + 1) && row(i + 2);
+}
+
 // The first heading near the top of a text, or null.
 export function findHeading(text: string, repeated: Set<string> = new Set()): string | null {
   const lines = text
     .split("\n")
     .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith("[[P:") && !l.startsWith("[[IMG:"))
-    .slice(0, 8);
-  for (let i = 0; i < lines.length; i++) {
+    .filter((l) => l && !l.startsWith("[[P:") && !l.startsWith("[[IMG:"));
+  for (let i = 0; i < Math.min(lines.length, 8); i++) {
     const l = lines[i].replace(/\s+/g, " ");
     const next = lines[i + 1];
     if (!isGoodTitle(l) || repeated.has(normTitle(l))) continue;
+    // Once a list begins, the lines after it are its rows: no heading here.
+    if (startsList(lines, i)) return null;
     // A sentence wrapped by the PDF continues on the next line in lowercase → not a title.
     if (next && /^[a-zçğıöşüäàéèß(,]/.test(next)) continue;
     return l;
@@ -109,7 +120,7 @@ export function partTitles(
   repeated: Set<string>
 ): string[] {
   let last: string | null = null;
-  return parts.map(({ text, sectionTitle }, i) => {
+  const titles = parts.map(({ text, sectionTitle }, i) => {
     const heading = findHeading(text, repeated);
     if (heading) {
       last = heading;
@@ -127,5 +138,16 @@ export function partTitles(
     if (base && pages) return `${base} · ${pages}`;
     if (base) return `${base} (cont.)`;
     return pages || `Part ${i + 1}`;
+  });
+  return numberRepeats(titles);
+}
+
+// "Page 22", "Page 22" → "Page 22", "Page 22 (2)".
+export function numberRepeats(titles: string[]): string[] {
+  const seen = new Map<string, number>();
+  return titles.map((t) => {
+    const n = (seen.get(normTitle(t)) ?? 0) + 1;
+    seen.set(normTitle(t), n);
+    return n > 1 ? `${t} (${n})` : t;
   });
 }
