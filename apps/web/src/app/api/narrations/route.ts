@@ -168,7 +168,9 @@ export async function POST(request: Request) {
           // A part with nothing to say (e.g. only a picture while visuals are off) is skipped.
           const text = stripPageMarkers(part);
           const keep = imagesOn ? text.trim() !== "" : renderImages(text, "strip").trim() !== "";
-          if (keep) drafts.push({ text: part, sectionTitle: sec.title });
+          // A PDF's section titles are guesses too (chart rows in older uploads): not used.
+          const sectionTitle = docs[0].file_type === "pdf" ? "" : sec.title;
+          if (keep) drafts.push({ text: part, sectionTitle });
         }
       }
       if (drafts.length > MAX_PARTS) {

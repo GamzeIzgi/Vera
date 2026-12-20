@@ -121,6 +121,10 @@ export function partTitles(
 ): string[] {
   let last: string | null = null;
   const titles = parts.map(({ text, sectionTitle }, i) => {
+    const pages = pagesLabel(text);
+    // Only a picture: nothing to name it after, so the page is its name.
+    const words = text.replace(/\[\[(IMG|P):[^\]]*\]\]/g, "").trim();
+    if (!words && pages) return pages;
     const heading = findHeading(text, repeated);
     if (heading) {
       last = heading;
@@ -134,7 +138,6 @@ export function partTitles(
         ? sectionTitle.trim()
         : null;
     const base = last ?? sec;
-    const pages = pagesLabel(text);
     if (base && pages) return `${base} · ${pages}`;
     if (base) return `${base} (cont.)`;
     return pages || `Part ${i + 1}`;

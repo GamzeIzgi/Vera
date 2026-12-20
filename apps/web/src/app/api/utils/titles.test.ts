@@ -26,6 +26,13 @@ describe("guessed titles", () => {
   it("keeps a heading above a subheading and a paragraph", () => {
     expect(findHeading("Jobs outlook\nOverview\nEmployers were asked which job roles they\nexpect")).toBe("Jobs outlook");
   });
+  it("names a part that is only a picture after its page", () => {
+    const parts = [
+      { text: "[[P:23]]\nJobs outlook\nAs evidenced in the previous chapter, employers\nanticipate", sectionTitle: "" },
+      { text: "[[P:24]]\n[[IMG:https://x.dev/a.png]]", sectionTitle: "Security management specialists" },
+    ];
+    expect(partTitles(parts, new Set())).toEqual(["Jobs outlook", "Page 24"]);
+  });
   it("numbers parts of the same page", () => {
     const p = { text: "[[P:22]]\nand so on it goes.", sectionTitle: "Page 22" };
     expect(partTitles([p, p, p], new Set())[2]).toMatch(/\(3\)$/);
