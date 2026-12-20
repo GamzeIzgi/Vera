@@ -83,12 +83,47 @@ export async function textDocx(doc: {
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }
 
-// "Rapor: 2027/Q1" + "Summary" → "Rapor 2027 Q1 - Summary.docx"
-export function docxFileName(title: string, kind: string): string {
+// When the file was downloaded, in the listener's time zone (UTC, and said so, when it is
+// unknown): for the document, and for the file name (no colon, sorts by date).
+export function downloadStamp(
+  now: Date,
+  timeZone: string | null
+): { text: string; file: string } {
+  let zone = timeZone || "UTC";
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: zone });
+  } catch {
+    zone = "UTC";
+  }
+  const p: Record<string, string> = {};
+  for (const { type, value } of new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now))
+    p[type] = value;
+  const day = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(now);
+  return {
+    text: `${day}, ${p.hour}:${p.minute}${zone === "UTC" ? " UTC" : ""}`,
+    file: `${p.year}-${p.month}-${p.day} ${p.hour}.${p.minute}`,
+  };
+}
+
+// "Rapor: 2027/Q1" + "Summary" → "Rapor 2027 Q1 - Summary - 2026-12-20 14.43.docx"
+export function docxFileName(title: string, kind: string, stamp: string): string {
   const base = title
     .replace(/\.(pdf|docx?|pptx?|txt|md|rtf)$/i, "")
     .replace(/[^\p{L}\p{N}\p{M} ._-]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return `${[...base].slice(0, 80).join("").trim() || "HeyVera"} - ${kind}.docx`;
+  return `${[...base].slice(0, 80).join("").trim() || "HeyVera"} - ${kind} - ${stamp}.docx`;
 }

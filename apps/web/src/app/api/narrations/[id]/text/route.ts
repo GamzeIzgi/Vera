@@ -2,14 +2,14 @@ import sql from "@/app/api/utils/sql";
 import { getUserId } from "@/app/api/utils/authUser";
 import { planStatus } from "@/app/api/utils/plan";
 import { isLanguage, NOTHING_TO_READ } from "@/app/api/utils/lang";
-import { docxFileName, textDocx, type TextPart } from "@/app/api/utils/text-docx";
+import { docxFileName, downloadStamp, textDocx, type TextPart } from "@/app/api/utils/text-docx";
 
 const KIND: Record<string, string> = { read: "Text", explain: "Explained", abstract: "Summary" };
 
 // GET /api/narrations/[id]/text — the text of a listen as a Word file. Trial, Plus and
 // Pro; only when every part is ready, so nobody gets half a text.
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const userId = await getUserId();
@@ -59,17 +59,20 @@ export async function GET(
     const title = String(n.document_title || "Document");
     const kind = KIND[mode] ?? "Text";
     const languageName = new Intl.DisplayNames(["en"], { type: "language" }).of(language);
+    // Vercel adds the visitor's time zone to every request.
+    const stamp = downloadStamp(new Date(), request.headers.get("x-vercel-ip-timezone"));
     const subtitle = [
       n.style === "podcast" ? `${kind} (podcast)` : kind,
       languageName,
       n.pages ? `Pages ${n.pages}` : null,
+      `Downloaded ${stamp.text}`,
       "Made with HeyVera",
     ]
       .filter(Boolean)
       .join(" · ");
 
     const file = await textDocx({ title, subtitle, language, parts });
-    const name = docxFileName(title, kind);
+    const name = docxFileName(title, kind, stamp.file);
     return new Response(new Uint8Array(file), {
       headers: {
         "Content-Type":
