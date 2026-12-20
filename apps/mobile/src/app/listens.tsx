@@ -8,9 +8,10 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Play, Smartphone } from 'lucide-react-native';
 import { useRequireAuth } from '@/utils/auth/useAuth';
+import { useAuthStore } from '@/utils/auth/store';
 import { useTheme } from '@/utils/theme';
 import { useNarrations } from '@/utils/vera';
-import { useDownloads } from '@/utils/downloads';
+import { belongsTo, useDownloads } from '@/utils/downloads';
 import { Chip, Header, Select } from '@/components/ui';
 import { ListenRow } from '@/components/ListenRow';
 
@@ -20,6 +21,7 @@ export default function ListensScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ documentId?: string; saved?: string }>();
   const { isAuthenticated, isReady } = useRequireAuth();
+  const userId = useAuthStore((s) => s.auth?.user?.id);
   const q = useNarrations();
   const loadDownloads = useDownloads((s) => s.load);
   const downloads = useDownloads((s) => s.items);
@@ -38,7 +40,9 @@ export default function ListensScreen() {
   }, [all]);
 
   const list = all.filter((n) => (doc === 'all' || n.document_id === doc) && (!onlySaved || downloads[n.id]));
-  const offlineList = Object.values(downloads).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  const offlineList = Object.values(downloads)
+    .filter((l) => belongsTo(l, userId))
+    .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 
   if (!isReady || !isAuthenticated) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 

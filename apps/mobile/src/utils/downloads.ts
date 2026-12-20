@@ -6,6 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import { create } from 'zustand';
+import { useAuthStore } from '@/utils/auth/store';
 
 const KEY = 'vera-downloads';
 
@@ -24,6 +25,7 @@ export interface SavedListen {
   parts: SavedPart[];
   totalParts: number;
   savedAt: string;
+  userId?: string | null; // whose listen it is (missing in copies saved before 1.0.3)
 }
 
 interface DownloadsState {
@@ -33,8 +35,15 @@ interface DownloadsState {
   load: () => Promise<void>;
   save: (listen: SavedListen) => Promise<void>;
   remove: (narrationId: string) => Promise<void>;
+  /** Removes copies of listens that are no longer in the account (deleted on the website,
+   *  or together with their document). `fetchedAt`: when the account's list arrived. */
+  prune: (existingIds: string[], fetchedAt: number, userId: string) => Promise<void>;
   setProgress: (narrationId: string, n: number | null) => void;
 }
+
+/** Copies of another account on the same phone are neither shown nor removed. */
+export const belongsTo = (l: SavedListen, userId: string | null | undefined) =>
+  !l.userId || !userId || l.userId === userId;
 
 const folder = (narrationId: string) => new Directory(Paths.document, 'downloads', narrationId);
 
@@ -66,6 +75,15 @@ export const useDownloads = create<DownloadsState>((set, get) => ({
     set({ items });
     await AsyncStorage.setItem(KEY, JSON.stringify(items));
   },
+  prune: async (existingIds, fetchedAt, userId) => {
+    const ids = new Set(existingIds);
+    for (const l of Object.values(get().items)) {
+      if (ids.has(l.narrationId) || !belongsTo(l, userId)) continue;
+      // Saved around or after the time of the list: the list may not know it yet.
+      if (Date.parse(l.savedAt) > fetchedAt - 60_000) continue;
+      await get().remove(l.narrationId);
+    }
+  },
   setProgress: (narrationId, n) =>
     set((s) => {
       const progress = { ...s.progress };
@@ -85,7 +103,7 @@ export function localPartUri(listen: SavedListen | undefined, idx: number): stri
 
 /** Downloads every ready part (skips ones already saved). */
 export async function downloadListen(
-  meta: Omit<SavedListen, 'parts' | 'savedAt'>,
+  meta: Omit<SavedListen, 'parts' | 'savedAt' | 'userId'>,
   segments: { idx: number; title: string; duration: number | null; audio_url: string | null; status: string }[]
 ): Promise<SavedListen> {
   const store = useDownloads.getState();
@@ -105,7 +123,12 @@ export async function downloadListen(
     parts.push({ idx: s.idx, title: s.title, duration: s.duration, file: name });
     store.setProgress(meta.narrationId, ++n);
   }
-  const listen: SavedListen = { ...meta, parts, savedAt: new Date().toISOString() };
+  const listen: SavedListen = {
+    ...meta,
+    parts,
+    savedAt: new Date().toISOString(),
+    userId: useAuthStore.getState().auth?.user?.id ?? null,
+  };
   await store.save(listen);
   store.setProgress(meta.narrationId, null);
   return listen;

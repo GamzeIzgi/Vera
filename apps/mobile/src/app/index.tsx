@@ -25,7 +25,7 @@ import { useAuth } from '@/utils/auth/useAuth';
 import { appleSignInAvailable, signInWithApple, signInWithGoogle } from '@/utils/auth/social';
 import { useTheme } from '@/utils/theme';
 import { api, FILE_TYPE_LABEL, PAGED_TYPES, useNarrations } from '@/utils/vera';
-import { useDownloads } from '@/utils/downloads';
+import { belongsTo, useDownloads } from '@/utils/downloads';
 import { ListenRow } from '@/components/ListenRow';
 import { ErrorBox, PrimaryButton, UsageNote } from '@/components/ui';
 import { AboutSections, Hero, LogoMark } from '@/components/About';
@@ -163,6 +163,14 @@ export default function LibraryScreen() {
   useEffect(() => {
     void loadDownloads();
   }, [loadDownloads]);
+  // Copies on the phone follow the account: a deleted listen goes from here too.
+  const downloadsLoaded = useDownloads((st) => st.loaded);
+  const pruneDownloads = useDownloads((st) => st.prune);
+  const userId = auth?.user?.id;
+  useEffect(() => {
+    if (!downloadsLoaded || !userId || !narrationsQuery.data) return;
+    void pruneDownloads(narrationsQuery.data.map((n) => n.id), narrationsQuery.dataUpdatedAt, userId);
+  }, [downloadsLoaded, userId, narrationsQuery.data, narrationsQuery.dataUpdatedAt, pruneDownloads]);
 
   const openMode = useCallback(
     (id: string) => router.push({ pathname: '/mode' as never, params: { documentId: id } }),
@@ -335,7 +343,12 @@ export default function LibraryScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
+              // The document's listens, saved on this phone, go with it.
+              const copies = Object.values(useDownloads.getState().items).filter((l) =>
+                kind === 'documents' ? l.documentId === id : l.narrationId === id
+              );
               await api(`/api/${kind}/${id}`, { method: 'DELETE' });
+              for (const l of copies) await useDownloads.getState().remove(l.narrationId);
             } catch (e) {
               setError(e instanceof Error ? e.message : 'Could not delete');
             }
@@ -353,7 +366,7 @@ export default function LibraryScreen() {
   const docs = docsQuery.data || [];
   const allNarrations = narrationsQuery.data || [];
   const narrations = allNarrations.slice(0, 3);
-  const savedCount = Object.keys(downloads).length;
+  const savedCount = Object.values(downloads).filter((l) => belongsTo(l, userId)).length;
   const offline = docsQuery.isError && !docsQuery.data;
   const listensPerDoc = new Map<string, number>();
   for (const n of allNarrations) listensPerDoc.set(n.document_id, (listensPerDoc.get(n.document_id) ?? 0) + 1);
