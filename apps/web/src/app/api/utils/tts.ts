@@ -3,13 +3,12 @@ import {
   RETRY_DELAYS_MS,
   sleep,
 } from "@/app/api/utils/llm";
+import { sliceScript, voiceSlices, joinPcm } from "./speech-slices";
 // TTS provider — swap providers here. Default: Google Gemini TTS.
 // Uses TTS_API_KEY from project secrets.
 //
-// Gemini TTS returns RAW PCM (16-bit, mono, 24000 Hz). We chunk the script
-// (max 2500 chars, never splitting a HOST_A:/HOST_B: line), call TTS per
-// chunk, concatenate the PCM, wrap it in a 44-byte WAV header and upload as
-// audio/wav.
+// Gemini TTS returns RAW PCM (16-bit, mono, 24000 Hz). The script is cut into slices
+// that are voiced at the same time (speech-slices.ts); the joined PCM becomes one MP3.
 
 const PRIMARY_TTS_MODEL = "gemini-3.8-flash-tts";
 // Model ids checked against Google's model list (Nov 2026).
@@ -130,6 +129,7 @@ async function callGeminiTts(
       lastError = new Error(
         `Gemini TTS error ${res.status} (${model}): ${body.slice(0, 300)}`
       );
+      console.warn(`[timing] TTS model ${model} answered ${res.status}`);
       // Unavailable model, or still overloaded after retries → try the next model
       if (
         model !== models[models.length - 1] &&
@@ -151,6 +151,26 @@ async function callGeminiTts(
   throw lastError || new Error("All TTS models failed");
 }
 
+async function voiceScript(
+  script: string,
+  dialogue: boolean,
+  speechConfig: object,
+  instruction: string | null
+): Promise<{ mp3: Buffer; duration: number }> {
+  // A slice without a place to cut can still be too long for one call → chunkScript.
+  const slices = sliceScript(script, dialogue).flatMap((s) => chunkScript(s));
+  const t0 = Date.now();
+  const pcmParts = await voiceSlices(slices, (s) => callGeminiTts(s, speechConfig, instruction));
+  const t1 = Date.now();
+  const pcm = joinPcm(pcmParts, SAMPLE_RATE);
+  const duration = pcm.length / (SAMPLE_RATE * 2);
+  const mp3 = pcmToMp3(pcm, SAMPLE_RATE);
+  console.log(
+    `[timing] speech ${t1 - t0} ms, mp3 ${Date.now() - t1} ms, slices ${slices.length}, audio ${Math.round(duration)} s`
+  );
+  return { mp3, duration };
+}
+
 // Single-speaker TTS. Returns MP3 buffer + duration in seconds.
 export async function synthesizeSpeech(
   text: string,
@@ -165,14 +185,7 @@ export async function synthesizeSpeech(
   // the text. The text is sent as it is; the prebuilt voice is already calm and clear.
   const instruction = null;
 
-  const chunks = chunkScript(text);
-  const pcmParts: Buffer[] = [];
-  for (const chunk of chunks) {
-    const pcm = await callGeminiTts(chunk, speechConfig, instruction);
-    pcmParts.push(pcm);
-  }
-  const allPcm = Buffer.concat(pcmParts);
-  return { mp3: pcmToMp3(allPcm, SAMPLE_RATE), duration: allPcm.length / (SAMPLE_RATE * 2) };
+  return voiceScript(text, false, speechConfig, instruction);
 }
 
 // Multi-speaker TTS for Podcast style. Script contains "HOST_A: ..." / "HOST_B: ..." lines.
@@ -196,14 +209,7 @@ export async function synthesizeDialogue(
     },
   };
 
-  const chunks = chunkScript(script);
-  const pcmParts: Buffer[] = [];
-  for (const chunk of chunks) {
-    const pcm = await callGeminiTts(chunk, speechConfig, null);
-    pcmParts.push(pcm);
-  }
-  const allPcm = Buffer.concat(pcmParts);
-  return { mp3: pcmToMp3(allPcm, SAMPLE_RATE), duration: allPcm.length / (SAMPLE_RATE * 2) };
+  return voiceScript(script, true, speechConfig, null);
 }
 import { exportFetch as exportFetch } from "../../../lib/export-server-fetch";
 import { pcmToMp3 } from "./mp3";

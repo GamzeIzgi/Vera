@@ -484,6 +484,7 @@ export async function generateSegment(
       if (pendingImages.length > 0) {
         const kind = narration.file_type === "pdf" ? "page" : "picture";
         const batch = pendingImages.slice(0, DESCRIBE_BATCH);
+        const describeStart = Date.now();
         const descriptions = await Promise.all(
           batch.map(async (url) => {
             try {
@@ -496,6 +497,9 @@ export async function generateSegment(
               return "SKIP";
             }
           })
+        );
+        console.log(
+          `[timing] part ${idx} visuals ${batch.length} in ${Date.now() - describeStart} ms`
         );
         let updatedSource = stored;
         for (let k = 0; k < batch.length; k++) {
@@ -576,10 +580,12 @@ export async function generateSegment(
         );
         const llmOpts = { maxTokens: mode === "abstract" ? 4096 : 8192 };
         // STEP 1: LLM script, saved; audio is made in the next call.
+        const writeStart = Date.now();
         const written = images.length
           ? await generateTextWithImages(prompt, images, llmOpts)
           : await generateText(prompt, llmOpts);
         if (!written.trim()) throw new Error("The AI returned an empty text");
+        console.log(`[timing] part ${idx} script (${mode}) ${Date.now() - writeStart} ms`);
 
         if (mode === "abstract") {
           // Split the summary into short segments (one TTS call each).
@@ -626,7 +632,9 @@ export async function generateSegment(
         ? await synthesizeDialogue(script, language)
         : await synthesizeSpeech(script, language);
 
+    const uploadStart = Date.now();
     const up = await upload({ buffer: audio.mp3, contentType: "audio/mpeg" });
+    console.log(`[timing] part ${idx} upload ${Date.now() - uploadStart} ms`);
     if ("error" in up) throw new Error(`Audio upload failed: ${up.error}`);
 
     await sql`
