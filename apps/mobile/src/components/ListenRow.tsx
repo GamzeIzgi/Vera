@@ -7,7 +7,7 @@ import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Play, Smartphone, Trash2 } from 'lucide-react-native';
 import { useTheme } from '@/utils/theme';
-import { api, fmtTime, langName, listenLabel, type NarrationItem } from '@/utils/vera';
+import { api, fmtTime, langName, listenLabel, niceTitle, type NarrationItem } from '@/utils/vera';
 import { useDownloads } from '@/utils/downloads';
 
 const fmtDay = (iso: string) =>
@@ -30,7 +30,16 @@ export function ListenRow({ n, showDocument = true }: { n: NarrationItem; showDo
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          await api(`/api/narrations/${n.id}`, { method: 'DELETE' }).catch(() => {});
+          try {
+            await api(`/api/narrations/${n.id}`, { method: 'DELETE' });
+          } catch (e) {
+            const message = e instanceof Error ? e.message : 'Please try again.';
+            // Already gone from the account: only the copy on the phone is left to delete.
+            if (!/not found/i.test(message)) {
+              Alert.alert('The listen was not deleted', message);
+              return;
+            }
+          }
           await removeDownload(n.id);
           void queryClient.invalidateQueries({ queryKey: ['narrations'] });
         },
@@ -45,7 +54,7 @@ export function ListenRow({ n, showDocument = true }: { n: NarrationItem; showDo
       <View style={{ flex: 1 }}>
         {showDocument && (
           <Text numberOfLines={2} style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>
-            {n.document_title}
+            {niceTitle(n.document_title)}
           </Text>
         )}
         <Text style={{ color: showDocument ? c.muted : c.text, fontSize: showDocument ? 13 : 15, marginTop: 2, fontWeight: showDocument ? '400' : '600' }}>

@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { useRequireAuth } from '@/utils/auth/useAuth';
 import { useTheme } from '@/utils/theme';
-import { api, fmtAllowance, fmtTime, MODE_INFO, useUsage, type Mode } from '@/utils/vera';
+import { api, fmtAllowance, fmtTime, isNoConnection, MODE_INFO, niceTitle, useUsage, type Mode } from '@/utils/vera';
 import { Header } from '@/components/ui';
 import { downloadListen, localPartUri, useDownloads } from '@/utils/downloads';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -97,7 +97,8 @@ export default function PlayerScreen() {
   const saved = useDownloads((st) => (narrationId ? st.items[narrationId] : undefined));
   const dlProgress = useDownloads((st) => (narrationId ? st.progress[narrationId] : undefined));
   const removeDownload = useDownloads((st) => st.remove);
-  const offline = !q.data && q.isError && !!saved;
+  // Also when the connection goes while the player is open: the saved copy just plays on.
+  const offline = q.isError && !!saved && (!q.data || isNoConnection(q.error));
 
   const data: NarrationDetail | undefined = useMemo(() => {
     if (q.data) return q.data;
@@ -503,7 +504,7 @@ export default function PlayerScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
       <Header
-        title={narration?.document_title || modeLabel}
+        title={narration?.document_title ? niceTitle(narration.document_title) : modeLabel}
         subtitle={
           generating ? `${modeLabel} · preparing parts… (${readyCount}/${segments.length})` : modeLabel
         }
@@ -560,7 +561,7 @@ export default function PlayerScreen() {
             </TouchableOpacity>
           </View>
         )}
-        {!audioUri && current && limitMsg && (
+        {!audioUri && current && limitMsg && !offline && (
           <View style={{ marginTop: 14, backgroundColor: c.accentSoft, borderRadius: 12, padding: 12 }}>
             <Text style={{ color: c.text, fontSize: 14 }}>{limitMsg}</Text>
             <TouchableOpacity onPress={() => router.push('/plans' as never)} style={{ marginTop: 8 }}>
@@ -568,7 +569,12 @@ export default function PlayerScreen() {
             </TouchableOpacity>
           </View>
         )}
-        {!audioUri && current && !limitMsg && (
+        {!audioUri && current && offline && (
+          <Text style={{ color: c.muted, fontSize: 14, marginTop: 14, textAlign: 'center' }}>
+            This part is not saved on this phone. Connect to the internet to listen to it.
+          </Text>
+        )}
+        {!audioUri && current && !limitMsg && !offline && (
           <Text style={{ color: c.warning, fontSize: 14, marginTop: 14, textAlign: 'center' }}>
             {current.status === 'error'
               ? 'This part could not be prepared.'
@@ -579,7 +585,7 @@ export default function PlayerScreen() {
                   : `Preparing this part… ${waitedSec > 0 ? `(${waitedSec} s)` : ''}`}
           </Text>
         )}
-        {!audioUri && current && !limitMsg && (current.status === 'error' || stuck) && (
+        {!audioUri && current && !limitMsg && !offline && (current.status === 'error' || stuck) && (
           <TouchableOpacity
             onPress={() => requestGenerate(current.idx, true)}
             style={{ marginTop: 10, backgroundColor: c.warning, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 9 }}

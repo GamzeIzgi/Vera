@@ -24,7 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/utils/auth/useAuth';
 import { appleSignInAvailable, signInWithApple, signInWithGoogle } from '@/utils/auth/social';
 import { useTheme } from '@/utils/theme';
-import { api, FILE_TYPE_LABEL, PAGED_TYPES, useNarrations } from '@/utils/vera';
+import { api, FILE_TYPE_LABEL, PAGED_TYPES, useNarrations, niceTitle } from '@/utils/vera';
 import { belongsTo, useDownloads } from '@/utils/downloads';
 import { ListenRow } from '@/components/ListenRow';
 import { ErrorBox, PrimaryButton, UsageNote } from '@/components/ui';
@@ -559,13 +559,17 @@ export default function LibraryScreen() {
                         justifyContent: 'center',
                       }}
                     >
-                      <Text style={{ color: c.accentText, fontSize: 11, fontWeight: '800' }}>
+                      <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={{ color: c.accentText, fontSize: 11, fontWeight: '800', paddingHorizontal: 5 }}
+                      >
                         {FILE_TYPE_LABEL[d.file_type] ?? d.file_type.toUpperCase()}
                       </Text>
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text numberOfLines={2} style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>
-                        {d.title}
+                        {niceTitle(d.title)}
                       </Text>
                       <Text style={{ color: c.muted, fontSize: 13, marginTop: 2 }}>
                         {d.page_count}{' '}

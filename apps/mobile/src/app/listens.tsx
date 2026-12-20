@@ -10,7 +10,7 @@ import { Play, Smartphone } from 'lucide-react-native';
 import { useRequireAuth } from '@/utils/auth/useAuth';
 import { useAuthStore } from '@/utils/auth/store';
 import { useTheme } from '@/utils/theme';
-import { useNarrations } from '@/utils/vera';
+import { niceTitle, useNarrations } from '@/utils/vera';
 import { belongsTo, useDownloads } from '@/utils/downloads';
 import { Chip, Header, Select } from '@/components/ui';
 import { ListenRow } from '@/components/ListenRow';
@@ -35,7 +35,7 @@ export default function ListensScreen() {
   const all = q.data ?? [];
   const docOptions = useMemo(() => {
     const seen = new Map<string, string>();
-    for (const n of all) if (!seen.has(n.document_id)) seen.set(n.document_id, n.document_title);
+    for (const n of all) if (!seen.has(n.document_id)) seen.set(n.document_id, niceTitle(n.document_title));
     return [{ value: 'all', label: 'All documents' }, ...[...seen].map(([value, label]) => ({ value, label }))];
   }, [all]);
 
@@ -67,7 +67,7 @@ export default function ListensScreen() {
               >
                 <Smartphone size={18} color={c.success} />
                 <View style={{ flex: 1 }}>
-                  <Text numberOfLines={2} style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>{s.documentTitle}</Text>
+                  <Text numberOfLines={2} style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>{niceTitle(s.documentTitle)}</Text>
                   <Text style={{ color: c.muted, fontSize: 13 }}>{s.label} · {s.parts.length} parts</Text>
                 </View>
                 <Play size={20} color={c.accentText} />

@@ -5,6 +5,13 @@ import { useQuery } from '@tanstack/react-query';
 import { authFetch } from '@/utils/auth/getSession';
 import { useAuthStore } from '@/utils/auth/store';
 
+const NO_CONNECTION = 'No connection. Check your internet and try again.';
+export const isNoConnection = (e: unknown) => e instanceof Error && e.message === NO_CONNECTION;
+
+/** "Jobs_Report_2027" → "Jobs Report 2027": file names without spaces break mid-word. */
+export const niceTitle = (title: string) =>
+  /\s/.test(title.trim()) ? title : title.replace(/_+/g, ' ').trim() || title;
+
 /** Calls the web API with the signed-in user's token; throws with the server's message. */
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
@@ -13,7 +20,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await authFetch(path, { ...init, headers });
   } catch {
-    throw new Error('No connection. Check your internet and try again.');
+    throw new Error(NO_CONNECTION);
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
