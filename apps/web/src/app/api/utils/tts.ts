@@ -3,11 +3,13 @@ import {
   RETRY_DELAYS_MS,
   sleep,
 } from "@/app/api/utils/llm";
+import { pcmFromAnswer } from "./tts-audio";
 import { sliceScript, voiceSlices, joinPcm } from "./speech-slices";
 // TTS provider — swap providers here. Default: Google Gemini TTS.
 // Uses TTS_API_KEY from project secrets.
 //
-// Gemini TTS returns RAW PCM (16-bit, mono, 24000 Hz). The script is cut into slices
+// Gemini TTS returns 16-bit mono 24000 Hz sound (a WAV file since 3.8, raw PCM before;
+// tts-audio.ts takes the samples out of either). The script is cut into slices
 // that are voiced at the same time (speech-slices.ts); the joined PCM becomes one MP3.
 
 const PRIMARY_TTS_MODEL = "gemini-3.8-flash-tts";
@@ -145,7 +147,7 @@ async function callGeminiTts(
     );
     const base64 = part?.inlineData?.data;
     if (!base64) throw new Error("Gemini TTS returned no audio");
-    return Buffer.from(base64, "base64"); // raw PCM
+    return pcmFromAnswer(Buffer.from(base64, "base64"), SAMPLE_RATE);
   }
 
   throw lastError || new Error("All TTS models failed");
