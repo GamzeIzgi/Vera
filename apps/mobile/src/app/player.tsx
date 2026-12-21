@@ -21,6 +21,7 @@ import {
   Download,
   FileText,
   Smartphone,
+  Plane,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
@@ -506,7 +507,7 @@ export default function PlayerScreen() {
       <Header
         title={narration?.document_title ? niceTitle(narration.document_title) : modeLabel}
         subtitle={
-          generating ? `${modeLabel} · preparing parts… (${readyCount}/${segments.length})` : modeLabel
+          offline ? `${modeLabel} · saved on this phone` : generating ? `${modeLabel} · preparing parts… (${readyCount}/${segments.length})` : modeLabel
         }
         right={
           <TouchableOpacity
@@ -520,6 +521,30 @@ export default function PlayerScreen() {
         }
       />
 
+      {offline && (
+        <View style={{ alignItems: 'center', paddingHorizontal: 24, paddingTop: 4 }}>
+          <View
+            accessibilityRole="text"
+            accessibilityLabel="Offline mode. Playing from this phone."
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              paddingVertical: 6,
+              paddingHorizontal: 14,
+              borderRadius: 999,
+              borderWidth: 1.5,
+              borderColor: c.accent,
+              backgroundColor: c.accentSoft,
+            }}
+          >
+            <Plane size={16} color={c.accentText} />
+            <Text style={{ color: c.accentText, fontSize: 13, fontWeight: '700' }}>
+              Offline mode · playing from this phone
+            </Text>
+          </View>
+        </View>
+      )}
       {q.isError && !offline && (
         <Text style={{ color: c.danger, paddingHorizontal: 24 }}>{(q.error as Error).message}</Text>
       )}
@@ -652,11 +677,6 @@ export default function PlayerScreen() {
       </View>
 
       <View style={{ paddingHorizontal: 20, paddingBottom: 12, gap: 6 }}>
-        {offline && (
-          <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center' }}>
-            You are offline. Playing the copy saved on this phone.
-          </Text>
-        )}
         {dlProgress !== undefined ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}>
             <ActivityIndicator color={c.accent} />
