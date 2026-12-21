@@ -1,6 +1,7 @@
 // Segment generation: LLM script -> TTS -> upload -> save. Called on demand
 // from POST /api/narrations/[id]/generate for one segment at a time.
 
+import { listenerMessage, warnOwnerIfNeeded } from "./ai-errors";
 import sql from "./sql";
 import { generateText, generateTextWithImages, describeImage } from "./llm";
 import { undescribedImages, renderImages, imageMarker } from "./images";
@@ -648,13 +649,14 @@ export async function generateSegment(
     return { result: "ready" };
   } catch (e) {
     console.error(`Segment ${idx} generation error`, e);
+    await warnOwnerIfNeeded(e);
     await sql`UPDATE narration_segments SET status = 'error' WHERE id = ${segmentId}`.catch(
       () => {}
     );
     await updateNarrationStatus(narrationId).catch(() => {});
     return {
       result: "error",
-      error: e instanceof Error ? e.message : String(e),
+      error: listenerMessage(e),
     };
   }
 }

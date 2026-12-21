@@ -10,6 +10,7 @@ import { generateText } from "./llm";
 import type { Language } from "./lang";
 import { stripPageMarkers } from "./pages";
 import { numberRepeats } from "./titles";
+import { warnOwnerIfNeeded } from "./ai-errors";
 
 const MAX_EXCERPT = 700; // characters of each part shown to the LLM
 const MAX_TOTAL = 60000; // all excerpts together, for very long listens
@@ -83,5 +84,6 @@ export async function improveTitles(
     `;
   } catch (e) {
     console.warn("AI titles skipped", narrationId, e);
+    await warnOwnerIfNeeded(e);
   }
 }

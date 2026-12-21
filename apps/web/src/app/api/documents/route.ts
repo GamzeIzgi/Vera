@@ -31,6 +31,8 @@ import {
   BlockedUrlError,
 } from "@/lib/public-fetch";
 
+import { BUSY_MESSAGE, listenerMessage, warnOwnerIfNeeded } from "@/app/api/utils/ai-errors";
+
 // A clear explanation for common extraction failures.
 function extractionMessage(e: unknown, fileType: string): string {
   const detail = e instanceof Error ? e.message : String(e);
@@ -42,6 +44,7 @@ function extractionMessage(e: unknown, fileType: string): string {
     return "The PowerPoint file could not be opened. It may be damaged or in the old .ppt format; save it as .pptx and try again.";
   if (fileType === "docx" && /zip|central directory|end of data|corrupt|not a Word/i.test(detail))
     return "The Word file could not be opened. It may be damaged or in the old .doc format; save it as .docx and try again.";
+  if (listenerMessage(e) === BUSY_MESSAGE) return BUSY_MESSAGE;
   return `Could not extract the text of the document (${detail.slice(0, 160)}).`;
 }
 
@@ -405,6 +408,7 @@ export async function POST(request: Request) {
     } catch (e) {
       console.error("Extraction error", e);
       status = "error";
+      await warnOwnerIfNeeded(e);
       errorMessage = extractionMessage(e, fileType);
     }
 
