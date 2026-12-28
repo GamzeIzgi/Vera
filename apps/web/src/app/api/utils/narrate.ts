@@ -26,6 +26,7 @@ import {
 } from "./lang";
 import { documentLanguage } from "./doc-language";
 import { planStatus, limitMessage, recordUsage } from "./plan";
+import { claimPart } from "./turns";
 
 // Length targets for Explain mode, as a share of the original section length.
 const LENGTH_SHARE: Record<string, string> = {
@@ -394,16 +395,12 @@ export async function generateSegment(
   result: "ready" | "scripted" | "error" | "busy" | "limit";
   error?: string;
 }> {
-  const claimed = (await sql`
-    UPDATE narration_segments SET status = 'generating'
-    WHERE "narrationId" = ${narrationId} AND idx = ${idx}
-      AND (status IN ('pending', 'error') OR (${force} AND status = 'generating'))
-    RETURNING id, title, script
-  `) as unknown as { id: string; title: string; script: string | null }[];
-  if (claimed.length === 0) return { result: "busy" };
+  // At most a few parts of a listen are in work at once; the others wait here.
+  const claimed = await claimPart(narrationId, idx, force);
+  if (!claimed) return { result: "busy" };
 
-  const segmentId = claimed[0].id;
-  const stored = claimed[0].script;
+  const segmentId = claimed.id;
+  const stored = claimed.script;
 
   try {
     const narrations = await sql`
@@ -444,7 +441,7 @@ export async function generateSegment(
       script = stored.slice(SCRIPT_MARK.length);
     } else {
       // Source text for this segment
-      let sectionTitle: string = claimed[0].title || "Section";
+      let sectionTitle: string = claimed.title || "Section";
       let content: string;
       if (mode === "abstract") {
         const allSections = (await sql`

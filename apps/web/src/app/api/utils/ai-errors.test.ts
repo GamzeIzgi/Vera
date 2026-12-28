@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 const sent: unknown[] = [];
 let recent = false;
-vi.mock("./sql", () => ({ default: vi.fn(async (q: TemplateStringsArray) => (q.join("").includes("SELECT") && recent ? [1] : [])) }));
+vi.mock("./sql", () => ({ default: vi.fn(async (q: TemplateStringsArray) => (q.join("").includes("INSERT") && !recent ? [1] : [])) }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(async (e: unknown) => sent.push(e)) }));
 import { BUSY_MESSAGE, listenerMessage, warnOwnerIfNeeded } from "./ai-errors";
 

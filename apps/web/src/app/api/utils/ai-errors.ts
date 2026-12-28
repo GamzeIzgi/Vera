@@ -25,13 +25,14 @@ export async function warnOwnerIfNeeded(e: unknown): Promise<void> {
   const daily = /error 429 \(all models, daily limit\)/.test(msg);
   if (/error 429\b/.test(msg) ? !daily : !OWNER_FIX.test(msg)) return;
   try {
-    const recent = await sql`
-      SELECT 1 FROM email_log
-      WHERE "userId" = 'system' AND kind = 'ai-service-alert' AND sent_at > now() - interval '6 hours'
-      LIMIT 1
+    // One row per kind (primary key): its time is moved on, and whoever moves it sends.
+    const mine = await sql`
+      INSERT INTO email_log ("userId", kind, sent_at) VALUES ('system', 'ai-service-alert', now())
+      ON CONFLICT ("userId", kind) DO UPDATE SET sent_at = now()
+        WHERE email_log.sent_at <= now() - interval '6 hours'
+      RETURNING 1
     `;
-    if (recent.length > 0) return;
-    await sql`INSERT INTO email_log ("userId", kind) VALUES ('system', 'ai-service-alert')`;
+    if (mine.length === 0) return;
     const to = process.env.ALERT_EMAIL || "info@heyvera.live";
     const credits = !daily && /402|credits/i.test(msg);
     const what = daily

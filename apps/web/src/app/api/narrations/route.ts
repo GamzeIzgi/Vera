@@ -21,6 +21,7 @@ import { isLanguage } from "@/app/api/utils/lang";
 import { documentLanguage } from "@/app/api/utils/doc-language";
 import { planStatus, limitMessage } from "@/app/api/utils/plan";
 import { partTitles, repeatedLines } from "@/app/api/utils/titles";
+import { forListening } from "@/app/api/utils/references";
 import { improveTitles, needsAiTitles } from "@/app/api/utils/ai-titles";
 
 // One listen can have at most this many parts (~2 min each, so about 5 hours).
@@ -146,7 +147,9 @@ export async function POST(request: Request) {
         SELECT title, content FROM document_sections
         WHERE "documentId" = ${documentId} ORDER BY idx
       `) as unknown as { title: string; content: string }[];
-      const sections = filterSectionsByPages(allSections, pageList);
+      const selected = filterSectionsByPages(allSections, pageList);
+      // PDFs: footnotes, reference lists and page headers are not read out.
+      const sections = docs[0].file_type === "pdf" ? forListening(selected) : selected;
       const imagesOn = visualsOn(mode, describe);
       const drafts: { text: string; sectionTitle: string }[] = [];
       let carryPage = 0;

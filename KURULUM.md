@@ -235,6 +235,13 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
   gösteriliyor. API: `GET /api/narrations` artık `document_id` ve `ready_duration`,
   `GET /api/narrations/[id]` `document_title` döndürüyor.
 
+- **v3.15 (sunucu; uygulama güncellemesi gerekmez):** Bir dinlemede aynı anda en fazla 3 bölüm
+  seslendiriliyor (`api/utils/turns.ts`), diğerleri sırada bekliyor; Google sınırlarına
+  takılmayı azaltır (sınır dolunca ne olacağı: `tts-quota.ts`, `tts.ts`). PDF'te sayfa altı
+  dipnotlar, kaynakça ve sayfa numaralı üst/alt bilgiler Read ve Explain'de okunmuyor
+  (`references.ts`; sadece yeni dinlemelerde). Sahibine giden uyarı e-postası ilkinden sonra
+  hiç gitmiyordu (`email_log` birincil anahtarı); artık 6 saatte bir tekrar gidebiliyor.
+
 ## Yapılacaklar
 
 - [x] **App Store öncesi zorunlu:** uygulama içinden hesap silme (Apple kuralı 5.1.1(v)) — v0.9.
