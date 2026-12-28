@@ -22,4 +22,14 @@ describe("AI errors", () => {
     await warnOwnerIfNeeded(credits);
     expect(sent).toHaveLength(1);
   });
+  it("calls a limit a limit, and warns only when every voice model is out for the day", async () => {
+    recent = false;
+    sent.length = 0;
+    await warnOwnerIfNeeded(new Error('Gemini TTS error 429 (gemini-3.1-flash-tts-preview): {"message":"You exceeded your current quota, please check your plan and billing details."}'));
+    expect(sent).toHaveLength(0);
+    await warnOwnerIfNeeded(new Error("Gemini TTS error 429 (all models, daily limit): x"));
+    expect(sent).toHaveLength(1);
+    expect(JSON.stringify(sent[0])).toContain("voice limit reached for today");
+    expect(JSON.stringify(sent[0])).not.toContain("refused");
+  });
 });

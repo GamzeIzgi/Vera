@@ -4,6 +4,7 @@ import {
   sleep,
 } from "@/app/api/utils/llm";
 import { pcmFromAnswer } from "./tts-audio";
+import { quotaKind, retryDelayMs, dayUsedUp, markDayUsedUp } from "./tts-quota";
 import { sliceScript, voiceSlices, joinPcm } from "./speech-slices";
 // TTS provider — swap providers here. Default: Google Gemini TTS.
 // Uses TTS_API_KEY from project secrets.
@@ -93,61 +94,56 @@ async function callGeminiTts(
 
   const models = [PRIMARY_TTS_MODEL, FALLBACK_TTS_MODEL, LEGACY_TTS_MODEL];
   let lastError: Error | null = null;
+  const deadline = Date.now() + 100_000;
 
-  for (const model of models) {
-    let res: Response | null = null;
-    // Temporary errors (overloaded/rate limit): wait and retry the same model, then move on.
-    for (let attempt = 0; attempt < RETRY_DELAYS_MS.length + 1; attempt++) {
-      if (attempt > 0) await sleep(RETRY_DELAYS_MS[attempt - 1]);
-      res = await exportFetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey,
-          },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: instruction ? `${instruction}\n\n${text}` : text },
-                ],
-              },
-            ],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig,
-            },
-          }),
-        }
-      );
-      if (!TEMPORARY_STATUSES.includes(res.status)) break;
-    }
-    if (!res) continue;
+  const ask = (model: string) =>
+    exportFetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: instruction ? `${instruction}\n\n${text}` : text }] }],
+        generationConfig: { responseModalities: ["AUDIO"], speechConfig },
+      }),
+    });
 
-    if (!res.ok) {
+  // Each model has its own limits. When one is full for this minute, the next one is
+  // tried at once; when all are, we wait as long as Google says and go round again.
+  for (let round = 0; round < 4; round++) {
+    let wait = Infinity;
+    for (const model of models) {
+      if (dayUsedUp(model)) continue;
+      let res = await ask(model);
+      // Overloaded (not a limit): one short retry of the same model.
+      if ([500, 502, 503, 504].includes(res.status)) {
+        await sleep(RETRY_DELAYS_MS[0]);
+        res = await ask(model);
+      }
+      if (res.ok) {
+        const data = await res.json();
+        const part = data?.candidates?.[0]?.content?.parts?.find(
+          (p: { inlineData?: unknown }) => p.inlineData
+        );
+        const base64 = part?.inlineData?.data;
+        if (!base64) throw new Error("Gemini TTS returned no audio");
+        return pcmFromAnswer(Buffer.from(base64, "base64"), SAMPLE_RATE);
+      }
       const body = await res.text().catch(() => "");
+      const quota = quotaKind(res.status, body);
+      if (quota === "day") markDayUsedUp(model);
+      if (quota === "minute") wait = Math.min(wait, retryDelayMs(body));
       lastError = new Error(
-        `Gemini TTS error ${res.status} (${model}): ${body.slice(0, 300)}`
+        `Gemini TTS error ${res.status} (${model}${quota === "day" ? ", daily limit" : ""}): ${body.slice(0, 300)}`
       );
-      console.warn(`[timing] TTS model ${model} answered ${res.status}`);
-      // Unavailable model, or still overloaded after retries → try the next model
-      if (
-        model !== models[models.length - 1] &&
-        [400, 403, 404, ...TEMPORARY_STATUSES].includes(res.status)
-      )
-        continue;
+      console.warn(`[timing] TTS model ${model} answered ${res.status}${quota ? ` (${quota} limit)` : ""}`);
+      if (quota || [400, 403, 404, ...TEMPORARY_STATUSES].includes(res.status)) continue;
       throw lastError;
     }
-
-    const data = await res.json();
-    const part = data?.candidates?.[0]?.content?.parts?.find(
-      (p: { inlineData?: unknown }) => p.inlineData
-    );
-    const base64 = part?.inlineData?.data;
-    if (!base64) throw new Error("Gemini TTS returned no audio");
-    return pcmFromAnswer(Buffer.from(base64, "base64"), SAMPLE_RATE);
+    if (models.every((m) => dayUsedUp(m))) {
+      throw new Error(`Gemini TTS error 429 (all models, daily limit): ${lastError?.message ?? ""}`.slice(0, 600));
+    }
+    if (wait === Infinity || Date.now() + wait > deadline) break;
+    console.warn(`[timing] TTS limit for this minute, waiting ${wait} ms`);
+    await sleep(wait);
   }
 
   throw lastError || new Error("All TTS models failed");
