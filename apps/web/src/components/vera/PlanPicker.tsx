@@ -6,27 +6,33 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, friendlyError, useUsage } from "@/components/vera/shared";
+import { LOCALE } from "@/i18n/core";
+import { useT } from "@/i18n/client";
+import { euro } from "@/i18n/money";
 
 const PLANS = {
-  plus: { name: "Plus", hours: "8 hours a month", extra: "Two-host podcast and text download (Word)", month: "€7.99", year: "€59" },
-  pro: { name: "Pro", hours: "25 hours a month", extra: "Everything in Plus", month: "€14.99", year: "€119" },
+  plus: { name: "Plus", points: ["8 hours of new audio a month", "Two-host podcast", "Download the text as a Word file"], month: 7.99, year: 59 },
+  pro: { name: "Pro", points: ["25 hours of new audio a month", "Everything in Plus"], month: 14.99, year: 119 },
 } as const;
 type Plan = keyof typeof PLANS;
 
 export function PlanPicker() {
   const { data: usage } = useUsage();
+  const { t, lang } = useT();
+  const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(LOCALE[lang], { day: "numeric", month: "long", year: "numeric" });
   const queryClient = useQueryClient();
   const [interval, setInterval] = useState<"month" | "year">("year");
   const [plan, setPlan] = useState<Plan>("plus");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null); // English text, translated when shown
 
   // Back from Stripe Checkout
   useEffect(() => {
     const result = new URLSearchParams(window.location.search).get("checkout");
     if (result === "success") {
-      setNotice("Thank you! Activating your plan…");
+      setNotice("Activating your plan…");
       api("/api/billing/sync", { method: "POST" })
         .catch(() => {})
         .finally(async () => {
@@ -51,7 +57,7 @@ export function PlanPicker() {
       });
       window.location.href = url;
     } catch (e) {
-      setError(friendlyError(e, "The payment page could not be opened"));
+      setError(friendlyError(e, t("The payment page could not be opened. Please try again.")));
       setBusy(false);
     }
   }
@@ -61,36 +67,35 @@ export function PlanPicker() {
   return (
     <div className="mt-3">
       {notice && (
-        <div className="mb-3 rounded-xl bg-[var(--c-accent-soft)] px-4 py-3 text-[14px] text-[var(--c-accent-soft-text)]">{notice}</div>
+        <div className="mb-3 rounded-xl bg-[var(--c-accent-soft)] px-4 py-3 text-[14px] text-[var(--c-accent-soft-text)]">{t(notice)}</div>
       )}
 
       {!b.enabled ? (
         <p className="text-[13px] text-[var(--c-muted)]">
-          Plus (8 hours a month) and Pro (25 hours a month) are coming soon.
+          {t("Plus (8 hours a month) and Pro (25 hours a month) are coming soon.")}
         </p>
       ) : subscribed && b.store === "app_store" ? (
         <div className="rounded-2xl bg-[var(--c-surface)] p-4">
           <div className="font-semibold">
-            {PLANS[b.plan!].name}, {b.interval === "year" ? "yearly" : "monthly"}, bought in the iPhone app
+            {PLANS[b.plan!].name}, {b.interval === "year" ? t("yearly") : t("monthly")}, {t("bought in the iPhone app")}
           </div>
           <div className="mt-1 text-[13px] text-[var(--c-muted)]">
             {b.renewsAt
-              ? `${b.cancelAtPeriodEnd ? "Ends" : "Renews"} on ${new Date(b.renewsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}. `
+              ? `${t(b.cancelAtPeriodEnd ? "Ends on {date}." : "Renews on {date}.", { date: fmtDate(b.renewsAt) })} `
               : ""}
-            Apple manages this subscription: change or cancel it on your iPhone in Settings → your
-            name → Subscriptions.
+            {t("Apple manages this subscription: change or cancel it on your iPhone in Settings → your name → Subscriptions.")}
           </div>
         </div>
       ) : subscribed ? (
         <div className="rounded-2xl bg-[var(--c-surface)] p-4">
           <div className="font-semibold">
-            {PLANS[b.plan!].name}, {b.interval === "year" ? "yearly" : "monthly"}
+            {PLANS[b.plan!].name}, {b.interval === "year" ? t("yearly") : t("monthly")}
           </div>
           <div className="mt-1 text-[13px] text-[var(--c-muted)]">
             {b.status === "past_due"
-              ? "The last payment did not go through. Update your card to keep your plan."
+              ? t("The last payment did not go through. Update your card to keep your plan.")
               : b.renewsAt
-              ? `${b.cancelAtPeriodEnd ? "Ends" : "Renews"} on ${new Date(b.renewsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`
+              ? t(b.cancelAtPeriodEnd ? "Ends on {date}." : "Renews on {date}.", { date: fmtDate(b.renewsAt) })
               : ""}
           </div>
           <button
@@ -98,15 +103,15 @@ export function PlanPicker() {
             disabled={busy}
             className="mt-3 rounded-xl bg-[var(--c-surface2)] px-5 py-2 text-[14px] font-bold text-[var(--c-text)] disabled:opacity-60"
           >
-            {busy ? "Opening…" : "Manage subscription"}
+            {busy ? t("Opening…") : t("Manage subscription")}
           </button>
           <p className="mt-2 text-[12px] text-[var(--c-muted)]">
-            Change plan, update your card, see invoices or cancel.
+            {t("Change plan, update your card, see invoices or cancel.")}
           </p>
         </div>
       ) : (
         <div className="rounded-2xl bg-[var(--c-surface)] p-4">
-          <div className="flex gap-2" role="radiogroup" aria-label="Billing period">
+          <div className="flex gap-2" role="radiogroup" aria-label={t("Billing period")}>
             {(["year", "month"] as const).map((iv) => (
               <button
                 key={iv}
@@ -119,11 +124,11 @@ export function PlanPicker() {
                     : "border-transparent bg-[var(--c-surface2)] text-[var(--c-muted)]"
                 }`}
               >
-                {iv === "year" ? "Yearly (save up to 38%)" : "Monthly"}
+                {iv === "year" ? `${t("Yearly")} (−38%)` : t("Monthly")}
               </button>
             ))}
           </div>
-          <div className="mt-3 flex flex-col gap-2" role="radiogroup" aria-label="Plan">
+          <div className="mt-3 flex flex-col gap-2" role="radiogroup" aria-label={t("Plan")}>
             {(Object.keys(PLANS) as Plan[]).map((p) => (
               <button
                 key={p}
@@ -137,13 +142,13 @@ export function PlanPicker() {
                 <span>
                   <span className="block font-bold">{PLANS[p].name}</span>
                   <span className="block text-[13px] text-[var(--c-muted)]">
-                    {PLANS[p].hours} of new audio. {PLANS[p].extra}.
+                    {PLANS[p].points.map((point) => t(point)).join(" · ")}
                   </span>
                 </span>
                 <span className="shrink-0 pl-3 text-right">
-                  <span className="block font-bold">{PLANS[p][interval]}</span>
+                  <span className="block font-bold">{euro(PLANS[p][interval], lang)}</span>
                   <span className="block text-[12px] text-[var(--c-muted)]">
-                    {interval === "year" ? "a year" : "a month"}
+                    {interval === "year" ? t("a year") : t("a month")}
                   </span>
                 </span>
               </button>
@@ -154,11 +159,10 @@ export function PlanPicker() {
             disabled={busy}
             className="mt-4 w-full rounded-2xl bg-[#85CED1] py-3 text-[16px] font-bold text-[#0B0F14] disabled:opacity-60"
           >
-            {busy ? "Opening…" : `Continue with ${PLANS[plan].name}`}
+            {busy ? t("Opening…") : t("Continue with {plan}", { plan: PLANS[plan].name })}
           </button>
           <p className="mt-2 text-[12px] text-[var(--c-muted)]">
-            Secure payment by Stripe. Cancel anytime; your plan stays until the end of the
-            paid period.
+            {t("Secure payment by Stripe. Cancel anytime; your plan stays until the end of the paid period.")}
           </p>
         </div>
       )}

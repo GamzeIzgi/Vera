@@ -18,8 +18,10 @@ import { useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useState } from 'react';
 import { SocialSignInButtons } from '@/components/SocialSignInButtons';
 import { authClient } from '@/lib/auth-client';
+import { useT } from '@/i18n/client';
 
 function SignInForm() {
+  const { t, tServer } = useT();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') || '/';
   const [email, setEmail] = useState('');
@@ -38,7 +40,7 @@ function SignInForm() {
     });
 
     if (signInError) {
-      setError(signInError.message ?? 'Sign in failed');
+      setError(tServer(signInError.message ?? 'Sign-in failed.'));
       setLoading(false);
       return;
     }
@@ -58,10 +60,10 @@ function SignInForm() {
         }}
         className="flex w-full max-w-[400px] flex-col gap-[16px] rounded-[16px] bg-[var(--c-surface)] p-[24px] shadow"
       >
-        <h1 className="text-[24px] font-semibold">Sign in</h1>
+        <h1 className="text-[24px] font-semibold">{t("Sign in")}</h1>
 
         <label className="flex flex-col gap-[4px] text-[14px]">
-          Email
+          {t("Email")}
           <input
             type="email"
             required
@@ -72,7 +74,7 @@ function SignInForm() {
         </label>
 
         <label className="flex flex-col gap-[4px] text-[14px]">
-          Password
+          {t("Password")}
           <input
             type="password"
             required
@@ -91,7 +93,7 @@ function SignInForm() {
           disabled={loading}
           className="rounded-[12px] bg-[#85CED1] p-[12px] text-[16px] font-bold text-[#0B0F14] disabled:opacity-50"
         >
-          {loading ? 'Signing in…' : 'Sign In'}
+          {loading ? t("Signing in…") : t("Sign in")}
         </button>
 
         <SocialSignInButtons callbackUrl={callbackUrl} />
@@ -100,7 +102,7 @@ function SignInForm() {
           href={`/account/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`}
           className="text-center text-[14px] text-[var(--c-accent-text)] hover:underline"
         >
-          No account? Sign up
+          {t("No account? Sign up")}
         </a>
       </form>
     </main>

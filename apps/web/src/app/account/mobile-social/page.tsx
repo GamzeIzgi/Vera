@@ -8,10 +8,12 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { useT } from "@/i18n/client";
 
 const PROVIDERS = ["google"] as const;
 
 function Start() {
+  const { t, tServer } = useT();
   const params = useSearchParams();
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +35,7 @@ function Start() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[var(--c-bg)] p-6 text-center text-[var(--c-text)]">
       <p className={error ? "text-[var(--c-danger)]" : "text-[var(--c-muted)]"}>
-        {error ?? "Opening sign-in…"}
+        {error ? tServer(error) : t("Opening sign-in…")}
       </p>
     </main>
   );

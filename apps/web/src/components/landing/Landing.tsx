@@ -6,6 +6,20 @@ import s from "./landing.module.css";
 import { SiteFooter, SOCIAL } from "./GuidePage";
 import { APP_STORE_URL } from "./appStore";
 import { DemoVideo } from "./DemoVideo";
+import { LANGS, translator, type Lang } from "@/i18n/core";
+import { LangProvider, LangSelect } from "@/i18n/client";
+import { euro } from "@/i18n/money";
+import { dictFor } from "@/i18n/server";
+
+// The texts are in English here and translated when the page is made (src/i18n/strings.ts).
+// Texts the browser needs as well (buttons that work without loading the page again):
+const BROWSER_TEXTS = [
+  "Switch to light mode",
+  "Switch to dark mode",
+  "Play with sound",
+  "Stop",
+  "A 40-page PDF is opened in HeyVera and read aloud, with its pages on screen",
+];
 
 
 const MODES = [
@@ -39,29 +53,28 @@ const STEPS = [
   ["Press play", "The first part starts in moments; the rest is prepared while you listen."],
 ];
 
-const PLANS = [
+const PLANS: { name: string; price?: number; year?: number; note?: string; points: string[] }[] = [
   {
     name: "Trial week",
-    price: "Free",
-    note: "for 7 days after you sign up",
+    note: "For 7 days after you sign up",
     points: ["3 hours of new audio", "Every mode, including the two-host podcast", "Download the text as a Word file", "Photos and scanned PDFs up to 30 pages"],
   },
   {
     name: "Free",
-    price: "€0",
-    note: "after the trial week",
+    price: 0,
+    note: "After the trial week",
     points: ["30 minutes of new audio a month", "Read, Explain and Abstract with one narrator", "Photos and scanned PDFs up to 5 pages"],
   },
   {
     name: "Plus",
-    price: "€7.99",
-    note: "a month, or €59 a year. Coming soon",
+    price: 7.99,
+    year: 59,
     points: ["8 hours of new audio a month", "Two-host podcast", "Download the text as a Word file", "Photos and scanned PDFs up to 30 pages"],
   },
   {
     name: "Pro",
-    price: "€14.99",
-    note: "a month, or €119 a year. Coming soon",
+    price: 14.99,
+    year: 119,
     points: ["25 hours of new audio a month", "Everything in Plus"],
   },
 ];
@@ -103,9 +116,9 @@ const FAQ = [
 
 // The same pictures as on the App Store.
 const SHOTS = [
-  ["/demo/pdf-to-audio.webp", "Turn any PDF into audio"],
-  ["/demo/three-ways.webp", "Word for word, explained or summed up"],
-  ["/demo/german-letter.webp", "A letter in German, explained in English"],
+  ["pdf-to-audio.webp", "Turn your documents into audio"],
+  ["three-ways.webp", "Word for word, explained or summed up"],
+  ["german-letter.webp", "A letter in another language, explained in yours"],
 ];
 
 const jsonLd = {
@@ -120,51 +133,61 @@ const jsonLd = {
   operatingSystem: "Web, iOS",
   description:
     "HeyVera turns PDFs, PowerPoint decks, Word files and web articles into audio: read word for word, explained in plain language, or summarized in a short briefing.",
-  inLanguage: ["en", "tr", "de", "fr", "es", "it", "pt", "nl", "pl", "id"],
-};
-
-const faqLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: FAQ.map(([q, a]) => ({
-    "@type": "Question",
-    name: q,
-    acceptedAnswer: { "@type": "Answer", text: a },
-  })),
+  inLanguage: LANGS.map(([code]) => code),
 };
 
 export default function Landing({
+  lang = "en",
   signedIn = false,
   accountDeleted = false,
   paymentsOpen = false,
 }: {
+  lang?: Lang;
   signedIn?: boolean;
   accountDeleted?: boolean;
   paymentsOpen?: boolean;
 }) {
+  const dict = dictFor(lang);
+  const tr = translator(lang, dict);
+  const { t } = tr;
+  // The sign-in pages follow the language of this page (LangProvider reads ?lang=).
+  const inLang = lang === "en" ? "" : `&lang=${lang}`;
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    inLanguage: lang,
+    mainEntity: FAQ.map(([q, a]) => ({
+      "@type": "Question",
+      name: t(q),
+      acceptedAnswer: { "@type": "Answer", text: t(a) },
+    })),
+  };
+  const [onTheWay, onTheWayMark, onTheWayEnd] = t("Your documents, read to you *on the way.*").split("*");
   return (
-    <div className={s.page}>
+    <LangProvider lang={lang} dict={Object.fromEntries(BROWSER_TEXTS.map((key) => [key, t(key)]))} fixed>
+    <div className={s.page} lang={lang}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
 
       <header className={s.header}>
-        <a href="/" className={s.brand} aria-label="HeyVera home">
+        <a href={lang === "en" ? "/" : `/${lang}`} className={s.brand} aria-label={t("HeyVera home")}>
           <Logo size={28} />
         </a>
-        <nav className={s.nav} aria-label="Account">
+        <nav className={s.nav} aria-label={t("My account")}>
+          <LangSelect lang={lang} label={t("Language")} home className={s.langSelect} />
           <ThemeToggle className={s.iconButton} />
           {signedIn ? (
             <>
               <a href="/library" className={s.navLink}>
-                Library
+                {t("Library")}
               </a>
               <a href="/account" className={s.navLink}>
-                My account
+                {t("My account")}
               </a>
             </>
           ) : (
-            <a href="/account/signin?callbackUrl=/library" className={s.navLink}>
-              Sign in
+            <a href={`/account/signin?callbackUrl=/library${inLang}`} className={s.navLink}>
+              {t("Sign in")}
             </a>
           )}
         </nav>
@@ -173,37 +196,35 @@ export default function Landing({
       <main>
         {accountDeleted && (
           <p className={s.notice} role="status">
-            Your account and all of its data have been deleted.
+            {t("Your account and all of its data have been deleted.")}
           </p>
         )}
         <section className={s.hero}>
           <div className={s.heroText}>
-            <h1 className={s.h1}>Documents you can listen to.</h1>
+            <h1 className={s.h1}>{t("Documents you can listen to.")}</h1>
             <p className={s.lede}>
-              HeyVera reads your PDFs, slide decks, Word files and web articles out loud. Word for
-              word, explained in plain language, or summed up in five minutes. For the commute,
-              the drive and every hour away from a screen.
+              {t("HeyVera reads your PDFs, slide decks, Word files and web articles out loud. Word for word, explained in plain language, or summed up in five minutes. For the commute, the drive and every hour away from a screen.")}
             </p>
             <div className={s.ctas}>
               {signedIn ? (
                 <a href="/library" className={s.primary}>
-                  Open your library
+                  {t("Open your library")}
                 </a>
               ) : (
-                <a href="/account/signup?callbackUrl=/library" className={s.primary}>
-                  Create an account
+                <a href={`/account/signup?callbackUrl=/library${inLang}`} className={s.primary}>
+                  {t("Create an account")}
                 </a>
               )}
               <a href={APP_STORE_URL} className={s.secondary}>
-                Get the iPhone app
+                {t("Get the iPhone app")}
               </a>
             </div>
             <a href={APP_STORE_URL} className={s.qr}>
               <span className={s.qrCode}>
-                <img src="/appstore-qr.svg" alt="QR code for HeyVera on the App Store" width={84} height={84} />
+                <img src="/appstore-qr.svg" alt={t("QR code for HeyVera on the App Store")} width={84} height={84} />
               </span>
               <span className={s.qrText}>
-                On a computer? Point your iPhone camera here to get the app.
+                {t("On a computer? Point your iPhone camera here to get the app.")}
               </span>
             </a>
           </div>
@@ -213,13 +234,13 @@ export default function Landing({
 
         <section className={s.section} aria-labelledby="modes">
           <h2 id="modes" className={s.h2}>
-            Three ways to listen
+            {t("Three ways to listen")}
           </h2>
           <div className={s.modes}>
             {MODES.map((m) => (
               <div key={m.name} className={s.mode}>
-                <h3 className={s.modeName}>{m.name}</h3>
-                <p>{m.text}</p>
+                <h3 className={s.modeName}>{t(m.name)}</h3>
+                <p>{t(m.text)}</p>
               </div>
             ))}
           </div>
@@ -228,16 +249,15 @@ export default function Landing({
         <section className={s.section} aria-labelledby="pages">
           <div>
             <h2 id="pages" className={s.h2}>
-              See the page while you listen
+              {t("See the page while you listen")}
             </h2>
             <p className={s.sectionText}>
-              For PDFs and photos, the page follows the voice, on the web and in the iPhone app. Have a
-              PowerPoint or Word file? Save it as a PDF first.
+              {t("For PDFs and photos, the page follows the voice, on the web and in the iPhone app. Have a PowerPoint or Word file? Save it as a PDF first.")}
             </p>
           </div>
           <div className={s.shots}>
             {SHOTS.map(([src, alt]) => (
-              <img key={src} src={src} alt={alt} width={640} height={1385} loading="lazy" />
+              <img key={src} src={lang === "en" ? `/demo/${src}` : `/demo/${lang}/${src}`} alt={t(alt)} width={640} height={1385} loading="lazy" />
             ))}
           </div>
         </section>
@@ -246,29 +266,31 @@ export default function Landing({
           <div className={s.photoFrame}>
             <img
               src="/demo/on-the-way.webp"
-              alt="A woman listens to a document with earbuds on a plane"
+              alt={t("A woman listens to a document with earbuds on a plane")}
               width={2000}
               height={1125}
               loading="lazy"
             />
             <div className={s.photoText}>
               <h2 id="on-the-way">
-                Your documents, read to you <em>on the way.</em>
+                {onTheWay}
+                <em>{onTheWayMark}</em>
+                {onTheWayEnd}
               </h2>
-              <p>On the train, in the car or on a plane. The iPhone app plays saved listens offline.</p>
+              <p>{t("On the train, in the car or on a plane. The iPhone app plays saved listens offline.")}</p>
             </div>
           </div>
         </section>
 
         <section className={s.section} aria-labelledby="people">
           <h2 id="people" className={s.h2}>
-            For time you would otherwise lose
+            {t("For time you would otherwise lose")}
           </h2>
           <dl className={s.people}>
             {PEOPLE.map(([who, what]) => (
               <div key={who} className={s.person}>
-                <dt>{who}</dt>
-                <dd>{what}</dd>
+                <dt>{t(who)}</dt>
+                <dd>{t(what)}</dd>
               </div>
             ))}
           </dl>
@@ -276,39 +298,38 @@ export default function Landing({
 
         <section className={s.section} aria-labelledby="how">
           <h2 id="how" className={s.h2}>
-            How it works
+            {t("How it works")}
           </h2>
           <ol className={s.steps}>
             {STEPS.map(([title, text]) => (
               <li key={title}>
-                <h3>{title}</h3>
-                <p>{text}</p>
+                <h3>{t(title)}</h3>
+                <p>{t(text)}</p>
               </li>
             ))}
           </ol>
           <p className={s.formats}>
-            Reads PDF, including scanned pages, Word, PowerPoint, TXT, Markdown and RTF, photos of
-            printed pages, web articles, and shared Google Docs and Slides. Speaks English, Turkish, German, French,
-            Spanish, Italian, Portuguese, Dutch, Polish and Indonesian.
+            {t("Reads PDF, including scanned pages, Word, PowerPoint, TXT, Markdown and RTF, photos of printed pages, web articles, and shared Google Docs and Slides. Speaks English, Turkish, German, French, Spanish, Italian, Portuguese, Dutch, Polish and Indonesian.")}
           </p>
         </section>
 
         <section className={s.section} aria-labelledby="plans">
           <h2 id="plans" className={s.h2}>
-            Plans
+            {t("Plans")}
           </h2>
           <div>
             <div className={s.plans}>
               {PLANS.map((p) => (
                 <div key={p.name} className={s.plan}>
-                  <h3 className={s.planName}>{p.name}</h3>
-                  <p className={s.planPrice}>{p.price}</p>
+                  <h3 className={s.planName}>{t(p.name)}</h3>
+                  <p className={s.planPrice}>{p.price === undefined ? t("Free") : euro(p.price, lang)}</p>
                   <p className={s.planNote}>
-                    {paymentsOpen ? p.note.replace(". Coming soon", "") : p.note}
+                    {p.note ? t(p.note) : t("a month, or {price} a year", { price: euro(p.year ?? 0, lang) })}
+                    {!p.note && !paymentsOpen ? `. ${t("Coming soon")}` : ""}
                   </p>
                   <ul>
                     {p.points.map((pt) => (
-                      <li key={pt}>{pt}</li>
+                      <li key={pt}>{t(pt)}</li>
                     ))}
                   </ul>
                   {paymentsOpen && (p.name === "Plus" || p.name === "Pro") && (
@@ -316,32 +337,31 @@ export default function Landing({
                       href={
                         signedIn
                           ? "/account#plans"
-                          : "/account/signup?callbackUrl=/account%23plans"
+                          : `/account/signup?callbackUrl=/account%23plans${inLang}`
                       }
                       className={s.planButton}
                     >
-                      Choose {p.name}
+                      {t("Choose {plan}", { plan: p.name })}
                     </a>
                   )}
                 </div>
               ))}
             </div>
             <p className={s.planFoot}>
-              Only new audio counts. Listening again is always free. Prices in euros.
-
-            </p>
+              {t("Only new audio counts. Listening again is always free. Prices in euros.")}
+             </p>
           </div>
         </section>
 
         <section className={s.section} aria-labelledby="faq">
           <h2 id="faq" className={s.h2}>
-            Questions
+            {t("Questions")}
           </h2>
           <div className={s.faq}>
             {FAQ.map(([q, a]) => (
               <details key={q}>
-                <summary>{q}</summary>
-                <p>{a}</p>
+                <summary>{t(q)}</summary>
+                <p>{t(a)}</p>
               </details>
             ))}
           </div>
@@ -349,25 +369,26 @@ export default function Landing({
 
         <section className={s.closing}>
           <LogoMark size={44} />
-          <p className={s.closingText}>Your reading list, ready for the road.</p>
+          <p className={s.closingText}>{t("Your reading list, ready for the road.")}</p>
           <div className={s.closingCtas}>
             {signedIn ? (
               <a href="/library" className={s.primary}>
-                Open your library
+                {t("Open your library")}
               </a>
             ) : (
-              <a href="/account/signup?callbackUrl=/library" className={s.primary}>
-                Create an account
+              <a href={`/account/signup?callbackUrl=/library${inLang}`} className={s.primary}>
+                {t("Create an account")}
               </a>
             )}
             <a href={APP_STORE_URL} className={s.secondary}>
-              Get the iPhone app
+              {t("Get the iPhone app")}
             </a>
           </div>
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter tr={tr} />
     </div>
+    </LangProvider>
   );
 }

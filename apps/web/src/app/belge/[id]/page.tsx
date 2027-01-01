@@ -12,8 +12,10 @@ import {
   Card,
   UsageNote,
   useUsage,
+  friendlyError,
   type Mode,
 } from "@/components/vera/shared";
+import { t, useT } from "@/i18n/client";
 
 // Languages Vera reads and speaks (same list as the server, api/utils/lang.ts).
 const LANGS = [
@@ -81,16 +83,16 @@ function parsePages(
     .split(/[,;\s]+/)
     .filter(Boolean);
   if (parts.length === 0)
-    return { pages: null, error: "Enter page numbers, e.g. 1-3, 5" };
+    return { pages: null, error: t("Enter page numbers, e.g. 1-3, 5") };
   const set = new Set<number>();
   for (const part of parts) {
     const m = part.match(/^(\d+)-(\d+)$/) || part.match(/^(\d+)$/);
-    if (!m) return { pages: null, error: `Invalid: "${part}"` };
+    if (!m) return { pages: null, error: t('Invalid: "{part}"', { part }) };
     const a = Number(m[1]);
     const b = m[2] !== undefined ? Number(m[2]) : a;
     const [from, to] = a <= b ? [a, b] : [b, a];
     if (from < 1 || to > max)
-      return { pages: null, error: `Pages must be between 1 and ${max}` };
+      return { pages: null, error: t("Pages must be between 1 and {max}", { max }) };
     for (let p = from; p <= to; p++) set.add(p);
   }
   return { pages: [...set].sort((x, y) => x - y), error: null };
@@ -110,6 +112,7 @@ function formatPages(pages: number[]): string {
 
 export default function ModePage() {
   const { id } = useParams<{ id: string }>();
+  const { t, tn } = useT();
   const [mode, setMode] = useState<Mode>("explain");
   const [style, setStyle] = useState<"single" | "podcast">("single");
   const [podcastNote, setPodcastNote] = useState(false);
@@ -142,14 +145,14 @@ export default function ModePage() {
       ? parsePages(pageSpec, maxPage)
       : { pages: null, error: null };
   const pageHintIsError = Boolean(pageSpec && pageCheck.error);
-  let pageHint = "A single page (5), a range (1-3) or both (1-3, 5).";
+  let pageHint = t("A single page (5), a range (1-3) or both (1-3, 5).");
   if (pageHintIsError) pageHint = pageCheck.error || "";
-  else if (pageCheck.pages) pageHint = `${pageCheck.pages.length} ${pageCheck.pages.length === 1 ? "page" : "pages"} selected`;
+  else if (pageCheck.pages) pageHint = tn("{n} page selected", "{n} pages selected", pageCheck.pages.length);
 
   async function start() {
     if (pageMode === "some" && pageCheck.error) {
       setError(
-        !paged && !pageSpec ? "Choose at least one section." : pageCheck.error
+        !paged && !pageSpec ? t("Choose at least one section.") : pageCheck.error
       );
       return;
     }
@@ -170,7 +173,7 @@ export default function ModePage() {
       });
       window.location.href = `/dinle/${res.id}`;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start.");
+      setError(friendlyError(e, t("Could not start.")));
       setStarting(false);
     }
   }
@@ -182,28 +185,28 @@ export default function ModePage() {
 
   return (
     <Shell back="/library">
-      {docQuery.isLoading && <p className="text-[var(--c-muted)]">Loading…</p>}
+      {docQuery.isLoading && <p className="text-[var(--c-muted)]">{t("Loading…")}</p>}
       {docQuery.isError && (
-        <p className="text-[var(--c-danger)]">{(docQuery.error as Error).message}</p>
+        <p className="text-[var(--c-danger)]">{friendlyError(docQuery.error, t("Something went wrong."))}</p>
       )}
       {doc && (
         <>
           <h1 className="text-[24px] font-extrabold [overflow-wrap:anywhere]">{doc.title}</h1>
           <p className="mt-1 text-[13px] text-[var(--c-muted)]">
             {doc.file_type === "web"
-              ? "Web page"
+              ? t("Web page")
               : doc.file_type === "images"
-              ? "Photos"
+              ? t("Photos")
               : doc.file_type.toUpperCase()}{" "}
             ·{" "}
             {paged
-              ? `${doc.page_count} ${doc.page_count === 1 ? "page" : "pages"}`
-              : `${doc.page_count} ${doc.page_count === 1 ? "section" : "sections"}`}
-            {doc.language ? ` · ${langName(doc.language)}` : ""}
+              ? tn("{n} page", "{n} pages", doc.page_count)
+              : tn("{n} section", "{n} sections", doc.page_count)}
+            {doc.language ? ` · ${t(langName(doc.language))}` : ""}
           </p>
 
           <h2 className="mt-7 mb-3 text-[16px] font-bold text-[var(--c-muted)]">
-            How would you like to listen?
+            {t("How would you like to listen?")}
           </h2>
           <div className="flex flex-col gap-3">
             {(Object.keys(MODE_INFO) as Mode[]).map((m) => (
@@ -216,10 +219,10 @@ export default function ModePage() {
                   }`}
                 >
                   <div className="text-[20px] font-extrabold">
-                    {MODE_INFO[m].name}
+                    {t(MODE_INFO[m].name)}
                   </div>
                   <div className="text-[14px] text-[var(--c-muted)]">
-                    {MODE_INFO[m].desc}
+                    {t(MODE_INFO[m].desc)}
                   </div>
                 </Card>
               </button>
@@ -229,49 +232,48 @@ export default function ModePage() {
           {mode === "explain" && (
             <>
               <h3 className="mt-6 mb-2 text-[14px] font-bold text-[var(--c-muted)]">
-                Style
+                {t("Style")}
               </h3>
               <div className="flex gap-2">
                 <Choice
                   selected={style === "single"}
                   onClick={() => setStyle("single")}
                 >
-                  Single narrator
+                  {t("Single narrator")}
                 </Choice>
                 <Choice
                   selected={style === "podcast"}
                   onClick={() => (podcastAllowed ? setStyle("podcast") : setPodcastNote(true))}
                 >
-                  Podcast (two hosts){podcastAllowed ? "" : " · Plus"}
+                  {t("Podcast (two hosts)")}{podcastAllowed ? "" : " · Plus"}
                 </Choice>
               </div>
               {!podcastAllowed && podcastNote && (
                 <p className="mt-2 text-[12px] text-[var(--c-muted)]">
-                  The two-host podcast is part of the trial week and the Plus and Pro plans
-                  (coming soon).
+                  {t("The two-host podcast is part of the trial week and the Plus and Pro plans.")}
                 </p>
               )}
               <h3 className="mt-5 mb-2 text-[14px] font-bold text-[var(--c-muted)]">
-                Length
+                {t("Length")}
               </h3>
               <div className="flex gap-2">
                 <Choice
                   selected={length === "short"}
                   onClick={() => setLength("short")}
                 >
-                  Short
+                  {t("Short")}
                 </Choice>
                 <Choice
                   selected={length === "normal"}
                   onClick={() => setLength("normal")}
                 >
-                  Normal
+                  {t("Normal")}
                 </Choice>
                 <Choice
                   selected={length === "full"}
                   onClick={() => setLength("full")}
                 >
-                  Full
+                  {t("Full")}
                 </Choice>
               </div>
             </>
@@ -280,10 +282,8 @@ export default function ModePage() {
           {doc.page_selectable && maxPage > 1 && (
             <>
               <h3 className="mt-5 mb-2 text-[14px] font-bold text-[var(--c-muted)]">
-                {paged ? "Pages" : "Sections"}{" "}
-                <span className="font-normal">
-                  ({maxPage} {paged ? "pages" : "sections"})
-                </span>
+                {paged ? t("Pages") : t("Sections")}{" "}
+                <span className="font-normal">({maxPage})</span>
               </h3>
               <div className="flex gap-2">
                 <Choice
@@ -293,13 +293,13 @@ export default function ModePage() {
                     setError(null);
                   }}
                 >
-                  All
+                  {t("All")}
                 </Choice>
                 <Choice
                   selected={pageMode === "some"}
                   onClick={() => setPageMode("some")}
                 >
-                  {paged ? "Selected pages" : "Selected sections"}
+                  {paged ? t("Selected pages") : t("Selected sections")}
                 </Choice>
               </div>
               {pageMode === "some" && !paged && doc.parts && (
@@ -335,8 +335,8 @@ export default function ModePage() {
               {pageMode === "some" && !paged && doc.parts && (
                 <p className={`mt-1 text-[12px] ${pageSpec ? "text-[var(--c-muted)]" : "text-[var(--c-danger)]"}`}>
                   {pageCheck.pages
-                    ? `${pageCheck.pages.length} ${pageCheck.pages.length === 1 ? "section" : "sections"} selected`
-                    : "Choose at least one section."}
+                    ? tn("{n} section selected", "{n} sections selected", pageCheck.pages.length)
+                    : t("Choose at least one section.")}
                 </p>
               )}
               {pageMode === "some" && (paged || !doc.parts) && (
@@ -353,7 +353,7 @@ export default function ModePage() {
                     autoCorrect="off"
                     autoCapitalize="off"
                     spellCheck={false}
-                    placeholder="e.g. 1-3, 5, 8"
+                    placeholder="1-3, 5, 8"
                     className="w-full rounded-xl border-2 border-[var(--c-line)] bg-[var(--c-surface)] px-4 py-3 text-[16px] text-[var(--c-text)] outline-none focus:border-[#85CED1]"
                   />
                   <p
@@ -371,10 +371,13 @@ export default function ModePage() {
           {(doc.image_count ?? 0) > 0 && mode !== "abstract" && (
             <>
               <h3 className="mt-5 mb-2 text-[14px] font-bold text-[var(--c-muted)]">
-                Describe images{" "}
+                {t("Describe images")}{" "}
                 <span className="font-normal">
-                  ({doc.image_count}{" "}
-                  {doc.file_type === "pdf" ? "page images" : "images/charts"})
+                  (
+                  {doc.file_type === "pdf"
+                    ? tn("{n} page image", "{n} page images", doc.image_count ?? 0)
+                    : tn("{n} image/chart", "{n} images/charts", doc.image_count ?? 0)}
+                  )
                 </span>
               </h3>
               <div className="flex gap-2">
@@ -384,7 +387,7 @@ export default function ModePage() {
                     setImagesChoice((c) => ({ ...c, [mode]: true }))
                   }
                 >
-                  On
+                  {t("On")}
                 </Choice>
                 <Choice
                   selected={!describeImages}
@@ -392,18 +395,17 @@ export default function ModePage() {
                     setImagesChoice((c) => ({ ...c, [mode]: false }))
                   }
                 >
-                  Off
+                  {t("Off")}
                 </Choice>
               </div>
               <p className="mt-2 text-[12px] text-[var(--c-muted)]">
-                Charts, diagrams and photos are briefly described aloud. The
-                first listen takes a few extra seconds to prepare.
+                {t("Charts, diagrams and photos are briefly described aloud. The first listen takes a few extra seconds to prepare.")}
               </p>
             </>
           )}
 
           <h3 className="mt-5 mb-2 text-[14px] font-bold text-[var(--c-muted)]">
-            {mode === "read" ? "Read in" : "Listening language"}
+            {mode === "read" ? t("Read in") : t("Listening language")}
           </h3>
           <select
             value={language}
@@ -412,19 +414,20 @@ export default function ModePage() {
           >
             <option value="auto">
               {doc.language
-                ? `Document language (${langName(doc.language)})`
-                : "Document language"}
+                ? t("Document language ({language})", { language: t(langName(doc.language)) })
+                : t("Document language")}
             </option>
             {LANGS.filter(([code]) => code !== doc.language).map(([code, name]) => (
               <option key={code} value={code}>
-                {name}
+                {t(name)}
               </option>
             ))}
           </select>
           {mode === "read" && language !== "auto" && (
             <p className="mt-2 text-[12px] text-[var(--c-muted)]">
-              The text is translated into {langName(language)} and then read
-              aloud. Preparing takes a little longer.
+              {t("The text is translated into {language} and then read aloud. Preparing takes a little longer.", {
+                language: t(langName(language)),
+              })}
             </p>
           )}
 
@@ -437,11 +440,10 @@ export default function ModePage() {
           {(doc.file_type === "pptx" || doc.file_type === "docx") && (
             <div className="mt-7 rounded-xl bg-[var(--c-accent-soft)] p-4">
               <div className="text-[14px] font-bold">
-                {doc.file_type === "pptx" ? "Want to see your slides too?" : "Want to see the pages too?"}
+                {doc.file_type === "pptx" ? t("Want to see your slides too?") : t("Want to see the pages too?")}
               </div>
               <p className="mt-1 text-[13px] text-[var(--c-muted)]">
-                Pages are shown while you listen for PDFs and photos. Save this file as a PDF and add
-                it again to see them here.
+                {t("Pages are shown while you listen for PDFs and photos. Save this file as a PDF and add it again to see them here.")}
               </p>
             </div>
           )}
@@ -452,7 +454,7 @@ export default function ModePage() {
             disabled={starting || noAllowance}
             className="mt-3 w-full rounded-2xl bg-[#85CED1] py-4 text-[18px] font-bold text-[#0B0F14] disabled:opacity-60"
           >
-            {starting ? "Starting…" : "▶ Listen now"}
+            {starting ? t("Starting…") : `▶ ${t("Listen now")}`}
           </button>
         </>
       )}

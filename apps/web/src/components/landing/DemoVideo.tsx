@@ -3,9 +3,11 @@
 // The App Store preview video on the home page. Plays by itself without sound (not for
 // visitors who asked for less motion); the button starts it again from the top with sound.
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/i18n/client";
 import s from "./landing.module.css";
 
 export function DemoVideo() {
+  const { t } = useT();
   const ref = useRef<HTMLVideoElement>(null);
   const [sound, setSound] = useState(false);
 
@@ -47,10 +49,10 @@ export function DemoVideo() {
           if (ref.current) ref.current.muted = true;
           setSound(false);
         }}
-        aria-label="A 40-page PDF is opened in HeyVera and read aloud, with its pages on screen"
+        aria-label={t("A 40-page PDF is opened in HeyVera and read aloud, with its pages on screen")}
       />
       <button type="button" onClick={toggle} className={s.demoButton}>
-        {sound ? "Stop" : "Play with sound"}
+        {sound ? t("Stop") : t("Play with sound")}
       </button>
     </figure>
   );

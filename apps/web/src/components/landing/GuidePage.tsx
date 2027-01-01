@@ -6,6 +6,7 @@ import { Logo, LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 import { GUIDES, guide, type Guide } from "./guides";
 import { APP_STORE_URL } from "./appStore";
+import { translator, type Translator } from "@/i18n/core";
 import s from "./landing.module.css";
 import g from "./guide.module.css";
 
@@ -34,19 +35,21 @@ export function guideMetadata(slug: string): Metadata {
   };
 }
 
-export function SiteFooter() {
+// The guides, the privacy policy and the Impressum are not translated.
+export function SiteFooter({ tr = translator("en", {}) }: { tr?: Translator }) {
+  const { t, lang } = tr;
   return (
     <footer className={s.footer}>
-      <span className={g.footerGuides}>
+      {lang === "en" && <span className={g.footerGuides}>
         {GUIDES.filter((x) => !x.unlisted).map((x) => (
           <a key={x.slug} href={`/${x.slug}`}>
             {x.title.split(":")[0]}
           </a>
         ))}
-      </span>
+      </span>}
       <span>HeyVera · heyvera.live</span>
       <span className={s.footerLinks}>
-        <a href={APP_STORE_URL}>iPhone app</a>
+        <a href={APP_STORE_URL}>{t("iPhone app")}</a>
         <a href={SOCIAL.x} target="_blank" rel="me noopener noreferrer">
           X
         </a>
@@ -56,9 +59,9 @@ export function SiteFooter() {
         <a href={SOCIAL.tiktok} target="_blank" rel="me noopener noreferrer">
           TikTok
         </a>
-        <a href="/privacy">Privacy</a>
+        <a href="/privacy">{t("Privacy")}</a>
         <a href="/impressum">Impressum</a>
-        <a href={`mailto:${CONTACT}`}>Contact</a>
+        <a href={`mailto:${CONTACT}`}>{t("Contact")}</a>
       </span>
     </footer>
   );

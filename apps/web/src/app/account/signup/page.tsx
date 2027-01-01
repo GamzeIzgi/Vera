@@ -19,8 +19,10 @@ import { useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useState } from 'react';
 import { SocialSignInButtons } from '@/components/SocialSignInButtons';
 import { authClient } from '@/lib/auth-client';
+import { useT } from '@/i18n/client';
 
 function SignUpForm() {
+  const { t, tServer } = useT();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') || '/';
   const [email, setEmail] = useState('');
@@ -42,7 +44,7 @@ function SignUpForm() {
     });
 
     if (signUpError) {
-      setError(signUpError.message ?? 'Sign up failed');
+      setError(tServer(signUpError.message ?? 'The account could not be created.'));
       setLoading(false);
       return;
     }
@@ -62,10 +64,10 @@ function SignUpForm() {
         }}
         className="flex w-full max-w-[400px] flex-col gap-[16px] rounded-[16px] bg-[var(--c-surface)] p-[24px] shadow"
       >
-        <h1 className="text-[24px] font-semibold">Create account</h1>
+        <h1 className="text-[24px] font-semibold">{t("Create an account")}</h1>
 
         <label className="flex flex-col gap-[4px] text-[14px]">
-          Email
+          {t("Email")}
           <input
             type="email"
             required
@@ -76,7 +78,7 @@ function SignUpForm() {
         </label>
 
         <label className="flex flex-col gap-[4px] text-[14px]">
-          Password
+          {t("Password")}
           <input
             type="password"
             required
@@ -96,7 +98,7 @@ function SignUpForm() {
           disabled={loading}
           className="rounded-[12px] bg-[#85CED1] p-[12px] text-[16px] font-bold text-[#0B0F14] disabled:opacity-50"
         >
-          {loading ? 'Creating account…' : 'Sign Up'}
+          {loading ? t("Creating account…") : t("Sign up")}
         </button>
 
         <SocialSignInButtons callbackUrl={callbackUrl} />
@@ -105,7 +107,7 @@ function SignUpForm() {
           href={`/account/signin?callbackUrl=${encodeURIComponent(callbackUrl)}`}
           className="text-center text-[14px] text-[var(--c-accent-text)] hover:underline"
         >
-          Already have an account? Sign in
+          {t("Already have an account? Sign in")}
         </a>
       </form>
     </main>

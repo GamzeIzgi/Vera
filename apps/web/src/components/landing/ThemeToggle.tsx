@@ -5,6 +5,8 @@
 
 import { useEffect, useState } from "react";
 
+import { useT } from "@/i18n/client";
+
 type Theme = "light" | "dark";
 import { THEME_KEY as KEY } from "./theme-script";
 
@@ -15,6 +17,7 @@ function currentTheme(): Theme {
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
+  const { t } = useT();
   const [theme, setTheme] = useState<Theme | null>(null);
   useEffect(() => setTheme(currentTheme()), []);
 
@@ -29,7 +32,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     setTheme(next);
   }
 
-  const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const label = theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode");
   return (
     <button type="button" onClick={toggle} aria-label={label} title={label} className={className}>
       {theme === "dark" ? (

@@ -22,6 +22,7 @@ import {
   MAX_DOCUMENT_BYTES,
   MAX_DOCUMENT_MB,
 } from "@/lib/uploads/document-limits";
+import { useT } from "@/i18n/client";
 
 const UPLOAD_TYPES = ["pdf", "pptx", "docx", "txt", "md", "rtf"] as const;
 const PHOTO_TYPES = ["jpg", "jpeg", "png", "webp", "heic", "heif"];
@@ -29,16 +30,18 @@ const MAX_PHOTOS = 30;
 
 
 function StatusBadge({ status }: { status: Doc["status"] }) {
+  const { t } = useT();
   const map = {
     processing: ["Processing", "text-[var(--c-warn)]"],
     ready: ["Ready", "text-[var(--c-ok)]"],
     error: ["Error", "text-[var(--c-danger)]"],
   } as const;
   const [label, color] = map[status];
-  return <span className={`shrink-0 text-[12px] font-semibold ${color}`}>{label}</span>;
+  return <span className={`shrink-0 text-[12px] font-semibold ${color}`}>{t(label)}</span>;
 }
 
 export default function Library() {
+  const { t, tn, tServer } = useT();
   const { data: session, isPending } = authClient.useSession();
   const signedIn = !!session?.user;
   const queryClient = useQueryClient();
@@ -77,8 +80,8 @@ export default function Library() {
   ) {
     const msg =
       kind === "documents"
-        ? `Delete "${label}" and all of its listens?`
-        : `Delete the listen "${label}"?`;
+        ? t('Delete "{label}" and all of its listens?', { label })
+        : t('Delete the listen "{label}"?', { label });
     if (!window.confirm(msg)) return;
     setError(null);
     try {
@@ -88,7 +91,7 @@ export default function Library() {
         queryClient.invalidateQueries({ queryKey: ["narrations"] }),
       ]);
     } catch (e) {
-      setError(friendlyError(e, "Could not delete"));
+      setError(friendlyError(e, t("Could not delete")));
     }
   }
 
@@ -102,37 +105,39 @@ export default function Library() {
       PHOTO_TYPES.some((t) => f.name.toLowerCase().endsWith(`.${t}`));
     if (files.every(isPhoto)) return onPhotos(files);
     if (files.length > 1)
-      return setError("Choose one document at a time, or several photos of pages.");
+      return setError(t("Choose one document at a time, or several photos of pages."));
     return onFile(files[0]);
   }
 
   // Photos of printed pages → one document, one page per photo (read with OCR).
   async function onPhotos(photos: File[]) {
     if (photos.length > MAX_PHOTOS)
-      return setError(`Choose up to ${MAX_PHOTOS} photos at a time.`);
+      return setError(t("Choose up to {n} photos at a time.", { n: MAX_PHOTOS }));
     const big = photos.find((p) => p.size > MAX_DOCUMENT_BYTES);
-    if (big) return setError(`"${big.name}" is too large. The maximum is ${MAX_DOCUMENT_MB} MB.`);
+    if (big) return setError(`${big.name}: ${t("The file is too large. The maximum is {mb} MB.", { mb: MAX_DOCUMENT_MB })}`);
     let step: "upload" | "extract" = "upload";
     try {
       const fileUrls: string[] = [];
       for (let i = 0; i < photos.length; i++) {
-        setBusy(photos.length > 1 ? `Uploading photo ${i + 1} of ${photos.length}…` : "Uploading…");
+        setBusy(
+          photos.length > 1 ? t("Uploading photo {a} of {b}…", { a: i + 1, b: photos.length }) : t("Uploading…")
+        );
         fileUrls.push(await uploadFile(photos[i]));
       }
       step = "extract";
-      setBusy(photos.length > 1 ? `Reading ${photos.length} pages…` : "Reading the page…");
+      setBusy(photos.length > 1 ? t("Reading the pages…") : t("Reading the page…"));
       const doc = await api<{ id: string; status: string; error: string | null }>(
         "/api/documents",
         { method: "POST", body: JSON.stringify({ fileType: "images", fileUrls }) }
       );
       await queryClient.invalidateQueries({ queryKey: ["documents"] });
       if (doc.status === "ready") window.location.href = `/belge/${doc.id}`;
-      else setError(doc.error || "No text could be read from the photos.");
+      else setError(doc.error ? tServer(doc.error) : t("No text could be read from the photos."));
     } catch (e) {
       setError(
         friendlyError(
           e,
-          step === "upload" ? "The photo could not be uploaded" : "The photos could not be read"
+          step === "upload" ? t("The file could not be uploaded.") : t("No text could be read from the photos.")
         )
       );
     } finally {
@@ -149,20 +154,20 @@ export default function Library() {
     if (!fileType)
       return setError(
         name.endsWith(".doc") || name.endsWith(".ppt")
-          ? "Old .doc/.ppt files are not supported. Save the file as .docx or .pptx and try again."
-          : "Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF and photos (JPG, PNG, HEIC)."
+          ? t("Old .doc/.ppt files are not supported. Save the file as .docx or .pptx and try again.")
+          : t("Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF and photos.")
       );
     if (file.size > MAX_DOCUMENT_BYTES)
       return setError(
-        `The file is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). The maximum is ${MAX_DOCUMENT_MB} MB.`
+        t("The file is too large. The maximum is {mb} MB.", { mb: MAX_DOCUMENT_MB })
       );
 
     let step: "upload" | "extract" = "upload";
     try {
-      setBusy("Uploading…");
+      setBusy(t("Uploading…"));
       const fileUrl = await uploadFile(file);
       step = "extract";
-      setBusy("Extracting text…");
+      setBusy(t("Reading the document…"));
       const doc = await api<{
         id: string;
         status: string;
@@ -177,14 +182,14 @@ export default function Library() {
       });
       await queryClient.invalidateQueries({ queryKey: ["documents"] });
       if (doc.status === "ready") window.location.href = `/belge/${doc.id}`;
-      else setError(doc.error || "The document could not be processed.");
+      else setError(doc.error ? tServer(doc.error) : t("The document could not be processed."));
     } catch (e) {
       setError(
         friendlyError(
           e,
           step === "upload"
-            ? "The file could not be uploaded"
-            : "The file was uploaded but its text could not be extracted"
+            ? t("The file could not be uploaded.")
+            : t("The document could not be processed.")
         )
       );
     } finally {
@@ -199,7 +204,7 @@ export default function Library() {
     if (!url) return;
     setError(null);
     try {
-      setBusy("Reading the page…");
+      setBusy(t("Reading the page…"));
       const doc = await api<{ id: string; status: string; error: string | null }>(
         "/api/documents",
         { method: "POST", body: JSON.stringify({ url }) }
@@ -207,9 +212,9 @@ export default function Library() {
       await queryClient.invalidateQueries({ queryKey: ["documents"] });
       setLink("");
       if (doc.status === "ready") window.location.href = `/belge/${doc.id}`;
-      else setError(doc.error || "The page could not be processed.");
+      else setError(doc.error ? tServer(doc.error) : t("The page could not be processed."));
     } catch (e) {
-      setError(friendlyError(e, "The link could not be added"));
+      setError(friendlyError(e, t("The page could not be processed.")));
     } finally {
       setBusy(null);
     }
@@ -223,26 +228,25 @@ export default function Library() {
         <div className="flex flex-col items-center gap-4 py-24 text-center">
           {deletedNotice && (
               <div className="rounded-xl bg-[var(--c-surface2)] px-4 py-3 text-[14px] text-[var(--c-ok)]">
-                Your account and all of its data have been deleted.
+                {t("Your account and all of its data have been deleted.")}
               </div>
             )}
           <h1 className="text-[34px] font-extrabold">HeyVera</h1>
           <p className="max-w-[380px] text-[15px] text-[var(--c-muted)]">
-            Listen to your PDFs and PowerPoint decks on the go: read word for
-            word, explained, or summed up in 5 minutes.
+            {t("Listen to your PDFs and PowerPoint decks on the go: read word for word, explained, or summed up in 5 minutes.")}
           </p>
           <div className="mt-2 flex gap-3">
             <a
               href="/account/signin?callbackUrl=/library"
               className="rounded-2xl bg-[#85CED1] px-8 py-3 text-[16px] font-bold text-[#0B0F14]"
             >
-              Sign in
+              {t("Sign in")}
             </a>
             <a
               href="/account/signup?callbackUrl=/library"
               className="rounded-2xl bg-[var(--c-surface2)] px-8 py-3 text-[16px] font-bold"
             >
-              Sign up
+              {t("Sign up")}
             </a>
           </div>
         </div>
@@ -255,9 +259,9 @@ export default function Library() {
 
   return (
     <Shell>
-      <h1 className="text-[28px] font-extrabold">Library</h1>
+      <h1 className="text-[28px] font-extrabold">{t("Library")}</h1>
       <p className="mt-1 text-[14px] text-[var(--c-muted)]">
-        Listen to your documents and web articles.
+        {t("Listen to your documents and web articles.")}
       </p>
       <UsageNote className="mt-4" />
 
@@ -284,13 +288,13 @@ export default function Library() {
           disabled={!!busy}
           className="min-w-0 flex-1 rounded-2xl bg-[#85CED1] py-4 text-[17px] font-bold text-[#0B0F14] disabled:opacity-60"
         >
-          {busy || "+ Add document"}
+          {busy || `+ ${t("Add document")}`}
         </button>
         <button
           onClick={() => cameraRef.current?.click()}
           disabled={!!busy}
-          aria-label="Take a photo of a page"
-          title="Take a photo of a page"
+          aria-label={t("Take a photo of a page")}
+          title={t("Take a photo of a page")}
           className="flex w-[60px] shrink-0 items-center justify-center rounded-2xl bg-[var(--c-surface2)] text-[var(--c-text)] disabled:opacity-60"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -300,10 +304,10 @@ export default function Library() {
         </button>
       </div>
       <p className="mt-2 text-center text-[12px] text-[var(--c-muted)]">
-        PDF, Word, PowerPoint, TXT, Markdown, RTF or photos of pages · up to {MAX_DOCUMENT_MB} MB
+        {t("PDF, Word, PowerPoint, TXT, Markdown, RTF or photos of pages · up to {mb} MB", { mb: MAX_DOCUMENT_MB })}
       </p>
       <p className="mt-1 text-center text-[13px] font-semibold text-[var(--c-accent-soft-text)]">
-        Want to see the pages while you listen? Add a PDF or photos.
+        {t("Want to see the pages while you listen? Add a PDF or photos.")}
       </p>
       <form
         className="mt-4 flex gap-2"
@@ -319,7 +323,7 @@ export default function Library() {
           inputMode="url"
           autoComplete="off"
           autoCapitalize="off"
-          placeholder="…or paste a link: article, PDF, Google Doc"
+          placeholder={t("Paste a link: article, PDF, Google Doc")}
           className="min-w-0 flex-1 rounded-2xl border-2 border-[var(--c-line)] bg-[var(--c-surface)] px-4 py-3 text-[15px] text-[var(--c-text)] outline-none focus:border-[#85CED1]"
         />
         <button
@@ -327,7 +331,7 @@ export default function Library() {
           disabled={!!busy || !link.trim()}
           className="shrink-0 rounded-2xl bg-[var(--c-surface2)] px-5 text-[15px] font-bold text-[var(--c-text)] disabled:opacity-50"
         >
-          Add
+          {t("Add")}
         </button>
       </form>
 
@@ -340,7 +344,7 @@ export default function Library() {
       {narrations.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 text-[16px] font-bold text-[var(--c-muted)]">
-            Recent listens
+            {t("Recent listens")}
           </h2>
           <div className="flex flex-col gap-2">
             {narrations.slice(0, 5).map((n) => (
@@ -351,12 +355,12 @@ export default function Library() {
                       {n.document_title}
                     </div>
                     <div className="text-[13px] text-[var(--c-muted)]">
-                      {modeLabel(n.mode, n.style)} · {Number(n.ready_count)}/
-                      {Number(n.total_count)} parts ready
+                      {modeLabel(n.mode, n.style)} ·{" "}
+                      {t("{a}/{b} parts ready", { a: Number(n.ready_count), b: Number(n.total_count) })}
                     </div>
                   </div>
                   <button
-                    title="Delete listen"
+                    title={t("Delete listen")}
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -364,7 +368,7 @@ export default function Library() {
                     }}
                     className="shrink-0 rounded-lg px-2 py-1 text-[13px] text-[var(--c-muted)] hover:bg-[var(--c-danger-soft)] hover:text-[var(--c-danger)]"
                   >
-                    Delete
+                    {t("Delete")}
                   </button>
                   <span className="shrink-0 text-[var(--c-accent-text)]">▶</span>
                 </Card>
@@ -375,14 +379,14 @@ export default function Library() {
       )}
 
       <section className="mt-8">
-        <h2 className="mb-3 text-[16px] font-bold text-[var(--c-muted)]">Documents</h2>
+        <h2 className="mb-3 text-[16px] font-bold text-[var(--c-muted)]">{t("Documents")}</h2>
         {docsQuery.isLoading ? (
-          <p className="text-[var(--c-muted)]">Loading…</p>
+          <p className="text-[var(--c-muted)]">{t("Loading…")}</p>
         ) : docsQuery.isError ? (
-          <p className="text-[var(--c-danger)]">{(docsQuery.error as Error).message}</p>
+          <p className="text-[var(--c-danger)]">{friendlyError(docsQuery.error, t("Something went wrong."))}</p>
         ) : docs.length === 0 ? (
           <p className="py-10 text-center text-[var(--c-muted)]">
-            No documents yet. Add your first one with the button above.
+            {t("No documents yet. Add your first one with the buttons above.")}
           </p>
         ) : (
           <div className="flex flex-col gap-3">
@@ -407,13 +411,13 @@ export default function Library() {
                       </div>
                       <div className="text-[13px] text-[var(--c-muted)]">
                         {fileTypeInfo(d.file_type).paged
-                          ? `${d.page_count} ${Number(d.page_count) === 1 ? "page" : "pages"}`
-                          : `${d.page_count} ${Number(d.page_count) === 1 ? "section" : "sections"}`}
+                          ? tn("{n} page", "{n} pages", Number(d.page_count))
+                          : tn("{n} section", "{n} sections", Number(d.page_count))}
                       </div>
                     </div>
                     <StatusBadge status={d.status} />
                     <button
-                      title="Delete document"
+                      title={t("Delete document")}
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -421,12 +425,12 @@ export default function Library() {
                       }}
                       className="shrink-0 rounded-lg px-2 py-1 text-[13px] text-[var(--c-muted)] hover:bg-[var(--c-danger-soft)] hover:text-[var(--c-danger)]"
                     >
-                      Delete
+                      {t("Delete")}
                     </button>
                   </div>
                   {d.status === "error" && d.error_message && (
                     <div className="mt-2 text-[12px] text-[var(--c-danger)] [overflow-wrap:anywhere]">
-                      {d.error_message}
+                      {tServer(d.error_message)}
                     </div>
                   )}
                 </Card>
@@ -444,11 +448,11 @@ export default function Library() {
       </section>
       <p className="mt-10 text-center text-[13px] text-[var(--c-muted)]">
         <a href="/" className="underline-offset-4 hover:text-[var(--c-text)] hover:underline">
-          About HeyVera
+          {t("About HeyVera")}
         </a>
         <span className="mx-2">·</span>
         <a href="/privacy" className="underline-offset-4 hover:text-[var(--c-text)] hover:underline">
-          Privacy
+          {t("Privacy")}
         </a>
       </p>
     </Shell>
