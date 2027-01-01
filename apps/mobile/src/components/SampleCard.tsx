@@ -1,15 +1,21 @@
 /**
- * "Hear it first" — a short sample on the sign-in screen, before any account.
- * The audio is part of the app (assets/audio/sample.mp3), so it plays offline and
- * uses no server time. It is a real HeyVera "Read" listen of our own sample document.
+ * "Hear it first" — a short sample on the sign-in screen, before any account: the voice and
+ * the pages it reads, as in the player. Audio and pages are part of the app, so it works
+ * offline and uses no server time. A real HeyVera "Read" listen of our own sample document.
  */
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Text, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, Image, Text, TouchableOpacity, View } from 'react-native';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
-import { FileText, Pause, Play, RotateCcw } from 'lucide-react-native';
+import { Pause, Play, RotateCcw } from 'lucide-react-native';
 import { useTheme } from '@/utils/theme';
 
 const SAMPLE = require('../../assets/audio/sample.mp3');
+// The top of each page, and the second of the sample where the voice gets to it.
+const PAGES = [
+  { page: 1, from: 0, image: require('../../assets/images/sample/page-1.jpg') },
+  { page: 2, from: 3.3, image: require('../../assets/images/sample/page-2.jpg') },
+  { page: 3, from: 29.6, image: require('../../assets/images/sample/page-3.jpg') },
+];
 
 /** `stopKey`: change it to pause the sample (e.g. when a sign-in button is tapped). */
 export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
@@ -48,6 +54,8 @@ export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
 
   const started = status.playing || (status.currentTime || 0) > 0;
   const pct = ended ? 100 : Math.min(100, ((status.currentTime || 0) / (status.duration || 1)) * 100);
+  const time = ended ? 0 : status.currentTime || 0;
+  const shown = PAGES.reduce((best, p) => (time >= p.from ? p : best), PAGES[0]);
   const label = status.playing ? 'Pause' : ended ? 'Play again' : started ? 'Continue' : 'Play sample';
   const Icon = status.playing ? Pause : ended ? RotateCcw : Play;
 
@@ -67,15 +75,35 @@ export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
           {ended ? 'Now try it with your own document.' : 'Hear it first'}
         </Text>
         <Text style={{ color: ended ? c.accentText : c.muted, fontSize: 15, fontWeight: ended ? '700' : '400' }}>
-          {ended ? 'Free for 7 days.' : 'A 30-second sample. No account needed.'}
+          {ended ? 'Free for 7 days.' : 'A 40-second sample. No account needed.'}
         </Text>
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <FileText size={16} color={c.muted} />
-        <Text style={{ color: c.muted, fontSize: 13, flex: 1 }} numberOfLines={1}>
-          Better Meetings Report · PDF
-        </Text>
+      <View style={{ borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFFFFF', aspectRatio: 1100 / 560 }}>
+        {/* All three stay loaded, so a page change never flashes white. */}
+        {PAGES.map((p) => (
+          <Image
+            key={p.page}
+            source={p.image}
+            resizeMode="cover"
+            accessible={p === shown}
+            accessibilityLabel={`Better Meetings Report, page ${p.page}`}
+            style={{ position: 'absolute', width: '100%', height: '100%', opacity: p === shown ? 1 : 0 }}
+          />
+        ))}
+        <View
+          style={{
+            position: 'absolute',
+            right: 8,
+            bottom: 8,
+            backgroundColor: 'rgba(13,19,34,0.82)',
+            borderRadius: 999,
+            paddingHorizontal: 10,
+            paddingVertical: 4,
+          }}
+        >
+          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>Page {shown.page}</Text>
+        </View>
       </View>
       <View style={{ height: 5, borderRadius: 3, backgroundColor: c.line, overflow: 'hidden' }}>
         <View style={{ height: 5, width: `${pct}%`, backgroundColor: c.accent }} />
