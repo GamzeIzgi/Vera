@@ -253,7 +253,7 @@ export default function Landing({
             />
             <div className={s.photoText}>
               <h2 id="on-the-way">
-                Your PDFs, read to you <em>on the way.</em>
+                Your documents, read to you <em>on the way.</em>
               </h2>
               <p>On the train, in the car or on a plane. The iPhone app plays saved listens offline.</p>
             </div>
