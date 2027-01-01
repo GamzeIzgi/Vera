@@ -380,12 +380,16 @@
     object-position: 47% 100%;
   }
   .photoFrame::after {
-    background: linear-gradient(180deg, rgba(10, 17, 30, 0.9) 0%, rgba(10, 17, 30, 0.72) 26%, rgba(10, 17, 30, 0) 50%);
+    background: linear-gradient(180deg, rgba(10, 17, 30, 0.9) 0%, rgba(10, 17, 30, 0.72) 26%, rgba(10, 17, 30, 0) 46%, rgba(10, 17, 30, 0) 68%, rgba(10, 17, 30, 0.88) 92%);
   }
   .photoText {
     left: 24px;
     right: 24px;
     top: 24px;
+    bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     transform: none;
     width: auto;
   }
