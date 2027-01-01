@@ -12,7 +12,7 @@
 import { createHash } from "crypto";
 import JSZip from "jszip";
 import { upload } from "./upload";
-import { loadPdfParse, type ExtractedDoc } from "./extract";
+import { loadPdfParse, pdfFontOptions, type ExtractedDoc } from "./extract";
 
 export const MAX_IMAGES_PER_DOCUMENT = 30;
 const MIN_IMAGE_BYTES = 8_000;
@@ -134,7 +134,11 @@ export async function renderPdfPages(
 ): Promise<Map<number, ImageAsset>> {
   const out = new Map<number, ImageAsset>();
   const { PDFParse, CanvasFactory } = await loadPdfParse();
-  const parser = new PDFParse({ data: new Uint8Array(buffer), CanvasFactory });
+  const parser = new PDFParse({
+    data: new Uint8Array(buffer),
+    CanvasFactory,
+    ...(await pdfFontOptions()),
+  });
   try {
     const shots = await parser.getScreenshot({
       first: MAX_IMAGES_PER_DOCUMENT,

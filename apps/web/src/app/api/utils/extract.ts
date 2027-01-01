@@ -1,6 +1,8 @@
 // Text extraction for PDF and PPTX + logical section splitting.
 // PDF: text per page (pdf-parse). PPTX: text + speaker notes per slide (jszip + xml parsing).
 
+import { existsSync } from "node:fs";
+import path from "node:path";
 import JSZip from "jszip";
 import { pageMarker, pagesIn } from "./pages";
 import { findHeading } from "./titles";
@@ -58,6 +60,35 @@ export async function loadPdfParse() {
     workerConfigured = true;
   }
   return { PDFParse, CanvasFactory: worker.CanvasFactory };
+}
+
+// Hosting servers have no fonts installed: text in a PDF that doesn't carry its own fonts
+// was drawn as nothing (blank page images). pdf.js's own replacement fonts are used for the
+// standard ones (Helvetica, Arial, Times…), and Liberation Sans for any other.
+// next.config.js puts these files next to the function (outputFileTracingIncludes).
+let fontsDir: string | null | undefined;
+export async function pdfFontOptions() {
+  if (fontsDir === undefined) {
+    const base = ["node_modules", "../../node_modules"]
+      .map((dir) => path.join(process.cwd(), dir, "pdfjs-dist"))
+      .find((dir) => existsSync(path.join(dir, "standard_fonts")));
+    fontsDir = base ?? null;
+    if (!base) console.error("PDF fonts not found: pages may be drawn without text");
+    else {
+      const { GlobalFonts } = await import("@napi-rs/canvas");
+      for (const style of ["Regular", "Bold", "Italic", "BoldItalic"]) {
+        const file = path.join(base, "standard_fonts", `LiberationSans-${style}.ttf`);
+        for (const name of ["Liberation Sans", "sans-serif", "serif", "monospace"]) GlobalFonts.registerFromPath(file, name);
+      }
+    }
+  }
+  if (!fontsDir) return {};
+  return {
+    standardFontDataUrl: path.join(fontsDir, "standard_fonts") + "/",
+    cMapUrl: path.join(fontsDir, "cmaps") + "/",
+    cMapPacked: true,
+    useSystemFonts: false,
+  };
 }
 
 export async function extractPdf(buffer: Buffer): Promise<ExtractedDoc> {

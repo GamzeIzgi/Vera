@@ -23,6 +23,15 @@ const nextConfig = {
     "@napi-rs/canvas", // used by pdf-parse; must not be bundled on Vercel
     "jsdom", // web page reading (extract-flow.ts); loads files at runtime
   ],
+  // Fonts for drawing PDF pages (extract.ts, pdfFontOptions): read at runtime, so Next.js
+  // can't see that they are needed.
+  outputFileTracingRoot: path.join(__dirname, "../.."),
+  outputFileTracingIncludes: {
+    "/api/documents": [
+      "../../node_modules/pdfjs-dist/standard_fonts/**",
+      "../../node_modules/pdfjs-dist/cmaps/**",
+    ],
+  },
   // Resolve leftover `@auth/create` imports to local shims (see src/lib/auth-create-compat).
   turbopack: {
     resolveAlias: {
