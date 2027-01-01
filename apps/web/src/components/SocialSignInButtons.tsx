@@ -14,6 +14,7 @@
 
 import { useState } from 'react';
 import { authClient } from '@/lib/auth-client';
+import { useT } from '@/i18n/client';
 
 const KNOWN_PROVIDERS = ['google', 'apple'] as const;
 type SocialProvider = (typeof KNOWN_PROVIDERS)[number];
@@ -29,6 +30,7 @@ const enabledProviders = (process.env.NEXT_PUBLIC_AUTH_PROVIDERS ?? '')
   .filter((p): p is SocialProvider => KNOWN_PROVIDERS.includes(p as SocialProvider));
 
 export function SocialSignInButtons({ callbackUrl }: { callbackUrl: string }) {
+  const { t, tServer } = useT();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<SocialProvider | null>(null);
 
@@ -47,7 +49,7 @@ export function SocialSignInButtons({ callbackUrl }: { callbackUrl: string }) {
       callbackURL: callbackUrl,
     });
     if (socialError) {
-      setError(socialError.message ?? `Could not sign in with ${PROVIDER_LABELS[provider]}`);
+      setError(tServer(socialError.message ?? 'Sign-in failed.'));
       setPending(null);
     }
   };
@@ -56,7 +58,7 @@ export function SocialSignInButtons({ callbackUrl }: { callbackUrl: string }) {
     <div className="flex flex-col gap-[12px]">
       <div className="flex items-center gap-[8px] text-[12px] text-[var(--c-muted)]">
         <span className="h-px flex-1 bg-[var(--c-line)]" />
-        or
+        {t("or")}
         <span className="h-px flex-1 bg-[var(--c-line)]" />
       </div>
 
@@ -70,7 +72,7 @@ export function SocialSignInButtons({ callbackUrl }: { callbackUrl: string }) {
           }}
           className="flex items-center justify-center gap-[8px] rounded-[12px] border border-[var(--c-line)] bg-[var(--c-surface)] p-[12px] text-[16px] font-medium text-[var(--c-text)] hover:bg-[var(--c-surface2)] disabled:opacity-50"
         >
-          {pending === provider ? 'Redirecting…' : `Continue with ${PROVIDER_LABELS[provider]}`}
+          {pending === provider ? t("Redirecting…") : t("Continue with {plan}", { plan: PROVIDER_LABELS[provider] })}
         </button>
       ))}
 

@@ -134,6 +134,19 @@
   align-items: center;
   gap: 6px;
 }
+.langSelect {
+  min-width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14px;
+}
+.langSelect:hover,
+.langSelect:focus-within {
+  color: var(--ink);
+  background: var(--line);
+}
 .iconButton {
   width: 40px;
   height: 40px;
@@ -359,6 +372,19 @@
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.88);
 }
+@media (max-width: 480px) {
+  .nav {
+    gap: 2px;
+  }
+  .navLink {
+    padding: 8px 10px;
+  }
+  /* Long in some languages; the library has the same link. */
+  .navLink + .navLink {
+    display: none;
+  }
+}
+
 @media (max-width: 860px) {
   .shots {
     display: flex;

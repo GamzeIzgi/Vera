@@ -17,6 +17,7 @@ import {
   useUsage,
   type Mode,
 } from "@/components/vera/shared";
+import { useT } from "@/i18n/client";
 import { PageView, pageAt, useListenPages } from "@/components/vera/PageView";
 
 interface Segment {
@@ -40,6 +41,7 @@ const PREPARE_AT_ONCE = 2;
 
 export default function PlayerPage() {
   const { id } = useParams<{ id: string }>();
+  const { t, tServer } = useT();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [segmentIdx, setSegmentIdx] = useState(0);
   const [speedIdx, setSpeedIdx] = useState(1);
@@ -132,7 +134,7 @@ export default function PlayerPage() {
         .then((r) => {
           if (r.result === "limit") {
             // Allowance used up: stop asking for new parts (they stay "pending").
-            setLimitMsg(r.error || "You have used your free audio for now.");
+            setLimitMsg(r.error || "Your listening time for this period is used up. Parts that are already made still play.");
             return;
           }
           setSegErrors((e) => {
@@ -205,7 +207,7 @@ export default function PlayerPage() {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (e) {
-      setTextError(friendlyError(e, "The text could not be downloaded."));
+      setTextError(friendlyError(e, t("The text could not be downloaded")));
     } finally {
       setTextBusy(false);
     }
@@ -326,7 +328,7 @@ export default function PlayerPage() {
   // Listening time the remaining parts will use, from the average of the ready ones.
   const readySeconds = segments.reduce((n, s) => n + (s.status === "ready" ? s.duration || 0 : 0), 0);
   const restSeconds = readyCount > 0 ? (readySeconds / readyCount) * (segments.length - readyCount) : 0;
-  const restTime = restSeconds >= 60 ? ` This uses about ${fmtAllowance(restSeconds)} of your listening time.` : "";
+  const restTime = restSeconds >= 60 ? ` ${t("Preparing the rest uses about {time} of your listening time.", { time: fmtAllowance(restSeconds) })}` : "";
   const textButton =
     "mt-3 rounded-xl border-2 border-[var(--c-line)] px-4 py-2.5 text-[14px] font-bold hover:bg-[var(--c-surface2)] disabled:opacity-50";
 
@@ -342,9 +344,9 @@ export default function PlayerPage() {
         onEnded={onEnded}
       />
 
-      {q.isLoading && <p className="text-[var(--c-muted)]">Loading…</p>}
+      {q.isLoading && <p className="text-[var(--c-muted)]">{t("Loading…")}</p>}
       {q.isError && (
-        <p className="text-[var(--c-danger)]">{(q.error as Error).message}</p>
+        <p className="text-[var(--c-danger)]">{friendlyError(q.error, t("Something went wrong."))}</p>
       )}
 
       {narration && (
@@ -354,7 +356,7 @@ export default function PlayerPage() {
           </div>
           {generating && (
             <div className="text-[13px] text-[var(--c-warn)]">
-              Preparing parts… ({readyCount}/{segments.length})
+              {t("preparing parts…")} ({readyCount}/{segments.length})
             </div>
           )}
 
@@ -370,7 +372,7 @@ export default function PlayerPage() {
               {current?.title || "…"}
             </div>
             <div className="mt-1 text-[14px] text-[var(--c-muted)]">
-              Part {segmentIdx + 1}/{segments.length || 1} · {fmtTime(time)} /{" "}
+              {t("Part {a}/{b}", { a: segmentIdx + 1, b: segments.length || 1 })} · {fmtTime(time)} /{" "}
               {fmtTime(duration || current?.duration)}
             </div>
 
@@ -390,21 +392,21 @@ export default function PlayerPage() {
 
             {!audioUrl && current && limitMsg && (
               <div className="mt-3 rounded-xl bg-[var(--c-accent-soft)] p-3 text-left text-[14px] text-[var(--c-accent-soft-text)]">
-                {limitMsg}{" "}
+                {tServer(limitMsg)}{" "}
                 <a href="/account#plans" className="font-bold underline">
-                  See plans
+                  {t("See plans")}
                 </a>
               </div>
             )}
             {!audioUrl && current && !limitMsg && (
               <div className="mt-3 text-[14px] text-[var(--c-warn)]">
                 {current.status === "error"
-                  ? "This part could not be prepared."
+                  ? t("This part could not be prepared.")
                   : waitingOnServer
-                  ? "The server is slow to answer; the part may still be preparing in the background. Waiting…"
+                  ? t("Still preparing this part in the background. Waiting…")
                   : stuck
-                  ? "Preparing this part was interrupted."
-                  : `Preparing this part… ${
+                  ? t("Preparing this part was interrupted.")
+                  : `${t("Preparing this part…")} ${
                       waitedSec > 0 ? `(${waitedSec} s)` : ""
                     }`}
               </div>
@@ -414,34 +416,36 @@ export default function PlayerPage() {
                 onClick={() => requestGenerate(current.idx, true)}
                 className="mt-3 rounded-xl bg-[#F5B759] px-5 py-2 text-[14px] font-bold text-[#0B0F14]"
               >
-                ↻ Try again
+                ↻ {t("Try again")}
               </button>
             )}
             {!audioUrl &&
               current?.status === "error" &&
               segErrors[segmentIdx] && (
                 <div className="mt-2 break-words rounded-lg bg-[var(--c-danger-soft)] p-3 text-left font-mono text-[12px] text-[var(--c-danger)]">
-                  Error: {segErrors[segmentIdx]}
+                  {t("Error")}: {tServer(segErrors[segmentIdx])}
                 </div>
               )}
 
-            <div className="mt-5 flex items-center justify-center gap-3">
+            <div className="mt-5 flex items-center justify-center gap-1.5 sm:gap-3">
               <button
                 onClick={() =>
                   segmentIdx > 0 ? goTo(segmentIdx - 1) : seekBy(-9999)
                 }
-                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-4 py-3 text-[15px]"
+                aria-label={t("Previous part")}
+                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-3 py-3 text-[15px] sm:px-4"
               >
                 ⏮
               </button>
               <button
                 onClick={() => seekBy(-15)}
-                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-4 py-3 text-[15px]"
+                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-3 py-3 text-[15px] sm:px-4"
               >
                 −15 s
               </button>
               <button
                 onClick={toggle}
+                aria-label={playing ? t("Pause") : t("Play")}
                 disabled={!audioUrl}
                 className="h-16 w-16 shrink-0 rounded-full bg-[#85CED1] text-[24px] font-bold text-[#0B0F14] disabled:opacity-40"
               >
@@ -449,7 +453,7 @@ export default function PlayerPage() {
               </button>
               <button
                 onClick={() => seekBy(15)}
-                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-4 py-3 text-[15px]"
+                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-3 py-3 text-[15px] sm:px-4"
               >
                 +15 s
               </button>
@@ -457,7 +461,8 @@ export default function PlayerPage() {
                 onClick={() =>
                   segmentIdx < segments.length - 1 && goTo(segmentIdx + 1)
                 }
-                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-4 py-3 text-[15px]"
+                aria-label={t("Next part")}
+                className="whitespace-nowrap rounded-xl bg-[var(--c-surface2)] px-3 py-3 text-[15px] sm:px-4"
               >
                 ⏭
               </button>
@@ -467,44 +472,45 @@ export default function PlayerPage() {
               onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
               className="mt-4 rounded-lg px-3 py-1 text-[14px] font-bold text-[var(--c-muted)] hover:text-[var(--c-text)]"
             >
-              Speed: {SPEEDS[speedIdx]}x
+              {t("Speed {x}x", { x: SPEEDS[speedIdx] })}
             </button>
           </Card>
 
           {usage && segments.length > 0 && (
             <Card className="mt-4">
-              <div className="text-[15px] font-bold">Text as a Word file</div>
+              <div className="text-[15px] font-bold">{t("Text as a Word file")}</div>
               {!usage.textDownload ? (
                 <p className="mt-1 text-[14px] text-[var(--c-muted)]">
-                  Download the text with Plus or Pro.{" "}
+                  {t("Download the text with Plus or Pro.")}{" "}
                   <a href="/account#plans" className="font-bold underline">
-                    See plans
+                    {t("See plans")}
                   </a>
                 </p>
               ) : allReady ? (
                 <button onClick={() => void downloadText()} disabled={textBusy} className={textButton}>
-                  {textBusy ? "Downloading…" : "Download text"}
+                  {textBusy ? t("Downloading…") : t("Download text (Word)")}
                 </button>
               ) : limitMsg ? (
                 <p className="mt-1 text-[14px] text-[var(--c-muted)]">
-                  {limitMsg}{" "}
+                  {tServer(limitMsg)}{" "}
                   <a href="/account#plans" className="font-bold underline">
-                    See plans
+                    {t("See plans")}
                   </a>
                 </p>
               ) : prepareAll ? (
                 <p className="mt-1 text-[14px] text-[var(--c-muted)]">
                   {failed
-                    ? `${readyCount} of ${segments.length} parts are ready. Open the part marked "Error" and try it again.`
-                    : `Preparing all parts… ${readyCount} of ${segments.length} ready. Keep this page open.`}
+                    ? `${t("A part could not be prepared")} (${readyCount}/${segments.length}). ${t("Open the part marked with a red sign and tap Try again.")}`
+                    : t("{a} of {b} parts are ready. Keep this page open.", { a: readyCount, b: segments.length })}
                 </p>
               ) : (
                 <>
                   <p className="mt-1 text-[14px] text-[var(--c-muted)]">
-                    You can download it when all parts are ready ({readyCount} of {segments.length}).{restTime}
+                    {t("You can download it when all parts are ready ({a} of {b}).", { a: readyCount, b: segments.length })}
+                    {restTime}
                   </p>
                   <button onClick={() => setPrepareAll(true)} className={textButton}>
-                    Prepare all parts
+                    {t("Prepare all")}
                   </button>
                 </>
               )}
@@ -513,10 +519,10 @@ export default function PlayerPage() {
           )}
 
           <h2 className="mt-7 mb-1 text-[16px] font-bold text-[var(--c-muted)]">
-            Parts
+            {t("Parts")}
           </h2>
           <p className="mb-3 text-[13px] text-[var(--c-muted)]">
-            Tap a part to listen to it.
+            {t("Tap a part to listen to it.")}
           </p>
           <div className="flex flex-col gap-2">
             {segments.map((s) => {
@@ -551,17 +557,17 @@ export default function PlayerPage() {
                   <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{s.title}</span>
                   {active && (
                     <span className="rounded-md bg-[#85CED1] px-2 py-0.5 text-[11px] font-bold text-[#0B0F14]">
-                      {playing ? "PLAYING" : "SELECTED"}
+                      {playing ? t("PLAYING") : t("SELECTED")}
                     </span>
                   )}
                   <span className="text-[13px] text-[var(--c-muted)]">
                     {s.status === "ready"
                       ? fmtTime(s.duration)
                       : s.status === "error"
-                      ? "Error"
+                      ? t("Error")
                       : s.status === "generating"
-                      ? "Preparing"
-                      : "Queued"}
+                      ? t("Preparing")
+                      : t("Queued")}
                   </span>
                 </button>
               );

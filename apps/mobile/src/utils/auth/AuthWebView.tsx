@@ -16,10 +16,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { WebViewNavigation } from 'react-native-webview/lib/WebViewTypes';
+import { useLang } from '@/i18n';
 import { useAuthStore } from './store';
 
 const callbackUrl = '/api/auth/token';
 const callbackQueryString = `callbackUrl=${callbackUrl}`;
+// The website shows the sign-in page in the app's language (?lang=de).
+const signInUrl = (baseURL: string, mode: string) =>
+  `${baseURL}/account/${mode}?${callbackQueryString}&lang=${useLang.getState().lang}`;
 
 // JS injected into the WebView to perform the token exchange from inside the
 // page itself. The session cookie set during sign-in lives in the WebView's
@@ -127,7 +131,7 @@ interface AuthMessageData {
  * This renders a WebView for authentication and handles both web and native platforms.
  */
 export const AuthWebView = ({ mode, proxyURL, baseURL }: AuthWebViewProps) => {
-  const [currentURI, setURI] = useState(`${baseURL}/account/${mode}?${callbackQueryString}`);
+  const [currentURI, setURI] = useState(signInUrl(baseURL, mode));
   const { auth, setAuth, isReady } = useAuthStore();
   const isAuthenticated = isReady ? !!auth : null;
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -144,7 +148,7 @@ export const AuthWebView = ({ mode, proxyURL, baseURL }: AuthWebViewProps) => {
     if (isAuthenticated) {
       return;
     }
-    setURI(`${baseURL}/account/${mode}?${callbackQueryString}`);
+    setURI(signInUrl(baseURL, mode));
   }, [mode, baseURL, isAuthenticated]);
 
   useEffect(() => {

@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
 import { LogoMark } from "@/components/landing/Logo";
 import { ThemeToggle } from "@/components/landing/ThemeToggle";
+import { LangSelect, language, locale, t, tServer, useT } from "@/i18n/client";
 
 export type Mode = "read" | "explain" | "abstract";
 
@@ -54,27 +55,32 @@ export const MODE_INFO: Record<
   },
 };
 
+// In the other languages a listen is named with nouns ("Erklärung · Podcast").
 export function modeLabel(mode: Mode, style: string | null): string {
-  if (mode === "explain")
-    return `Explain · ${style === "podcast" ? "Podcast" : "Single narrator"}`;
-  return `${MODE_INFO[mode].name} · ${MODE_INFO[mode].tr}`;
+  const english = language() === "en";
+  const kind =
+    mode !== "explain" ? t(MODE_INFO[mode].tr) : style === "podcast" ? t("Podcast") : t("Single narrator");
+  const noun = { read: "Reading", explain: "Explanation", abstract: "Summary" }[mode];
+  const name = english ? MODE_INFO[mode].name : t(noun);
+  return name === kind ? name : `${name} · ${kind}`;
 }
 
-// Turn low-level failures into short, specific Turkish messages.
+// Turn low-level failures into short, specific messages in the visitor's language.
+// `fallback` comes already translated.
 export function friendlyError(e: unknown, fallback: string): string {
   const msg = e instanceof Error ? e.message : String(e ?? "");
   if (!msg) return fallback;
   if (/failed to fetch|networkerror|load failed|network request failed/i.test(msg))
-    return "Your internet connection seems to be down. Check it and try again.";
+    return t("No connection. Check your internet and try again.");
   if (/^unauthorized$/i.test(msg) || /\(401\)/.test(msg))
-    return "Your session has expired. Please sign in again.";
+    return t("Your session has expired. Please sign in again.");
   if (/\((502|503|504|524)\)/.test(msg) || /timed? ?out/i.test(msg))
-    return "The server did not respond in time. Wait a moment and try again; if it keeps happening, try a smaller file.";
-  if (/\(500\)/.test(msg)) return `${fallback} (server error). Please try again.`;
-  return msg;
+    return t("The server did not respond in time. Wait a moment and try again; if it keeps happening, try a smaller file.");
+  if (/\(500\)/.test(msg)) return `${fallback.replace(/[.\s]+$/, "")}. ${t("Please try again.")}`;
+  return tServer(msg);
 }
 
-// fetch JSON from our own API; throws with the server's Turkish error message.
+// fetch JSON from our own API; throws with the server's message (English; tServer translates it).
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
@@ -107,7 +113,7 @@ export async function uploadFile(file: File): Promise<string> {
     };
     // Size/type/session problems: stop here with the server's message.
     if ([400, 401, 413].includes(presign.status))
-      throw Object.assign(new Error(data.error || "The file could not be uploaded."), { final: true });
+      throw Object.assign(new Error(data.error ? tServer(data.error) : t("The file could not be uploaded.")), { final: true });
     if (presign.ok && data.uploadUrl && data.fileUrl) {
       const put = await fetch(data.uploadUrl, { method: "PUT", body: file });
       if (put.ok) return data.fileUrl;
@@ -124,10 +130,7 @@ export async function uploadFile(file: File): Promise<string> {
   if (file.size > MAX_PROXY_UPLOAD_BYTES) {
     console.error("Direct upload failed:", directError);
     throw new Error(
-      `The file could not be sent to storage. ${friendlyError(
-        new Error(directError || ""),
-        "Check your connection and try again."
-      )}`
+      t("The file could not be sent to storage. Check your connection and try again.")
     );
   }
   const form = new FormData();
@@ -138,11 +141,11 @@ export async function uploadFile(file: File): Promise<string> {
     credentials: "include",
   });
   if (res.status === 413)
-    throw new Error(`The file is too large. The maximum is ${MAX_DOCUMENT_MB} MB.`);
-  if (!res.ok) throw new Error(`The file could not be sent to the server (${res.status}).`);
+    throw new Error(t("The file is too large. The maximum is {mb} MB.", { mb: MAX_DOCUMENT_MB }));
+  if (!res.ok) throw new Error(`${t("The file could not be uploaded.")} (HTTP ${res.status})`);
   const data = await res.json();
   if (data?.url) return data.url as string;
-  throw new Error("The file was sent but no address came back. Please try again.");
+  throw new Error(`${t("The file could not be uploaded.")} ${t("Please try again.")}`);
 }
 
 // Document types: badge text and colour; paged = real pages/slides (others have parts).
@@ -156,8 +159,10 @@ export const FILE_TYPE_INFO: Record<string, { label: string; color: string; page
   web: { label: "WEB", color: "text-[var(--c-ok)]", paged: false },
   images: { label: "PHOTO", color: "text-[var(--c-warn)]", paged: true },
 };
-export const fileTypeInfo = (t: string) =>
-  FILE_TYPE_INFO[t] ?? { label: t.toUpperCase(), color: "text-[var(--c-muted)]", paged: false };
+export const fileTypeInfo = (type: string) => {
+  const info = FILE_TYPE_INFO[type] ?? { label: type.toUpperCase(), color: "text-[var(--c-muted)]", paged: false };
+  return type === "web" || type === "images" ? { ...info, label: t(info.label) } : info;
+};
 
 export function fmtTime(sec: number | null | undefined): string {
   if (sec == null || !isFinite(sec)) return "–:––";
@@ -176,35 +181,50 @@ export function Shell({
 }) {
   const width = wide ? "max-w-[760px] lg:max-w-[1180px]" : "max-w-[760px]";
   const { data: session } = authClient.useSession();
+  const { t, lang } = useT();
   return (
     <div className="min-h-screen bg-[var(--c-bg)] text-[var(--c-text)]">
       {/* Sticky, so the way back to the library is always one tap away (also on long pages). */}
       {/* Plain links (full page loads): they always work, also right after a new
           version goes live while an older page is still open on the phone. */}
       <header className="sticky top-0 z-20 border-b border-[var(--c-line)] bg-[color-mix(in_srgb,var(--c-bg)_95%,transparent)] backdrop-blur">
-        <div className={`mx-auto flex ${width} items-center gap-3 px-5 py-3`}>
+        <div className={`mx-auto flex ${width} items-center gap-2 px-5 py-3 sm:gap-3`}>
           {back ? (
             <a
               href={back}
-              className="rounded-lg px-2 py-2 text-[15px] text-[var(--c-muted)] hover:text-[var(--c-text)]"
+              className="rounded-lg px-2 py-2 text-[15px] whitespace-nowrap text-[var(--c-muted)] hover:text-[var(--c-text)]"
             >
-              ← {back === "/library" ? "Library" : "Back"}
+              ← {back === "/library" ? t("Library") : t("Back")}
             </a>
           ) : null}
           <a
             href="/"
-            aria-label="HeyVera home page"
+            aria-label={t("HeyVera home")}
             className="flex items-center gap-2 rounded-lg py-1 text-[22px] font-extrabold tracking-tight"
             style={{ ["--vera-mark-bg" as string]: "#85CED1", ["--vera-mark-fg" as string]: "#0B0F14" }}
           >
             <LogoMark size={26} />
-            HeyVera
+            {/* On a phone the way back needs the room. */}
+            <span className={back ? "hidden sm:inline" : ""}>HeyVera</span>
           </a>
           <div className="flex-1" />
+          <LangSelect
+            lang={lang}
+            label={t("Language")}
+            className="h-9 w-9 shrink-0 rounded-full text-[13px] font-semibold text-[var(--c-muted)] focus-within:bg-[var(--c-surface2)] hover:bg-[var(--c-surface2)] hover:text-[var(--c-text)]"
+          />
           <ThemeToggle className="grid h-9 w-9 place-items-center rounded-full text-[var(--c-muted)] hover:bg-[var(--c-surface2)] hover:text-[var(--c-text)]" />
           {session?.user ? (
-            <a href="/account" className="px-1 py-2 text-[13px] text-[var(--c-muted)] hover:text-[var(--c-text)]">
-              My account
+            <a
+              href="/account"
+              aria-label={t("My account")}
+              className="grid h-9 min-w-9 shrink-0 place-items-center rounded-full text-[13px] whitespace-nowrap text-[var(--c-muted)] hover:text-[var(--c-text)] sm:px-1"
+            >
+              <span className="hidden sm:inline">{t("My account")}</span>
+              <svg className="sm:hidden" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.300 1.900 7.500 5.500" />
+              </svg>
             </a>
           ) : null}
         </div>
@@ -263,25 +283,31 @@ export function fmtAllowance(seconds: number): string {
   const min = Math.floor(seconds / 60);
   const h = Math.floor(min / 60);
   const m = min % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  if (h === 0) return t("{m} min", { m });
+  return m === 0 ? t("{h} h", { h }) : t("{h} h {m} min", { h, m });
 }
 
 const fmtDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "long" });
 
 // One line about the plan, e.g. "Trial: 2 h 40 min of new audio left, until 13 December."
 export function usageLine(u: Usage): string | null {
   if (u.plan === "unlimited" || u.remainingSeconds === null) return null;
   const left = fmtAllowance(u.remainingSeconds);
+  const until = fmtDay(u.periodEndsAt!);
   if (u.plan === "trial")
-    return `Trial week: ${left} of new audio left, until ${fmtDay(u.periodEndsAt!)}.`;
+    return t("Trial week: {left} of new audio left, until {until}.", { left, until });
   if (u.plan === "plus" || u.plan === "pro")
-    return `${u.plan === "plus" ? "Plus" : "Pro"}: ${left} of new audio left this month (renews ${fmtDay(u.periodEndsAt!)}).`;
-  return `Free plan: ${left} of new audio left this month (renews ${fmtDay(u.periodEndsAt!)}).`;
+    return t("{plan}: {left} of new audio left this month (renews {until}).", {
+      plan: u.plan === "plus" ? "Plus" : "Pro",
+      left,
+      until,
+    });
+  return t("Free plan: {left} of new audio left this month (renews {until}).", { left, until });
 }
 
 export function UsageNote({ className = "" }: { className?: string }) {
+  useT();
   const { data } = useUsage();
   if (!data) return null;
   const line = usageLine(data);
@@ -295,7 +321,7 @@ export function UsageNote({ className = "" }: { className?: string }) {
     <div className={`rounded-xl bg-[var(--c-surface)] px-4 py-3 text-[13px] ${className}`}>
       <div className={empty ? "text-[var(--c-warn)]" : "text-[var(--c-muted)]"}>
         {line}
-        {empty ? " Listening again to what you already made stays free." : ""}
+        {empty ? ` ${t("Listening again to what you already made stays free.")}` : ""}
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--c-surface2)]">
         <div className="h-full rounded-full bg-[#85CED1]" style={{ width: `${pct}%` }} />

@@ -1,28 +1,18 @@
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
-import Landing from "@/components/landing/Landing";
-import { billingEnabled } from "@/lib/stripe";
+import { redirect } from "next/navigation";
+import { Home, homeMetadata, homePath, type Search } from "@/components/landing/home";
+import { visitorLang } from "@/i18n/server";
 
-// "/": the public home page, for everyone. Signed-in visitors get a link to their
-// library instead of "Sign in" (the library lives at /library).
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  let signedIn = false;
-  try {
-    const session = await auth.api.getSession({ headers: await headers() });
-    signedIn = !!session?.user;
-  } catch {
-    signedIn = false;
+export const metadata = homeMetadata("en");
+
+// "/": the home page in English. Visitors whose browser (or earlier choice) is one of the
+// other languages go to that language's page; search engines send no language and stay here.
+export default async function HomePage({ searchParams }: { searchParams: Search }) {
+  const lang = await visitorLang();
+  if (lang !== "en") {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(await searchParams))
+      for (const v of [value ?? []].flat()) query.append(key, v);
+    redirect(homePath(lang) + (query.size ? `?${query}` : ""));
   }
-  const params = await searchParams;
-  return (
-    <Landing
-      signedIn={signedIn}
-      accountDeleted={params.deleted === "1"}
-      paymentsOpen={billingEnabled()}
-    />
-  );
+  return <Home lang="en" searchParams={searchParams} />;
 }

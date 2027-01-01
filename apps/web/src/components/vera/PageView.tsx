@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/components/vera/shared";
+import { useT } from "@/i18n/client";
 
 interface PageSpan {
   page: number;
@@ -43,6 +44,7 @@ export function PageView({
   page: NonNullable<ReturnType<typeof pageAt>>;
   onFail: (image: string) => void;
 }) {
+  const { t } = useT();
   const box = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [size, setSize] = useState({ box: 0, img: 0 });
@@ -72,7 +74,7 @@ export function PageView({
         ref={box}
         type="button"
         onClick={() => dialog.current?.showModal()}
-        aria-label={`Page ${page.page}. Show the whole page`}
+        aria-label={`${t("Page {n}", { n: page.page })}. ${t("Show the whole page")}`}
         className="relative block h-[min(300px,36vh)] w-full cursor-zoom-in overflow-hidden rounded-2xl bg-white lg:h-auto"
       >
         <img
@@ -85,7 +87,7 @@ export function PageView({
           className="block w-full transition-transform duration-700 motion-reduce:transition-none lg:max-h-[calc(100vh-130px)] lg:object-contain"
         />
         <span className="absolute right-3 bottom-3 rounded-full bg-[rgba(13,19,34,0.82)] px-3 py-1 text-[12px] font-bold text-white">
-          Page {page.page}
+          {t("Page {n}", { n: page.page })}
         </span>
       </button>
 
@@ -96,12 +98,12 @@ export function PageView({
       >
         <button
           type="button"
-          aria-label="Close"
+          aria-label={t("Close")}
           className="sticky top-2 left-full z-10 mr-2 grid h-10 w-10 place-items-center rounded-full bg-[rgba(13,19,34,0.82)] text-[18px] text-white"
         >
           ✕
         </button>
-        <img src={page.image} alt={`Page ${page.page}`} className="-mt-10 block w-[min(1100px,96vw)]" />
+        <img src={page.image} alt={t("Page {n}", { n: page.page })} className="-mt-10 block w-[min(1100px,96vw)]" />
       </dialog>
     </>
   );

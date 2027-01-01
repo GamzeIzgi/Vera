@@ -5,9 +5,11 @@
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { api, friendlyError, Shell, Card, UsageNote } from "@/components/vera/shared";
+import { useT } from "@/i18n/client";
 import { PlanPicker } from "@/components/vera/PlanPicker";
 
 export default function AccountPage() {
+  const { t } = useT();
   const { data: session, isPending } = authClient.useSession();
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,17 +35,17 @@ export default function AccountPage() {
       await authClient.signOut().catch(() => {});
       window.location.href = "/?deleted=1";
     } catch (e) {
-      setError(friendlyError(e, "The account could not be deleted"));
+      setError(friendlyError(e, t("The account could not be deleted.")));
       setBusy(false);
     }
   }
 
   return (
     <Shell back="/library">
-      <h1 className="text-[28px] font-extrabold">My account</h1>
+      <h1 className="text-[28px] font-extrabold">{t("My account")}</h1>
 
       <Card className="mt-5">
-        <div className="text-[13px] text-[var(--c-muted)]">Signed in as</div>
+        <div className="text-[13px] text-[var(--c-muted)]">{t("Signed in as")}</div>
         <div className="mt-1 font-semibold [overflow-wrap:anywhere]">
           {session.user.name ? `${session.user.name} · ` : ""}
           {session.user.email}
@@ -52,22 +54,21 @@ export default function AccountPage() {
           onClick={() => void signOut()}
           className="mt-4 rounded-xl bg-[var(--c-surface2)] px-5 py-2 text-[14px] font-bold text-[var(--c-text)]"
         >
-          Sign out
+          {t("Sign out")}
         </button>
       </Card>
 
-      <h2 id="plans" className="mt-6 text-[15px] font-bold text-[var(--c-muted)]">Plan</h2>
+      <h2 id="plans" className="mt-6 text-[15px] font-bold text-[var(--c-muted)]">{t("Plan")}</h2>
       <UsageNote className="mt-2" />
       <PlanPicker />
 
       <Card className="mt-5 border-2 border-[var(--c-danger-soft)]">
-        <h2 className="text-[18px] font-bold text-[var(--c-danger)]">Delete account</h2>
+        <h2 className="text-[18px] font-bold text-[var(--c-danger)]">{t("Delete account")}</h2>
         <p className="mt-2 text-[14px] text-[var(--c-muted)]">
-          This permanently deletes your account and everything in it: your documents,
-          listens, audio files and listening progress. This cannot be undone.
+          {t("This permanently deletes your account and everything in it: your documents, listens, audio files and listening progress. This cannot be undone.")}
         </p>
         <label className="mt-4 block text-[13px] text-[var(--c-muted)]">
-          Type <span className="font-bold text-[var(--c-text)]">DELETE</span> to confirm
+          {t("Type DELETE to confirm")}
         </label>
         <input
           value={confirm}
@@ -84,17 +85,17 @@ export default function AccountPage() {
           disabled={confirm !== "DELETE" || busy}
           className="mt-4 w-full rounded-2xl bg-[#FF5A6E] py-3 text-[16px] font-bold text-white disabled:opacity-40"
         >
-          {busy ? "Deleting…" : "Delete my account"}
+          {busy ? t("Deleting…") : t("Delete my account")}
         </button>
       </Card>
 
       <p className="mt-6 text-center text-[12px] text-[var(--c-muted)]">
         <a href="/" className="underline">
-          About Vera
+          {t("About HeyVera")}
         </a>
         <span className="mx-2">·</span>
         <a href="/privacy" className="underline">
-          Privacy Policy
+          {t("Privacy Policy")}
         </a>
       </p>
     </Shell>

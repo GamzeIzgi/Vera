@@ -13,8 +13,10 @@ import { getSafeCallbackUrl } from '@/lib/safe-callback-url';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { authClient } from '@/lib/auth-client';
+import { useT } from '@/i18n/client';
 
 function LogoutHandler() {
+  const { t } = useT();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') || '/';
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +44,7 @@ function LogoutHandler() {
   return (
     <main className="flex min-h-screen w-full items-center justify-center bg-gray-50 p-[16px]">
       <div className="flex flex-col items-center gap-[12px] text-[14px] text-gray-600">
-        {error ? <span className="text-red-600">{error}</span> : <span>Signing out…</span>}
+        {error ? <span className="text-red-600">{error}</span> : <span>{t("Signing out…")}</span>}
       </div>
     </main>
   );

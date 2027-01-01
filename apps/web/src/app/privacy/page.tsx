@@ -89,6 +89,7 @@ export default function PrivacyPage() {
             <strong>Vercel:</strong> website and app server, and anonymous visitor statistics
             (Vercel Web Analytics, without cookies: page views, referring site, country and
             device type).
+            If you choose a language, a cookie remembers that choice for a year.
           </li>
           <li>
             <strong>Neon:</strong> database (European Union, Frankfurt).
@@ -222,7 +223,7 @@ export default function PrivacyPage() {
               <strong>Apple ile Giriş:</strong> iPhone uygulamasında Apple kimliğinizle giriş yapmayı seçerseniz. Apple adınızı ve bir e-posta adresini (gizli yönlendirme adresi olabilir) paylaşır.
             </li>
             <li>
-              <strong>Vercel:</strong> web sitesi ve uygulama sunucusu; ayrıca çerez kullanmayan anonim ziyaretçi istatistikleri (Vercel Web Analytics: sayfa görüntüleme, gelinen site, ülke ve cihaz türü).
+              <strong>Vercel:</strong> web sitesi ve uygulama sunucusu; ayrıca çerez kullanmayan anonim ziyaretçi istatistikleri (Vercel Web Analytics: sayfa görüntüleme, gelinen site, ülke ve cihaz türü). Bir dil seçerseniz bu seçim bir yıl boyunca bir çerezde saklanır.
           </li>
             <li>
               <strong>Neon:</strong> veritabanı (Avrupa Birliği, Frankfurt).
