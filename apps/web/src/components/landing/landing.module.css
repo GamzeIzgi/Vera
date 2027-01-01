@@ -308,6 +308,29 @@
   max-width: 26em;
   color: var(--muted);
 }
+.features {
+  list-style: none;
+  margin: 0 0 44px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 34px 40px;
+}
+.features svg {
+  display: block;
+  color: var(--accent, #85ced1);
+}
+.features h3 {
+  margin: 12px 0 0;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 740;
+}
+.features p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+}
 .shots {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
