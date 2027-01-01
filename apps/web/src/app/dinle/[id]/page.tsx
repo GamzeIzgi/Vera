@@ -148,7 +148,10 @@ export default function PlayerPage() {
           if (/\((502|504|520|522|524)\)/.test(err.message)) return;
           setSegErrors((e) => ({ ...e, [idx]: err.message }));
         })
-        .finally(() => {
+        .finally(async () => {
+          // First the new list, then free to ask again (the old list still says "pending",
+          // and the same part would be asked for again and again).
+          await Promise.race([refetch(), new Promise((r) => setTimeout(r, 8000))]).catch(() => {});
           requestedRef.current.delete(idx);
           setInFlight((f) => {
             const next = { ...f };
@@ -156,7 +159,6 @@ export default function PlayerPage() {
             return next;
           });
           setLastEnd((m) => ({ ...m, [idx]: Date.now() }));
-          void refetch();
         });
     },
     [id, refetch]
@@ -170,6 +172,9 @@ export default function PlayerPage() {
     for (const i of [segmentIdx, segmentIdx + 1]) {
       if (segments[i]?.status === "pending") requestGenerate(i);
     }
+    // In order, one more. Not further: new audio counts towards the listening time.
+    const nextReady = [segmentIdx, segmentIdx + 1].every((i) => segments[i]?.status === "ready");
+    if (nextReady && segments[segmentIdx + 2]?.status === "pending") requestGenerate(segmentIdx + 2);
     if (!prepareAll) return;
     for (const s of segments) {
       if (requestedRef.current.size >= PREPARE_AT_ONCE) break;

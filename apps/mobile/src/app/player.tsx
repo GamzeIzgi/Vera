@@ -305,7 +305,11 @@ export default function PlayerScreen() {
           if (/connection|network|timed out|\((502|504|520|522|524)\)/i.test(err.message)) return;
           setSegErrors((e) => ({ ...e, [idx]: err.message }));
         })
-        .finally(() => {
+        .finally(async () => {
+          // First the new list, then free to ask again. The other way round, the old list still
+          // said "pending": the same part was asked for again and again, and every answer
+          // restarted the refresh, so new parts showed up late.
+          await Promise.race([refetch(), new Promise((r) => setTimeout(r, 8000))]).catch(() => {});
           requestedRef.current.delete(idx);
           setInFlight((f) => {
             const next = { ...f };
@@ -313,7 +317,6 @@ export default function PlayerScreen() {
             return next;
           });
           setLastEnd((m) => ({ ...m, [idx]: Date.now() }));
-          void refetch();
         });
     },
     [narrationId, refetch, queryClient]
@@ -321,9 +324,13 @@ export default function PlayerScreen() {
 
   useEffect(() => {
     if (limitMsg || offline) return;
+    // The part that plays and the next one; then, in order, one more. Not further: new audio
+    // counts towards the listening time, also when it is never heard.
     for (const i of [segmentIdx, segmentIdx + 1]) {
       if (segments[i]?.status === 'pending') requestGenerate(i);
     }
+    const nextReady = [segmentIdx, segmentIdx + 1].every((i) => segments[i]?.status === 'ready');
+    if (nextReady && segments[segmentIdx + 2]?.status === 'pending') requestGenerate(segmentIdx + 2);
     if (!prepareAll) return;
     for (const s of segments) {
       if (requestedRef.current.size >= PREPARE_AT_ONCE) break;
