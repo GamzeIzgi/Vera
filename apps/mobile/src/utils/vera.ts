@@ -4,7 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { authFetch } from '@/utils/auth/getSession';
 import { useAuthStore } from '@/utils/auth/store';
-import { locale, t, tServer } from '@/i18n';
+import { locale, t, tServer, useLang } from '@/i18n';
 
 const NO_CONNECTION = 'No connection. Check your internet and try again.';
 class NoConnection extends Error {
@@ -206,5 +206,11 @@ export const listenLabel = (mode: Mode, style: string | null) =>
     ? `Explain · ${style === 'podcast' ? 'Podcast' : 'Single narrator'}`
     : `${MODE_INFO[mode]?.name ?? ''} · ${MODE_INFO[mode]?.tr ?? ''}`;
 
+// Beside a listen the mode is a name ("Erklärung"), on the buttons an action ("Erklären").
+const MODE_NOUN: Record<string, string> = { Explain: 'Explanation', Read: 'Reading', Abstract: 'Summary' };
 /** "Explain · Podcast" in the app's language. */
-export const showLabel = (label: string) => label.split(' · ').map((part) => t(part)).join(' · ');
+export const showLabel = (label: string) => {
+  if (useLang.getState().lang === 'en') return label;
+  const parts = label.split(' · ').map((part) => t(MODE_NOUN[part] ?? part));
+  return [...new Set(parts)].join(' · ');
+};
