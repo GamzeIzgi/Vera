@@ -888,7 +888,7 @@ export const STRINGS: Record<string, readonly string[]> = {
     "Dokumen yang bisa didengarkan.",
   ],
   "HeyVera reads your PDFs, slide decks, Word files and web articles out loud. Word for word, explained in plain language, or summed up in five minutes. For the commute, the drive and every hour away from a screen.": [
-    "HeyVera PDF'lerini, sunumlarını, Word dosyalarını ve web makalelerini sesli okur. Kelimesi kelimesine, sade bir dille açıklayarak ya da beş dakikada özetleyerek. Yolda, arabada ve ekrandan uzak olduğun her saatte.",
+    "HeyVera PDF'lerini, sunumlarını, Word dosyalarını ve web makalelerini sesli okur. Kelimesi kelimesine, sade bir dille açıklayarak ya da beş dakikada özetleyerek. Yolda, arabada, uçakta.",
     "HeyVera liest dir PDFs, Präsentationen, Word-Dateien und Webartikel vor. Wort für Wort, einfach erklärt oder in fünf Minuten zusammengefasst. Für die Bahn, das Auto und jede Stunde ohne Bildschirm.",
     "HeyVera lit à voix haute vos PDF, présentations, fichiers Word et articles web. Mot à mot, expliqués simplement ou résumés en cinq minutes. Pour les trajets, la voiture et chaque heure loin d’un écran.",
     "HeyVera lee en voz alta tus PDF, presentaciones, archivos de Word y artículos web. Palabra por palabra, explicados de forma sencilla o resumidos en cinco minutos. Para el trayecto, el coche y cada hora lejos de una pantalla.",
