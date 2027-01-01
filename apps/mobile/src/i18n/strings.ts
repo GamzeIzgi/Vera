@@ -1559,7 +1559,7 @@ export const STRINGS: Record<string, readonly string[]> = {
   ],
   "Download the text as a Word file": [
     "Metni Word dosyası olarak indirme",
-    "Text als Word-Datei laden",
+    "Text als Word-Datei herunterladen",
     "Téléchargement du texte en fichier Word",
     "Descargar el texto en Word",
     "Scarica il testo in formato Word",
@@ -2098,7 +2098,7 @@ export const STRINGS: Record<string, readonly string[]> = {
   ],
   "The text could not be downloaded": [
     "Metin indirilemedi",
-    "Der Text konnte nicht geladen werden",
+    "Der Text konnte nicht heruntergeladen werden",
     "Le texte n’a pas pu être téléchargé",
     "No se pudo descargar el texto",
     "Non è stato possibile scaricare il testo",
@@ -2153,7 +2153,7 @@ export const STRINGS: Record<string, readonly string[]> = {
   ],
   "Download text (Word) · Plus and Pro": [
     "Metni indir (Word) · Plus ve Pro",
-    "Text laden (Word) · Plus und Pro",
+    "Text herunterladen (Word) · Plus und Pro",
     "Télécharger le texte (Word) · Plus et Pro",
     "Descargar texto (Word) · Plus y Pro",
     "Scarica il testo (Word) · Plus e Pro",
@@ -2175,7 +2175,7 @@ export const STRINGS: Record<string, readonly string[]> = {
   ],
   "Download text (Word)": [
     "Metni indir (Word)",
-    "Text laden (Word)",
+    "Text herunterladen (Word)",
     "Télécharger le texte (Word)",
     "Descargar texto (Word)",
     "Scarica il testo (Word)",
@@ -3341,7 +3341,7 @@ export const STRINGS: Record<string, readonly string[]> = {
   ],
   "The text can be downloaded when all parts are ready ({a}/{b}).": [
     "Metin, tüm bölümler hazır olunca indirilebilir ({a}/{b}).",
-    "Der Text lässt sich laden, sobald alle Teile fertig sind ({a}/{b}).",
+    "Der Text lässt sich herunterladen, sobald alle Teile fertig sind ({a}/{b}).",
     "Le texte pourra être téléchargé quand toutes les parties seront prêtes ({a}/{b}).",
     "El texto se podrá descargar cuando todas las partes estén listas ({a}/{b}).",
     "Il testo si potrà scaricare quando tutte le parti saranno pronte ({a}/{b}).",
@@ -4078,7 +4078,7 @@ export const STRINGS: Record<string, readonly string[]> = {
   ],
   "Downloading the text is part of the Plus and Pro plans.": [
     "Metni indirmek Plus ve Pro planlarında var.",
-    "Den Text zu laden gehört zu den Tarifen Plus und Pro.",
+    "Das Herunterladen des Textes gehört zu den Tarifen Plus und Pro.",
     "Le téléchargement du texte est inclus dans les formules Plus et Pro.",
     "Descargar el texto está incluido en los planes Plus y Pro.",
     "Scaricare il testo è incluso nei piani Plus e Pro.",
