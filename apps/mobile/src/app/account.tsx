@@ -11,15 +11,21 @@ import { useAuth } from '@/utils/auth/useAuth';
 import { authFetch } from '@/utils/auth/getSession';
 import { useTheme, type ThemePref } from '@/utils/theme';
 import { PLAN_NAME, useUsage } from '@/utils/vera';
-import { Chip, Header, SectionTitle, UsageNote } from '@/components/ui';
+import { Chip, Header, SectionTitle, Select, UsageNote } from '@/components/ui';
+import { phoneLang, tServer, UI_LANGS, useLang, useT, type LangPref } from '@/i18n';
+
+const ownName = (code: string) => UI_LANGS.find(([value]) => value === code)?.[1] ?? '';
 
 export default function AccountScreen() {
+  const { t } = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { auth, signOut } = useAuth();
   const { c: colors, pref, setPref } = useTheme();
   const usage = useUsage().data;
+  const langPref = useLang((s) => s.pref);
+  const setLangPref = useLang((s) => s.setPref);
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -32,12 +38,12 @@ export default function AccountScreen() {
   const deleteAccount = () => {
     if (confirm !== 'DELETE' || busy) return;
     Alert.alert(
-      'Delete account?',
-      'Your account, documents, listens and audio files will be permanently deleted.',
+      t('Delete account?'),
+      t('Your account, documents, listens and audio files will be permanently deleted.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: async () => {
             setBusy(true);
@@ -49,15 +55,15 @@ export default function AccountScreen() {
               });
               if (!res.ok) {
                 const err = await res.json().catch(() => ({}));
-                Alert.alert('Error', err.error || 'The account could not be deleted.');
+                Alert.alert(t('Error'), tServer(err.error || 'The account could not be deleted.'));
                 return;
               }
               signOut();
               queryClient.clear();
-              Alert.alert('Account deleted', 'Your account and all of its data have been deleted.');
+              Alert.alert(t('Account deleted'), t('Your account and all of its data have been deleted.'));
               router.replace('/');
             } catch {
-              Alert.alert('Error', 'Check your connection and try again.');
+              Alert.alert(t('Error'), t('Check your connection and try again.'));
             } finally {
               setBusy(false);
             }
@@ -68,15 +74,15 @@ export default function AccountScreen() {
   };
 
   const themes: [ThemePref, string][] = [
-    ['system', 'Automatic'],
-    ['light', 'Light'],
-    ['dark', 'Dark'],
+    ['system', t('Automatic')],
+    ['light', t('Light')],
+    ['dark', t('Dark')],
   ];
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Header title="My account" />
+      <Header title={t('My account')} />
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -84,20 +90,20 @@ export default function AccountScreen() {
         contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: insets.bottom + 40 }}
       >
         <View style={{ backgroundColor: colors.card, borderRadius: 18, padding: 18, gap: 12 }}>
-          <Text style={{ color: colors.muted, fontSize: 13 }}>Signed in as</Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>{t('Signed in as')}</Text>
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>
             {auth?.user?.email ?? ''}
           </Text>
           {usage && (
             <Text style={{ color: colors.muted, fontSize: 14 }}>
-              Plan: <Text style={{ color: colors.text, fontWeight: '700' }}>{PLAN_NAME[usage.plan]}</Text>
+              {t('Plan:')} <Text style={{ color: colors.text, fontWeight: '700' }}>{t(PLAN_NAME[usage.plan])}</Text>
             </Text>
           )}
           <TouchableOpacity
             onPress={doSignOut}
             style={{ backgroundColor: colors.cardLight, borderRadius: 14, paddingVertical: 12, alignItems: 'center' }}
           >
-            <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>Sign out</Text>
+            <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{t('Sign out')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -107,31 +113,47 @@ export default function AccountScreen() {
           style={{ backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 14, alignItems: 'center' }}
         >
           <Text style={{ color: colors.onAccent, fontSize: 16, fontWeight: '800' }}>
-            {usage?.plan === 'plus' || usage?.plan === 'pro' ? 'Your plan' : 'Plans: Plus and Pro'}
+            {usage?.plan === 'plus' || usage?.plan === 'pro' ? t('Your plan') : t('Plans: Plus and Pro')}
           </Text>
         </TouchableOpacity>
 
         <View>
-          <SectionTitle>Appearance</SectionTitle>
+          <SectionTitle>{t('Language')}</SectionTitle>
+          <Select
+            title={t('Language')}
+            value={langPref}
+            options={[
+              { value: 'system', label: t('Automatic ({language})', { language: ownName(phoneLang()) }) },
+              ...UI_LANGS.map(([value, label]) => ({ value, label })),
+            ]}
+            onChange={(v) => setLangPref(v as LangPref)}
+          />
+          <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>
+            {t('The language of the app. You choose the language you listen in for each document.')}
+          </Text>
+        </View>
+
+        <View>
+          <SectionTitle>{t('Appearance')}</SectionTitle>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {themes.map(([value, label]) => (
               <Chip key={value} label={label} selected={pref === value} onPress={() => setPref(value)} />
             ))}
           </View>
           <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>
-            Automatic follows your phone: light by day or dark, as set in iPhone Settings → Display &amp; Brightness.
+            {t('Automatic follows your phone: light by day or dark, as set in iPhone Settings → Display & Brightness.')}
           </Text>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 18, justifyContent: 'center' }}>
           <TouchableOpacity onPress={() => void Linking.openURL('https://heyvera.live/privacy')}>
-            <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>Privacy</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>{t('Privacy')}</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => void Linking.openURL('https://heyvera.live/impressum')}>
-            <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>Impressum</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>{t('Impressum')}</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => void Linking.openURL('mailto:info@heyvera.live')}>
-            <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>Contact</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, textDecorationLine: 'underline' }}>{t('Contact')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -145,12 +167,13 @@ export default function AccountScreen() {
             borderColor: colors.dangerSoft,
           }}
         >
-          <Text style={{ color: colors.danger, fontSize: 18, fontWeight: '800' }}>Delete account</Text>
+          <Text style={{ color: colors.danger, fontSize: 18, fontWeight: '800' }}>{t('Delete account')}</Text>
           <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>
-            This permanently deletes your account and everything in it: your documents, listens,
-            audio files and listening progress. This cannot be undone.
+            {t(
+              'This permanently deletes your account and everything in it: your documents, listens, audio files and listening progress. This cannot be undone.'
+            )}
           </Text>
-          <Text style={{ color: colors.muted, fontSize: 13 }}>Type DELETE to confirm</Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>{t('Type DELETE to confirm')}</Text>
           <TextInput
             value={confirm}
             onChangeText={(t) => setConfirm(t.trim().toUpperCase())}
@@ -181,7 +204,7 @@ export default function AccountScreen() {
             {busy ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>Delete my account</Text>
+              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>{t('Delete my account')}</Text>
             )}
           </TouchableOpacity>
         </View>

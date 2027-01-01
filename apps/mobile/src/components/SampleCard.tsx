@@ -8,6 +8,7 @@ import { AccessibilityInfo, Image, Text, TouchableOpacity, View } from 'react-na
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { Pause, Play, RotateCcw } from 'lucide-react-native';
 import { useTheme } from '@/utils/theme';
+import { t as translate, useT } from '@/i18n';
 
 const SAMPLE = require('../../assets/audio/sample.mp3');
 // The top of each page, and the second of the sample where the voice gets to it.
@@ -19,6 +20,7 @@ const PAGES = [
 
 /** `stopKey`: change it to pause the sample (e.g. when a sign-in button is tapped). */
 export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
+  const { t } = useT();
   const { c } = useTheme();
   const player = useAudioPlayer(SAMPLE, { updateInterval: 200 });
   const status = useAudioPlayerStatus(player);
@@ -27,7 +29,9 @@ export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
   useEffect(() => {
     if (!status.didJustFinish) return;
     setEnded(true);
-    AccessibilityInfo.announceForAccessibility('Now try it with your own document. Free for 7 days.');
+    AccessibilityInfo.announceForAccessibility(
+      `${translate('Now try it with your own document.')} ${translate('Free for 7 days.')}`
+    );
   }, [status.didJustFinish]);
 
   useEffect(() => {
@@ -56,7 +60,7 @@ export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
   const pct = ended ? 100 : Math.min(100, ((status.currentTime || 0) / (status.duration || 1)) * 100);
   const time = ended ? 0 : status.currentTime || 0;
   const shown = PAGES.reduce((best, p) => (time >= p.from ? p : best), PAGES[0]);
-  const label = status.playing ? 'Pause' : ended ? 'Play again' : started ? 'Continue' : 'Play sample';
+  const label = status.playing ? t('Pause') : ended ? t('Play again') : started ? t('Continue') : t('Play sample');
   const Icon = status.playing ? Pause : ended ? RotateCcw : Play;
 
   return (
@@ -72,10 +76,10 @@ export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
     >
       <View style={{ gap: 3 }}>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '800' }}>
-          {ended ? 'Now try it with your own document.' : 'Try it first'}
+          {ended ? t('Now try it with your own document.') : t('Try it first')}
         </Text>
         <Text style={{ color: ended ? c.accentText : c.muted, fontSize: 15, fontWeight: ended ? '700' : '400' }}>
-          {ended ? 'Free for 7 days.' : 'A 40-second sample. No account needed.'}
+          {ended ? t('Free for 7 days.') : t('A 40-second sample. No account needed.')}
         </Text>
       </View>
 
@@ -87,7 +91,7 @@ export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
             source={p.image}
             resizeMode="cover"
             accessible={p === shown}
-            accessibilityLabel={`Better Meetings Report, page ${p.page}`}
+            accessibilityLabel={`Better Meetings Report, ${t('Page {n}', { n: p.page })}`}
             style={{ position: 'absolute', width: '100%', height: '100%', opacity: p === shown ? 1 : 0 }}
           />
         ))}
@@ -102,7 +106,7 @@ export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
             paddingVertical: 4,
           }}
         >
-          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>Page {shown.page}</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>{t('Page {n}', { n: shown.page })}</Text>
         </View>
       </View>
       <View style={{ height: 5, borderRadius: 3, backgroundColor: c.line, overflow: 'hidden' }}>

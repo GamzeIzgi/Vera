@@ -4,6 +4,7 @@
  */
 import { Directory, File, Paths } from 'expo-file-system';
 import { authFetch } from '@/utils/auth/getSession';
+import { t, tServer } from '@/i18n';
 
 /** Downloads the file and returns its local address; throws with the server's message. */
 export async function downloadText(narrationId: string): Promise<string> {
@@ -11,11 +12,11 @@ export async function downloadText(narrationId: string): Promise<string> {
   try {
     res = await authFetch(`/api/narrations/${narrationId}/text`);
   } catch {
-    throw new Error('No connection. Check your internet and try again.');
+    throw new Error(t('No connection. Check your internet and try again.'));
   }
   if (!res.ok) {
     const data = await res.json().catch(() => null);
-    throw new Error((data && data.error) || `Something went wrong (${res.status}).`);
+    throw new Error(tServer((data && data.error) || `Something went wrong (${res.status}).`));
   }
   const named = res.headers.get('content-disposition')?.match(/filename\*=UTF-8''([^;]+)/);
   const name = (named ? decodeURIComponent(named[1]) : 'HeyVera.docx').replace(/[/\\]/g, ' ');

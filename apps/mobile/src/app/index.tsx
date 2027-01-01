@@ -32,6 +32,7 @@ import { AboutSections, Hero, LogoMark } from '@/components/About';
 import { SampleCard } from '@/components/SampleCard';
 import useUpload from '@/utils/useUpload';
 import { ensureAiConsent } from '@/utils/aiConsent';
+import { t, tn, tServer, useLang } from '@/i18n';
 
 const MAX_SIZE = 25 * 1024 * 1024; // 25 MB, same as the web app
 const MAX_PROXY_SIZE = 4 * 1024 * 1024; // larger files must go straight to storage
@@ -56,14 +57,15 @@ async function presignedUpload(asset: Asset): Promise<string> {
     method: 'POST',
     body: JSON.stringify({ fileName: asset.name, size: asset.size ?? 1 }),
   });
-  if (!p.uploadUrl || !p.fileUrl) throw new Error('Upload is not available right now.');
+  if (!p.uploadUrl || !p.fileUrl) throw new Error(t('Upload is not available right now.'));
   const blob = await (await fetch(asset.uri)).blob();
   const put = await fetch(p.uploadUrl, { method: 'PUT', body: blob });
-  if (!put.ok) throw new Error('The file could not be sent to storage. Check your connection and try again.');
+  if (!put.ok) throw new Error(t('The file could not be sent to storage. Check your connection and try again.'));
   return p.fileUrl;
 }
 
 function SignInScreen() {
+  useLang((s) => s.lang); // drawn again when the language changes
   const { c, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const { signIn, signUp } = useAuth();
@@ -82,7 +84,7 @@ function SignInScreen() {
     try {
       await (which === 'google' ? signInWithGoogle() : signInWithApple());
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Sign-in failed.');
+      setError(e instanceof Error ? e.message : t('Sign-in failed.'));
     } finally {
       setBusy(null);
     }
@@ -131,14 +133,14 @@ function SignInScreen() {
       )}
       <TouchableOpacity onPress={() => void run('google')} disabled={!!busy} style={outline}>
         {busy === 'google' && <ActivityIndicator color={c.text} />}
-        <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Continue with Google</Text>
+        <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>{t('Continue with Google')}</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={() => withEmail(signIn)} disabled={!!busy} style={outline}>
         <Mail size={19} color={c.text} />
-        <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Sign in with email</Text>
+        <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>{t('Sign in with email')}</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={() => withEmail(signUp)} disabled={!!busy} style={{ padding: 10, alignItems: 'center' }}>
-        <Text style={{ color: c.accentText, fontSize: 15, fontWeight: '700' }}>Create an account with email</Text>
+        <Text style={{ color: c.accentText, fontSize: 15, fontWeight: '700' }}>{t('Create an account with email')}</Text>
       </TouchableOpacity>
       <ErrorBox message={error} />
       <AboutSections />
@@ -147,6 +149,7 @@ function SignInScreen() {
 }
 
 export default function LibraryScreen() {
+  useLang((s) => s.lang); // drawn again when the language changes
   const { isAuthenticated, isReady, auth } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -198,7 +201,7 @@ export default function LibraryScreen() {
       try {
         await fn();
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Something went wrong.');
+        setError(e instanceof Error ? e.message : t('Something went wrong.'));
       } finally {
         busyRef.current = false;
         setBusy(null);
@@ -213,19 +216,19 @@ export default function LibraryScreen() {
   const uploadPhotos = useCallback(
     async (photos: Asset[]) => {
       if (photos.length > MAX_PHOTOS) {
-        throw new Error(`Choose up to ${MAX_PHOTOS} photos at a time.`);
+        throw new Error(t('Choose up to {n} photos at a time.', { n: MAX_PHOTOS }));
       }
       const fileUrls: string[] = [];
       for (let i = 0; i < photos.length; i++) {
-        setBusy(`Uploading photo ${i + 1} of ${photos.length}…`);
+        setBusy(t('Uploading photo {a} of {b}…', { a: i + 1, b: photos.length }));
         fileUrls.push(await presignedUpload(photos[i]));
       }
-      setBusy('Reading the pages…');
+      setBusy(t('Reading the pages…'));
       const doc = await api<{ id: string; status: string; error?: string | null }>('/api/documents', {
         method: 'POST',
         body: JSON.stringify({ fileType: 'images', fileUrls }),
       });
-      if (doc.status !== 'ready') throw new Error(doc.error || 'No text could be read from the photos.');
+      if (doc.status !== 'ready') throw new Error(tServer(doc.error || 'No text could be read from the photos.'));
       openMode(doc.id);
     },
     [openMode]
@@ -239,7 +242,7 @@ export default function LibraryScreen() {
   });
 
   const pickPhotos = () =>
-    job('Opening photos…', async () => {
+    job(t('Opening photos…'), async () => {
       const r = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsMultipleSelection: true,
@@ -252,10 +255,10 @@ export default function LibraryScreen() {
     });
 
   const takePhotos = () =>
-    job('Opening camera…', async () => {
+    job(t('Opening camera…'), async () => {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
-        throw new Error('Camera access is off. Turn it on in Settings → HeyVera to photograph pages.');
+        throw new Error(t('Camera access is off. Turn it on in Settings → HeyVera to photograph pages.'));
       }
       const shots: Asset[] = [];
       // Take pages one after another until the user is done.
@@ -265,9 +268,9 @@ export default function LibraryScreen() {
         shots.push(toAsset(r.assets[0], shots.length));
         if (shots.length >= MAX_PHOTOS) break;
         const more = await new Promise<boolean>((resolve) =>
-          Alert.alert(`${shots.length} ${shots.length === 1 ? 'page' : 'pages'} taken`, 'Photograph another page?', [
-            { text: 'Done', onPress: () => resolve(false) },
-            { text: 'Next page', onPress: () => resolve(true) },
+          Alert.alert(tn('{n} page taken', '{n} pages taken', shots.length), t('Photograph another page?'), [
+            { text: t('Done'), onPress: () => resolve(false) },
+            { text: t('Next page'), onPress: () => resolve(true) },
           ])
         );
         if (!more) break;
@@ -276,7 +279,7 @@ export default function LibraryScreen() {
     });
 
   const pickFile = () =>
-    job('Uploading…', async () => {
+    job(t('Uploading…'), async () => {
       const result = await DocumentPicker.getDocumentAsync({
         type: [
           'application/pdf',
@@ -298,15 +301,15 @@ export default function LibraryScreen() {
         await uploadPhotos(result.assets.map((a) => ({ uri: a.uri, name: a.name, size: a.size, mimeType: a.mimeType })));
         return;
       }
-      if (result.assets.length > 1) throw new Error('Choose one document at a time, or several photos of pages.');
+      if (result.assets.length > 1) throw new Error(t('Choose one document at a time, or several photos of pages.'));
       const asset = result.assets[0];
-      if (asset.size && asset.size > MAX_SIZE) throw new Error('The file is too large. The maximum is 25 MB.');
+      if (asset.size && asset.size > MAX_SIZE) throw new Error(t('The file is too large. The maximum is {mb} MB.', { mb: 25 }));
       const name = asset.name || 'Document';
       const lower = name.toLowerCase();
       const fileType =
         FILE_TYPES.find((t) => lower.endsWith(`.${t}`)) ?? (asset.mimeType === 'application/pdf' ? 'pdf' : null);
       if (!fileType) {
-        throw new Error('Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF and photos.');
+        throw new Error(t('Supported files: PDF, Word (.docx), PowerPoint (.pptx), TXT, Markdown, RTF and photos.'));
       }
       let fileUrl: string | null = null;
       try {
@@ -316,10 +319,10 @@ export default function LibraryScreen() {
       }
       if (!fileUrl) {
         const up = await upload({ reactNativeAsset: asset as never });
-        if (up.error || !up.url) throw new Error(up.error || 'Upload failed');
+        if (up.error || !up.url) throw new Error(t('Upload failed'));
         fileUrl = up.url;
       }
-      setBusy('Reading the document…');
+      setBusy(t('Reading the document…'));
       const doc = await api<{ id: string }>('/api/documents', {
         method: 'POST',
         body: JSON.stringify({ fileUrl, title: name.replace(/\.[^.]+$/, ''), fileType }),
@@ -331,25 +334,27 @@ export default function LibraryScreen() {
   const addLink = () => {
     const url = link.trim();
     if (!url) return;
-    void job('Reading the page…', async () => {
+    void job(t('Reading the page…'), async () => {
       const doc = await api<{ id: string; status: string; error: string | null }>('/api/documents', {
         method: 'POST',
         body: JSON.stringify({ url }),
       });
       setLink('');
-      if (doc.status !== 'ready') throw new Error(doc.error || 'The page could not be processed.');
+      if (doc.status !== 'ready') throw new Error(tServer(doc.error || 'The page could not be processed.'));
       openMode(doc.id);
     });
   };
 
   const remove = (kind: 'documents' | 'narrations', id: string, label: string) => {
     Alert.alert(
-      kind === 'documents' ? 'Delete document?' : 'Delete listen?',
-      kind === 'documents' ? `"${label}" and all of its listens will be deleted.` : `The listen "${label}" will be deleted.`,
+      kind === 'documents' ? t('Delete document?') : t('Delete listen?'),
+      kind === 'documents'
+        ? t('"{label}" and all of its listens will be deleted.', { label })
+        : t('The listen "{label}" will be deleted.', { label }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: async () => {
             try {
@@ -360,7 +365,7 @@ export default function LibraryScreen() {
               await api(`/api/${kind}/${id}`, { method: 'DELETE' });
               for (const l of copies) await useDownloads.getState().remove(l.narrationId);
             } catch (e) {
-              setError(e instanceof Error ? e.message : 'Could not delete');
+              setError(e instanceof Error ? e.message : t('Could not delete'));
             }
             void queryClient.invalidateQueries({ queryKey: ['documents'] });
             void queryClient.invalidateQueries({ queryKey: ['narrations'] });
@@ -414,24 +419,30 @@ export default function LibraryScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <TouchableOpacity
             onPress={() => router.push('/home' as never)}
-            accessibilityLabel="HeyVera home"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+            accessibilityLabel={t('HeyVera home')}
+            style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
           >
             <LogoMark size={34} />
-            <Text style={{ color: c.text, fontSize: 28, fontWeight: '800' }}>Library</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ flexShrink: 1, color: c.text, fontSize: 28, fontWeight: '800' }}
+            >
+              {t('Library')}
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.push('/account' as never)}
-            accessibilityLabel="My account"
+            accessibilityLabel={t('My account')}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 }}
           >
             <UserCircle size={26} color={c.muted} />
-            <Text style={{ color: c.muted, fontSize: 14, fontWeight: '600' }}>My account</Text>
+            <Text style={{ color: c.muted, fontSize: 14, fontWeight: '600' }}>{t('My account')}</Text>
           </TouchableOpacity>
         </View>
 
         <PrimaryButton
-          label={busy ?? 'Add document'}
+          label={busy ?? t('Add document')}
           onPress={() => void pickFile()}
           busy={!!busy}
           icon={<FileUp size={22} color={c.onAccent} />}
@@ -439,18 +450,18 @@ export default function LibraryScreen() {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <TouchableOpacity onPress={() => void pickPhotos()} disabled={!!busy} style={smallButton}>
             <Images size={22} color={c.accentText} />
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Photos</Text>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{t('Photos')}</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => void takePhotos()} disabled={!!busy} style={smallButton}>
             <Camera size={22} color={c.accentText} />
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>Camera</Text>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{t('Camera')}</Text>
           </TouchableOpacity>
         </View>
         <Text style={{ color: c.muted, fontSize: 12, textAlign: 'center' }}>
-          PDF, Word, PowerPoint, TXT, Markdown, RTF or photos of pages · up to 25 MB
+          {t('PDF, Word, PowerPoint, TXT, Markdown, RTF or photos of pages · up to 25 MB')}
         </Text>
         <Text style={{ color: c.accentText, fontSize: 13, fontWeight: '600', textAlign: 'center' }}>
-          Want to see the pages while you listen? Add a PDF or photos.
+          {t('Want to see the pages while you listen? Add a PDF or photos.')}
         </Text>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -472,13 +483,13 @@ export default function LibraryScreen() {
               value={link}
               onChangeText={setLink}
               onSubmitEditing={addLink}
-              placeholder="Paste a link: article, PDF, Google Doc"
+              placeholder={t('Paste a link: article, PDF, Google Doc')}
               placeholderTextColor={c.muted}
               keyboardType="url"
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="go"
-              style={{ flex: 1, color: c.text, fontSize: 15, paddingVertical: 13 }}
+              style={{ flex: 1, minWidth: 0, color: c.text, fontSize: 15, paddingVertical: 13 }}
             />
           </View>
           <TouchableOpacity
@@ -492,7 +503,7 @@ export default function LibraryScreen() {
               opacity: busy || !link.trim() ? 0.5 : 1,
             }}
           >
-            <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>Add</Text>
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{t('Add')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -504,11 +515,15 @@ export default function LibraryScreen() {
             onPress={() => router.push({ pathname: '/listens' as never, params: { saved: '1' } })}
             style={{ backgroundColor: c.accentSoft, borderRadius: 14, padding: 14, gap: 4 }}
           >
-            <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>You are offline</Text>
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{t('You are offline')}</Text>
             <Text style={{ color: c.muted, fontSize: 13 }}>
               {savedCount > 0
-                ? `${savedCount} ${savedCount === 1 ? 'listen is' : 'listens are'} saved on this phone. Tap to listen.`
-                : 'Listens you save for offline in the player can be played without a connection.'}
+                ? tn(
+                    '{n} listen is saved on this phone. Tap to listen.',
+                    '{n} listens are saved on this phone. Tap to listen.',
+                    savedCount
+                  )
+                : t('Listens you save for offline in the player can be played without a connection.')}
             </Text>
           </TouchableOpacity>
         )}
@@ -516,10 +531,10 @@ export default function LibraryScreen() {
         {narrations.length > 0 && (
           <View style={{ gap: 8, marginTop: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ color: c.muted, fontSize: 15, fontWeight: '700' }}>Recent listens</Text>
+              <Text style={{ color: c.muted, fontSize: 15, fontWeight: '700' }}>{t('Recent listens')}</Text>
               <TouchableOpacity onPress={() => router.push('/listens' as never)} style={{ padding: 4 }}>
                 <Text style={{ color: c.accentText, fontSize: 14, fontWeight: '700' }}>
-                  All listens ({allNarrations.length})
+                  {t('All listens')} ({allNarrations.length})
                 </Text>
               </TouchableOpacity>
             </View>
@@ -532,8 +547,8 @@ export default function LibraryScreen() {
                 style={{ padding: 4 }}
               >
                 <Text style={{ color: c.muted, fontSize: 13 }}>
-                  {savedCount} saved for offline ·{' '}
-                  <Text style={{ color: c.accentText, fontWeight: '700' }}>Show</Text>
+                  {tn('{n} saved for offline', '{n} saved for offline', savedCount)} ·{' '}
+                  <Text style={{ color: c.accentText, fontWeight: '700' }}>{t('Show')}</Text>
                 </Text>
               </TouchableOpacity>
             )}
@@ -541,14 +556,14 @@ export default function LibraryScreen() {
         )}
 
         <View style={{ gap: 10, marginTop: 8 }}>
-          <Text style={{ color: c.muted, fontSize: 15, fontWeight: '700' }}>Documents</Text>
+          <Text style={{ color: c.muted, fontSize: 15, fontWeight: '700' }}>{t('Documents')}</Text>
           {docsQuery.isLoading ? (
             <ActivityIndicator color={c.accent} style={{ paddingVertical: 40 }} />
           ) : docsQuery.isError ? (
             offline ? null : <ErrorBox message={(docsQuery.error as Error).message} />
           ) : docs.length === 0 ? (
             <Text style={{ color: c.muted, fontSize: 15, textAlign: 'center', paddingVertical: 40 }}>
-              No documents yet. Add your first one with the buttons above.
+              {t('No documents yet. Add your first one with the buttons above.')}
             </Text>
           ) : (
             docs.map((d) => {
@@ -577,7 +592,7 @@ export default function LibraryScreen() {
                         adjustsFontSizeToFit
                         style={{ color: c.accentText, fontSize: 11, fontWeight: '800', paddingHorizontal: 5 }}
                       >
-                        {FILE_TYPE_LABEL[d.file_type] ?? d.file_type.toUpperCase()}
+                        {t(FILE_TYPE_LABEL[d.file_type] ?? d.file_type.toUpperCase())}
                       </Text>
                     </View>
                     <View style={{ flex: 1 }}>
@@ -585,27 +600,26 @@ export default function LibraryScreen() {
                         {niceTitle(d.title)}
                       </Text>
                       <Text style={{ color: c.muted, fontSize: 13, marginTop: 2 }}>
-                        {d.page_count}{' '}
                         {paged
-                          ? Number(d.page_count) === 1 ? 'page' : 'pages'
-                          : Number(d.page_count) === 1 ? 'section' : 'sections'}
+                          ? tn('{n} page', '{n} pages', Number(d.page_count))
+                          : tn('{n} section', '{n} sections', Number(d.page_count))}
                         <Text style={{ color: statusColor }}>
                           {' · '}
-                          {d.status === 'ready' ? 'Ready' : d.status === 'error' ? 'Error' : 'Processing'}
+                          {d.status === 'ready' ? t('Ready') : d.status === 'error' ? t('Error') : t('Processing')}
                         </Text>
-                        {listensPerDoc.get(d.id) ? ` · ${listensPerDoc.get(d.id)} ${listensPerDoc.get(d.id) === 1 ? 'listen' : 'listens'}` : ''}
+                        {listensPerDoc.get(d.id) ? ` · ${tn('{n} listen', '{n} listens', listensPerDoc.get(d.id) ?? 0)}` : ''}
                       </Text>
                     </View>
                     <TouchableOpacity
                       onPress={() => remove('documents', d.id, d.title)}
-                      accessibilityLabel="Delete document"
+                      accessibilityLabel={t('Delete document')}
                       style={{ padding: 8 }}
                     >
                       <Trash2 size={18} color={c.muted} />
                     </TouchableOpacity>
                   </View>
                   {d.status === 'error' && d.error_message && (
-                    <Text style={{ color: c.danger, fontSize: 12, marginTop: 8 }}>{d.error_message}</Text>
+                    <Text style={{ color: c.danger, fontSize: 12, marginTop: 8 }}>{tServer(d.error_message)}</Text>
                   )}
                 </TouchableOpacity>
               );

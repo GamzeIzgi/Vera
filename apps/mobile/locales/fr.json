@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "HeyVera ouvre vos photos pour que vous puissiez choisir les pages à écouter.",
+    "NSCameraUsageDescription": "HeyVera utilise l’appareil photo pour photographier les pages à écouter."
+  }
+}

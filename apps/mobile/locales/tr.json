@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "HeyVera, dinlemek istediğin sayfaları seçebilmen için fotoğraflarını açar.",
+    "NSCameraUsageDescription": "HeyVera, dinlemek istediğin sayfaların fotoğrafını çekmek için kamerayı kullanır."
+  }
+}

@@ -15,6 +15,7 @@ import React from 'react';
 import { Modal, Text, TouchableOpacity, View } from 'react-native';
 import { AuthWebView } from './AuthWebView';
 import { useAuthModal, useAuthStore } from './store';
+import { useT } from '@/i18n';
 
 export { useAuthModal } from './store';
 
@@ -42,6 +43,7 @@ export { useAuthModal } from './store';
  *
  */
 export const AuthModal = () => {
+  const { t } = useT();
   const { auth } = useAuthStore();
   const { isOpen, mode, close } = useAuthModal();
 
@@ -92,8 +94,8 @@ export const AuthModal = () => {
       onRequestClose={close}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', backgroundColor: '#fff' }}>
-        <TouchableOpacity onPress={close} accessibilityLabel="Cancel" style={{ padding: 14 }}>
-          <Text style={{ fontSize: 16, fontWeight: '600', color: '#1F6B70' }}>Cancel</Text>
+        <TouchableOpacity onPress={close} accessibilityLabel={t('Cancel')} style={{ padding: 14 }}>
+          <Text style={{ fontSize: 16, fontWeight: '600', color: '#1F6B70' }}>{t('Cancel')}</Text>
         </TouchableOpacity>
       </View>
       <View

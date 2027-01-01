@@ -9,8 +9,10 @@ import { BookOpen } from 'lucide-react-native';
 import { useTheme } from '@/utils/theme';
 import { Header, PrimaryButton } from '@/components/ui';
 import { AboutSections, Hero } from '@/components/About';
+import { useT } from '@/i18n';
 
 export default function HomeScreen() {
+  const { t } = useT();
   const { c } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -21,7 +23,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: insets.bottom + 40, gap: 12 }}>
         <Hero>
           <PrimaryButton
-            label="Open your library"
+            label={t('Open your library')}
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
             icon={<BookOpen size={20} color={c.onAccent} />}
             style={{ marginTop: 8 }}

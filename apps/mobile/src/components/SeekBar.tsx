@@ -6,6 +6,7 @@
 import { useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import { useTheme } from '@/utils/theme';
+import { useT } from '@/i18n';
 
 export function SeekBar({
   value,
@@ -22,6 +23,7 @@ export function SeekBar({
   onSeek: (at: number) => void;
   onStep: (seconds: number) => void;
 }) {
+  const { t } = useT();
   const { c } = useTheme();
   const [dragging, setDragging] = useState(false);
   const width = useRef(1);
@@ -67,7 +69,7 @@ export function SeekBar({
       }}
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel="Position in this part"
+      accessibilityLabel={t('Position in this part')}
       accessibilityValue={{ text: label }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => onStep(e.nativeEvent.actionName === 'increment' ? 15 : -15)}

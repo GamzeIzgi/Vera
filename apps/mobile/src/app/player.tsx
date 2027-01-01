@@ -27,7 +27,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { useRequireAuth } from '@/utils/auth/useAuth';
 import { useTheme } from '@/utils/theme';
-import { api, fmtAllowance, fmtTime, isNoConnection, MODE_INFO, niceTitle, useUsage, type Mode } from '@/utils/vera';
+import {
+  api,
+  fmtAllowance,
+  fmtTime,
+  isNoConnection,
+  listenLabel,
+  MODE_INFO,
+  niceTitle,
+  showLabel,
+  useUsage,
+  type Mode,
+} from '@/utils/vera';
 import { Header } from '@/components/ui';
 import { SeekBar } from '@/components/SeekBar';
 import { PageView, pageAt, useListenPages } from '@/components/PageView';
@@ -35,6 +46,7 @@ import { downloadListen, localPartUri, useDownloads } from '@/utils/downloads';
 import { Directory, File, Paths } from 'expo-file-system';
 import { noteListened } from '@/utils/review';
 import { downloadText } from '@/utils/textFile';
+import { t, tServer, useLang } from '@/i18n';
 
 const SPEEDS = [0.8, 1.0, 1.2, 1.5, 2.0];
 // A part still "generating" this long after our last request ended was cut off.
@@ -67,6 +79,7 @@ interface NarrationDetail {
 }
 
 export default function PlayerScreen() {
+  useLang((s) => s.lang); // drawn again when the language changes
   const { narrationId } = useLocalSearchParams<{ narrationId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -176,9 +189,9 @@ export default function PlayerScreen() {
     // Set when the stream loads after all or the part changes: a late download must not
     // swap the source of audio that is already playing, or show its error on another part.
     let cancelled = false;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       if (!remote) {
-        setLoadError('This part could not be played on this phone.');
+        setLoadError(t('This part could not be played on this phone.'));
         return;
       }
       try {
@@ -190,13 +203,13 @@ export default function PlayerScreen() {
       } catch (e) {
         if (cancelled) return;
         setLoadError(
-          `The audio of this part could not be loaded. ${e instanceof Error ? e.message : ''}`.trim()
+          `${t('The audio of this part could not be loaded.')} ${e instanceof Error ? e.message : ''}`.trim()
         );
       }
     }, LOAD_FALLBACK_MS);
     return () => {
       cancelled = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [audioUri, status.isLoaded, currentIdx, cacheKey, loadKey]);
 
@@ -269,8 +282,8 @@ export default function PlayerScreen() {
   const [prepareAll, setPrepareAll] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const requestGenerate = useCallback(
@@ -289,13 +302,13 @@ export default function PlayerScreen() {
       })
         .then((r) => {
           if (r.result === 'limit') {
-            setLimitMsg('Your listening time for this period is used up. Parts that are already made still play.');
+            setLimitMsg(t('Your listening time for this period is used up. Parts that are already made still play.'));
             queryClient.invalidateQueries({ queryKey: ['usage'] });
             return;
           }
           setSegErrors((e) => {
             const next = { ...e };
-            if (r.error) next[idx] = r.error;
+            if (r.error) next[idx] = tServer(r.error);
             else delete next[idx];
             return next;
           });
@@ -303,7 +316,7 @@ export default function PlayerScreen() {
         .catch((err: Error) => {
           // The phone gives up waiting after about a minute, or a gateway times out,
           // while the server keeps working and saves the part → keep polling.
-          if (/connection|network|timed out|\((502|504|520|522|524)\)/i.test(err.message)) return;
+          if (isNoConnection(err) || /connection|network|timed out|\((502|504|520|522|524)\)/i.test(err.message)) return;
           setSegErrors((e) => ({ ...e, [idx]: err.message }));
         })
         .finally(async () => {
@@ -372,9 +385,9 @@ export default function PlayerScreen() {
         body: JSON.stringify({ narrationId, segmentIdx, positionSeconds: Math.floor(posRef.current) }),
       }).catch(() => {});
     };
-    const t = setInterval(save, 5000);
+    const timer = setInterval(save, 5000);
     return () => {
-      clearInterval(t);
+      clearInterval(timer);
       save();
     };
   }, [narrationId, segmentIdx, audioUri, offline]);
@@ -434,18 +447,15 @@ export default function PlayerScreen() {
         {
           narrationId,
           documentId: n.documentId ?? null,
-          documentTitle: n.document_title || 'Document',
-          label:
-            n.mode === 'explain'
-              ? `Explain · ${n.style === 'podcast' ? 'Podcast' : 'Single narrator'}`
-              : `${MODE_INFO[n.mode]?.name ?? ''} · ${MODE_INFO[n.mode]?.tr ?? ''}`,
+          documentTitle: n.document_title || t('Document'),
+          label: listenLabel(n.mode, n.style),
           totalParts: q.data.segments.length,
         },
         q.data.segments
       );
     } catch {
       useDownloads.getState().setProgress(narrationId, null);
-      setDlError('The download stopped. Check your connection and try again.');
+      setDlError(t('The download stopped. Check your connection and try again.'));
     }
   }, [q.data, narrationId]);
 
@@ -461,16 +471,16 @@ export default function PlayerScreen() {
     const ready = segments.filter((s) => s.status === 'ready');
     if (ready.length < segments.length) {
       if (limitMsg) {
-        Alert.alert('Listening time used up', limitMsg);
+        Alert.alert(t('Listening time used up'), limitMsg);
         return;
       }
       if (prepareAll) {
         const failed = segments.some((s) => s.status === 'error');
         Alert.alert(
-          failed ? 'A part could not be prepared' : 'Still preparing',
+          failed ? t('A part could not be prepared') : t('Still preparing'),
           failed
-            ? 'Open the part marked with a red sign and tap Try again.'
-            : `${ready.length} of ${segments.length} parts are ready. Keep this screen open.`
+            ? t('Open the part marked with a red sign and tap Try again.')
+            : t('{a} of {b} parts are ready. Keep this screen open.', { a: ready.length, b: segments.length })
         );
         return;
       }
@@ -479,12 +489,14 @@ export default function PlayerScreen() {
         (ready.reduce((n, s) => n + (s.duration || 0), 0) / Math.max(1, ready.length)) *
         (segments.length - ready.length);
       Alert.alert(
-        'Prepare all parts?',
-        `The text is one file with every part, and ${ready.length} of ${segments.length} are ready.` +
-          (rest >= 60 ? ` Preparing the rest uses about ${fmtAllowance(rest)} of your listening time.` : ''),
+        t('Prepare all parts?'),
+        t('The text is one file with every part, and {a} of {b} are ready.', { a: ready.length, b: segments.length }) +
+          (rest >= 60
+            ? ` ${t('Preparing the rest uses about {time} of your listening time.', { time: fmtAllowance(rest) })}`
+            : ''),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Prepare all', onPress: () => setPrepareAll(true) },
+          { text: t('Cancel'), style: 'cancel' },
+          { text: t('Prepare all'), onPress: () => setPrepareAll(true) },
         ]
       );
       return;
@@ -493,16 +505,16 @@ export default function PlayerScreen() {
     try {
       await Share.share({ url: await downloadText(narrationId) });
     } catch (e) {
-      Alert.alert('The text could not be downloaded', e instanceof Error ? e.message : 'Please try again.');
+      Alert.alert(t('The text could not be downloaded'), e instanceof Error ? e.message : t('Please try again.'));
     } finally {
       setTextBusy(false);
     }
   };
 
   const confirmRemove = () =>
-    Alert.alert('Remove download?', 'The saved audio is deleted from this phone. You can still stream it.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => narrationId && void removeDownload(narrationId) },
+    Alert.alert(t('Remove download?'), t('The saved audio is deleted from this phone. You can still stream it.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Remove'), style: 'destructive', onPress: () => narrationId && void removeDownload(narrationId) },
     ]);
 
   if (!isReady || !isAuthenticated) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
@@ -520,17 +532,13 @@ export default function PlayerScreen() {
   const readyCount = segments.filter((s) => s.status === 'ready').length;
   const totalDuration = segments.reduce((acc, s) => acc + (s.duration || 0), 0);
   const generating = !limitMsg && !offline && segments.some((s) => s.status === 'pending' || s.status === 'generating');
-  const modeLabel = narration
-    ? narration.mode === 'explain'
-      ? `Explain · ${narration.style === 'podcast' ? 'Podcast' : 'Single narrator'}`
-      : `${MODE_INFO[narration.mode]?.name ?? ''} · ${MODE_INFO[narration.mode]?.tr ?? ''}`
-    : '';
+  const modeLabel = narration ? showLabel(listenLabel(narration.mode, narration.style)) : '';
 
   const textLabel = !usage?.textDownload
-    ? 'Download text (Word) · Plus and Pro'
+    ? t('Download text (Word) · Plus and Pro')
     : readyCount < segments.length && prepareAll && !limitMsg
-      ? `Preparing the text… (${readyCount}/${segments.length} parts)`
-      : 'Download text (Word)';
+      ? t('Preparing the text… ({a}/{b} parts)', { a: readyCount, b: segments.length })
+      : t('Download text (Word)');
 
   const segIcon = (s: Segment) => {
     if (s.status === 'ready') return <CheckCircle2 size={16} color={c.success} />;
@@ -554,12 +562,16 @@ export default function PlayerScreen() {
       <Header
         title={narration?.document_title ? niceTitle(narration.document_title) : modeLabel}
         subtitle={
-          offline ? `${modeLabel} · saved on this phone` : generating ? `${modeLabel} · preparing parts… (${readyCount}/${segments.length})` : modeLabel
+          offline
+            ? `${modeLabel} · ${t('saved on this phone')}`
+            : generating
+              ? `${modeLabel} · ${t('preparing parts…')} (${readyCount}/${segments.length})`
+              : modeLabel
         }
         right={
           <TouchableOpacity
             onPress={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
-            accessibilityLabel={`Speed ${SPEEDS[speedIdx]}x`}
+            accessibilityLabel={t('Speed {x}x', { x: SPEEDS[speedIdx] })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10 }}
           >
             <Gauge size={20} color={c.muted} />
@@ -572,7 +584,7 @@ export default function PlayerScreen() {
         <View style={{ alignItems: 'center', paddingHorizontal: 24, paddingTop: 4 }}>
           <View
             accessibilityRole="text"
-            accessibilityLabel="Offline mode. Playing from this phone."
+            accessibilityLabel={t('Offline mode · playing from this phone')}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -587,7 +599,7 @@ export default function PlayerScreen() {
           >
             <Plane size={16} color={c.accentText} />
             <Text style={{ color: c.accentText, fontSize: 13, fontWeight: '700' }}>
-              Offline mode · playing from this phone
+              {t('Offline mode · playing from this phone')}
             </Text>
           </View>
         </View>
@@ -601,13 +613,13 @@ export default function PlayerScreen() {
           {current?.title || '…'}
         </Text>
         <Text style={{ color: c.muted, fontSize: 14, marginTop: 6 }}>
-          Part {segmentIdx + 1}/{segments.length || 1} · {fmtTime(shownTime)} /{' '}
+          {t('Part {a}/{b}', { a: segmentIdx + 1, b: segments.length || 1 })} · {fmtTime(shownTime)} /{' '}
           {fmtTime(status.duration || current?.duration)}
         </Text>
         <SeekBar
           value={length > 0 ? shownTime / length : 0}
           disabled={!audioUri || !status.isLoaded}
-          label={`${fmtTime(shownTime)} of ${fmtTime(length)}`}
+          label={t('{a} of {b}', { a: fmtTime(shownTime), b: fmtTime(length) })}
           onDrag={setDrag}
           onSeek={seekTo}
           onStep={seekBy}
@@ -615,7 +627,7 @@ export default function PlayerScreen() {
 
         {audioUri && !status.isLoaded && !loadError && (
           <Text style={{ color: c.muted, fontSize: 14, marginTop: 14, textAlign: 'center' }}>
-            {autoPlayNext ? 'Loading audio… it starts by itself.' : 'Loading audio…'}
+            {autoPlayNext ? t('Loading audio… it starts by itself.') : t('Loading audio…')}
           </Text>
         )}
         {audioUri && loadError && (
@@ -625,7 +637,7 @@ export default function PlayerScreen() {
               onPress={retryLoad}
               style={{ marginTop: 10, backgroundColor: c.warning, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 9 }}
             >
-              <Text style={{ color: '#0B0F14', fontSize: 14, fontWeight: '800' }}>Try again</Text>
+              <Text style={{ color: '#0B0F14', fontSize: 14, fontWeight: '800' }}>{t('Try again')}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -633,24 +645,24 @@ export default function PlayerScreen() {
           <View style={{ marginTop: 14, backgroundColor: c.accentSoft, borderRadius: 12, padding: 12 }}>
             <Text style={{ color: c.text, fontSize: 14 }}>{limitMsg}</Text>
             <TouchableOpacity onPress={() => router.push('/plans' as never)} style={{ marginTop: 8 }}>
-              <Text style={{ color: c.accentText, fontSize: 14, fontWeight: '700' }}>Get more listening time</Text>
+              <Text style={{ color: c.accentText, fontSize: 14, fontWeight: '700' }}>{t('Get more listening time')}</Text>
             </TouchableOpacity>
           </View>
         )}
         {!audioUri && current && offline && (
           <Text style={{ color: c.muted, fontSize: 14, marginTop: 14, textAlign: 'center' }}>
-            This part is not saved on this phone. Connect to the internet to listen to it.
+            {t('This part is not saved on this phone. Connect to the internet to listen to it.')}
           </Text>
         )}
         {!audioUri && current && !limitMsg && !offline && (
           <Text style={{ color: c.warning, fontSize: 14, marginTop: 14, textAlign: 'center' }}>
             {current.status === 'error'
-              ? 'This part could not be prepared.'
+              ? t('This part could not be prepared.')
               : waitingOnServer
-                ? 'Still preparing this part in the background. Waiting…'
+                ? t('Still preparing this part in the background. Waiting…')
                 : stuck
-                  ? 'Preparing this part was interrupted.'
-                  : `Preparing this part… ${waitedSec > 0 ? `(${waitedSec} s)` : ''}`}
+                  ? t('Preparing this part was interrupted.')
+                  : `${t('Preparing this part…')} ${waitedSec > 0 ? `(${waitedSec} s)` : ''}`}
           </Text>
         )}
         {!audioUri && current && !limitMsg && !offline && (current.status === 'error' || stuck) && (
@@ -658,7 +670,7 @@ export default function PlayerScreen() {
             onPress={() => requestGenerate(current.idx, true)}
             style={{ marginTop: 10, backgroundColor: c.warning, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 9 }}
           >
-            <Text style={{ color: '#0B0F14', fontSize: 14, fontWeight: '800' }}>Try again</Text>
+            <Text style={{ color: '#0B0F14', fontSize: 14, fontWeight: '800' }}>{t('Try again')}</Text>
           </TouchableOpacity>
         )}
         {!audioUri && current?.status === 'error' && segErrors[segmentIdx] && (
@@ -681,18 +693,18 @@ export default function PlayerScreen() {
       >
         <TouchableOpacity
           onPress={() => (segmentIdx > 0 ? goTo(segmentIdx - 1) : player.seekTo(0).catch(() => {}))}
-          accessibilityLabel="Previous part"
+          accessibilityLabel={t('Previous part')}
           style={{ padding: 12 }}
         >
           <SkipBack size={28} color={c.text} />
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => seekBy(-15)} accessibilityLabel="Back 15 seconds" style={{ padding: 12 }}>
+        <TouchableOpacity onPress={() => seekBy(-15)} accessibilityLabel={t('Back 15 seconds')} style={{ padding: 12 }}>
           <RotateCcw size={28} color={c.text} />
         </TouchableOpacity>
         <TouchableOpacity
           onPress={togglePlay}
           disabled={!audioUri}
-          accessibilityLabel={status.playing ? 'Pause' : 'Play'}
+          accessibilityLabel={status.playing ? t('Pause') : t('Play')}
           style={{
             width: 88,
             height: 88,
@@ -708,13 +720,13 @@ export default function PlayerScreen() {
             <Play size={38} color={audioUri ? c.onAccent : c.muted} style={{ marginLeft: 4 }} />
           )}
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => seekBy(15)} accessibilityLabel="Forward 15 seconds" style={{ padding: 12 }}>
+        <TouchableOpacity onPress={() => seekBy(15)} accessibilityLabel={t('Forward 15 seconds')} style={{ padding: 12 }}>
           <RotateCw size={28} color={c.text} />
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => segmentIdx < segments.length - 1 && goTo(segmentIdx + 1)}
           disabled={segmentIdx >= segments.length - 1}
-          accessibilityLabel="Next part"
+          accessibilityLabel={t('Next part')}
           style={{ padding: 12, opacity: segmentIdx >= segments.length - 1 ? 0.4 : 1 }}
         >
           <SkipForward size={28} color={c.text} />
@@ -732,7 +744,7 @@ export default function PlayerScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}>
                   <ActivityIndicator color={c.accent} />
                   <Text style={{ color: c.muted, fontSize: 14 }}>
-                    Saving for offline… {dlProgress}/{segments.filter((x) => x.status === 'ready').length}
+                    {t('Saving for offline…')} {dlProgress}/{segments.filter((x) => x.status === 'ready').length}
                   </Text>
                 </View>
               ) : saved && saved.parts.length >= readyCount && readyCount === segments.length ? (
@@ -742,7 +754,7 @@ export default function PlayerScreen() {
                 >
                   <Smartphone size={18} color={c.success} />
                   <Text style={{ color: c.muted, fontSize: 14 }}>
-                    Saved on this phone · <Text style={{ color: c.accentText, fontWeight: '700' }}>Remove</Text>
+                    {t('Saved on this phone')} · <Text style={{ color: c.accentText, fontWeight: '700' }}>{t('Remove')}</Text>
                   </Text>
                 </TouchableOpacity>
               ) : !offline && readyCount > 0 ? (
@@ -762,10 +774,10 @@ export default function PlayerScreen() {
                   <Download size={18} color={c.accentText} />
                   <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>
                     {saved
-                      ? `Update offline copy (${readyCount}/${segments.length} parts)`
+                      ? t('Update offline copy ({a}/{b} parts)', { a: readyCount, b: segments.length })
                       : readyCount < segments.length
-                        ? `Save ready parts for offline (${readyCount}/${segments.length})`
-                        : 'Save for offline listening'}
+                        ? t('Save ready parts for offline ({a}/{b})', { a: readyCount, b: segments.length })
+                        : t('Save for offline listening')}
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -791,7 +803,9 @@ export default function PlayerScreen() {
               {dlError && <Text style={{ color: c.danger, fontSize: 12, textAlign: 'center' }}>{dlError}</Text>}
             </View>
             <Text style={{ color: c.muted, fontSize: 14, fontWeight: '700', marginBottom: 8 }}>
-              Parts{totalDuration > 0 ? ` · about ${fmtTime(totalDuration)} in total` : ''} · tap a part to listen
+              {t('Parts')}
+              {totalDuration > 0 ? ` · ${t('about {time} in total', { time: fmtTime(totalDuration) })}` : ''} ·{' '}
+              {t('tap a part to listen')}
             </Text>
           </View>
         }

@@ -18,15 +18,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronDown, ChevronLeft } from 'lucide-react-native';
 import { useTheme } from '@/utils/theme';
 import { usageLine, useUsage } from '@/utils/vera';
+import { useT } from '@/i18n';
 
 export function Header({ title, subtitle, right }: { title?: string; subtitle?: string; right?: React.ReactNode }) {
+  const { t } = useT();
   const { c } = useTheme();
   const router = useRouter();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 8 }}>
       <TouchableOpacity
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        accessibilityLabel="Back"
+        accessibilityLabel={t('Back')}
         style={{ padding: 10 }}
       >
         <ChevronLeft size={28} color={c.text} />
@@ -85,7 +87,13 @@ export function Chip({
     >
       {selected && <Check size={15} color={c.accentText} />}
       <Text
-        style={{ color: selected ? c.text : c.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' }}
+        style={{
+          flexShrink: 1, // long words in some languages
+          color: selected ? c.text : c.muted,
+          fontSize: 14,
+          fontWeight: '600',
+          textAlign: 'center',
+        }}
       >
         {label}
       </Text>
@@ -233,6 +241,7 @@ export function ErrorBox({ message }: { message: string | null }) {
 
 /** "Trial week: 2 h 40 min of new audio left…" with a progress bar. */
 export function UsageNote({ showPlans = true }: { showPlans?: boolean }) {
+  const { t } = useT();
   const { c } = useTheme();
   const router = useRouter();
   const { data } = useUsage();
@@ -246,7 +255,7 @@ export function UsageNote({ showPlans = true }: { showPlans?: boolean }) {
     <View style={{ backgroundColor: c.card, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12 }}>
       <Text style={{ color: empty ? c.warning : c.muted, fontSize: 13, lineHeight: 18 }}>
         {line}
-        {empty ? ' Listening again to what you already made stays free.' : ''}
+        {empty ? ` ${t('Listening again to what you already made stays free.')}` : ''}
       </Text>
       <View style={{ marginTop: 8, height: 6, borderRadius: 3, backgroundColor: c.cardLight, overflow: 'hidden' }}>
         <View style={{ height: 6, borderRadius: 3, backgroundColor: c.accent, width: `${pct}%` }} />
@@ -254,7 +263,7 @@ export function UsageNote({ showPlans = true }: { showPlans?: boolean }) {
       {showPlans && (data.plan === 'trial' || data.plan === 'free' || empty) && (
         <TouchableOpacity onPress={() => router.push('/plans' as never)} style={{ marginTop: 8 }}>
           <Text style={{ color: c.accentText, fontSize: 13, fontWeight: '700' }}>
-            {empty ? 'Get more listening time' : 'See Plus and Pro'}
+            {empty ? t('Get more listening time') : t('See Plus and Pro')}
           </Text>
         </TouchableOpacity>
       )}

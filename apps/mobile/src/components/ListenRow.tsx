@@ -7,13 +7,15 @@ import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Play, Smartphone, Trash2 } from 'lucide-react-native';
 import { useTheme } from '@/utils/theme';
-import { api, fmtTime, langName, listenLabel, niceTitle, type NarrationItem } from '@/utils/vera';
+import { api, fmtTime, langName, listenLabel, niceTitle, showLabel, type NarrationItem } from '@/utils/vera';
 import { useDownloads } from '@/utils/downloads';
+import { locale, useT } from '@/i18n';
 
 const fmtDay = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 
 export function ListenRow({ n, showDocument = true }: { n: NarrationItem; showDocument?: boolean }) {
+  const { t, tn } = useT();
   const { c } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -24,19 +26,19 @@ export function ListenRow({ n, showDocument = true }: { n: NarrationItem; showDo
   const dur = Number(n.ready_duration || 0);
 
   const remove = () =>
-    Alert.alert('Delete listen?', 'This listen is deleted from your account and from this phone.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Delete listen?'), t('This listen is deleted from your account and from this phone.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: async () => {
           try {
             await api(`/api/narrations/${n.id}`, { method: 'DELETE' });
           } catch (e) {
-            const message = e instanceof Error ? e.message : 'Please try again.';
+            const message = e instanceof Error ? e.message : t('Please try again.');
             // Already gone from the account: only the copy on the phone is left to delete.
-            if (!/not found/i.test(message)) {
-              Alert.alert('The listen was not deleted', message);
+            if (!/not found/i.test(message) && message !== t('Narration not found')) {
+              Alert.alert(t('The listen was not deleted'), message);
               return;
             }
           }
@@ -58,18 +60,18 @@ export function ListenRow({ n, showDocument = true }: { n: NarrationItem; showDo
           </Text>
         )}
         <Text style={{ color: showDocument ? c.muted : c.text, fontSize: showDocument ? 13 : 15, marginTop: 2, fontWeight: showDocument ? '400' : '600' }}>
-          {listenLabel(n.mode, n.style)}
+          {showLabel(listenLabel(n.mode, n.style))}
           {n.language ? ` · ${langName(n.language)}` : ''}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
           <Text style={{ color: c.muted, fontSize: 12 }}>
-            {fmtDay(n.created_at)} · {ready === total ? `${total} ${total === 1 ? "part" : "parts"}` : `${ready}/${total} parts ready`}
+            {fmtDay(n.created_at)} · {ready === total ? tn('{n} part', '{n} parts', total) : t('{a}/{b} parts ready', { a: ready, b: total })}
             {dur > 0 ? ` · ${fmtTime(dur)}` : ''}
           </Text>
           {saved && <Smartphone size={13} color={c.success} />}
         </View>
       </View>
-      <TouchableOpacity onPress={remove} accessibilityLabel="Delete listen" style={{ padding: 8 }}>
+      <TouchableOpacity onPress={remove} accessibilityLabel={t('Delete listen')} style={{ padding: 8 }}>
         <Trash2 size={18} color={c.muted} />
       </TouchableOpacity>
       <Play size={20} color={c.accentText} />

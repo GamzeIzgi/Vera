@@ -5,6 +5,7 @@
  */
 import { Platform } from 'react-native';
 import Purchases, { LOG_LEVEL, type PurchasesPackage } from 'react-native-purchases';
+import { t } from '@/i18n';
 
 const API_KEY = Platform.select({
   ios: process.env.EXPO_PUBLIC_REVENUE_CAT_APP_STORE_API_KEY,
@@ -73,7 +74,7 @@ export async function buy(p: StorePlan): Promise<boolean> {
     return true;
   } catch (e) {
     if ((e as { userCancelled?: boolean })?.userCancelled) return false;
-    throw new Error((e as Error)?.message || 'The purchase did not go through.');
+    throw new Error((e as Error)?.message || t('The purchase did not go through.'));
   }
 }
 

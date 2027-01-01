@@ -25,6 +25,7 @@ import {
 } from '@/utils/vera';
 import { Chip, ErrorBox, Header, PrimaryButton, SectionTitle, Select, UsageNote } from '@/components/ui';
 import { ListenRow } from '@/components/ListenRow';
+import { useT } from '@/i18n';
 
 interface DocDetail {
   document: {
@@ -43,6 +44,7 @@ interface DocDetail {
 const MODE_ICON = { read: BookOpen, explain: Lightbulb, abstract: Zap } as const;
 
 export default function ModeScreen() {
+  const { t, tn } = useT();
   const { documentId } = useLocalSearchParams<{ documentId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -79,15 +81,15 @@ export default function ModeScreen() {
   const maxPage = doc?.page_count || 1;
   const pageCheck = pageMode === 'some' ? parsePages(pageSpec, maxPage) : { pages: null, error: null };
   const pageHintIsError = Boolean(pageSpec && pageCheck.error);
-  let pageHint = 'A single page (5), a range (1-3) or both (1-3, 5).';
+  let pageHint = t('A single page (5), a range (1-3) or both (1-3, 5).');
   if (pageHintIsError) pageHint = pageCheck.error || '';
   else if (pageCheck.pages)
-    pageHint = `${pageCheck.pages.length} ${pageCheck.pages.length === 1 ? 'page' : 'pages'} selected`;
+    pageHint = tn('{n} page selected', '{n} pages selected', pageCheck.pages.length);
 
   const start = async () => {
     if (starting) return;
     if (pageMode === 'some' && pageCheck.error) {
-      setError(!paged && !pageSpec ? 'Choose at least one section.' : pageCheck.error);
+      setError(!paged && !pageSpec ? t('Choose at least one section.') : pageCheck.error);
       return;
     }
     setStarting(true);
@@ -109,7 +111,7 @@ export default function ModeScreen() {
       queryClient.invalidateQueries({ queryKey: ['usage'] });
       router.replace({ pathname: '/player' as never, params: { narrationId: res.id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not start.');
+      setError(e instanceof Error ? e.message : t('Could not start.'));
     } finally {
       setStarting(false);
     }
@@ -120,14 +122,18 @@ export default function ModeScreen() {
   const languageOptions = [
     {
       value: 'auto',
-      label: doc?.language ? `Document language (${langName(doc.language)})` : 'Document language',
+      label: doc?.language
+        ? t('Document language ({language})', { language: langName(doc.language) })
+        : t('Document language'),
     },
-    ...LANGS.filter(([code]) => code !== doc?.language).map(([value, label]) => ({ value, label })),
+    ...LANGS.filter(([code]) => code !== doc?.language).map(([value, label]) => ({ value, label: t(label) })),
   ];
 
   const subtitle = doc
-    ? `${FILE_TYPE_LABEL[doc.file_type] ?? doc.file_type.toUpperCase()} · ${doc.page_count} ${
-        paged ? (doc.page_count === 1 ? 'page' : 'pages') : doc.page_count === 1 ? 'section' : 'sections'
+    ? `${t(FILE_TYPE_LABEL[doc.file_type] ?? doc.file_type.toUpperCase())} · ${
+        paged
+          ? tn('{n} page', '{n} pages', Number(doc.page_count))
+          : tn('{n} section', '{n} sections', Number(doc.page_count))
       }${doc.language ? ` · ${langName(doc.language)}` : ''}`
     : '';
 
@@ -145,7 +151,7 @@ export default function ModeScreen() {
 
         {docListens.length > 0 && (
           <View style={{ gap: 8 }}>
-            <SectionTitle>Your listens of this document</SectionTitle>
+            <SectionTitle>{t('Your listens of this document')}</SectionTitle>
             {docListens.slice(0, 3).map((n) => (
               <ListenRow key={n.id} n={n} showDocument={false} />
             ))}
@@ -155,7 +161,7 @@ export default function ModeScreen() {
                 style={{ padding: 4 }}
               >
                 <Text style={{ color: c.accentText, fontSize: 14, fontWeight: '700' }}>
-                  All {docListens.length} listens of this document
+                  {tn('{n} listen of this document', 'All {n} listens of this document', docListens.length)}
                 </Text>
               </TouchableOpacity>
             )}
@@ -163,7 +169,7 @@ export default function ModeScreen() {
         )}
 
         <View style={{ gap: 12 }}>
-          <SectionTitle>{docListens.length > 0 ? 'Make a new listen' : 'How would you like to listen?'}</SectionTitle>
+          <SectionTitle>{docListens.length > 0 ? t('Make a new listen') : t('How would you like to listen?')}</SectionTitle>
           {(Object.keys(MODE_INFO) as Mode[]).map((key) => {
             const selected = mode === key;
             const Icon = MODE_ICON[key];
@@ -197,9 +203,9 @@ export default function ModeScreen() {
                   <Icon size={24} color={selected ? c.accentText : c.muted} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: c.text, fontSize: 19, fontWeight: '800' }}>{MODE_INFO[key].name}</Text>
+                  <Text style={{ color: c.text, fontSize: 19, fontWeight: '800' }}>{t(MODE_INFO[key].name)}</Text>
                   <Text style={{ color: c.muted, fontSize: 13, marginTop: 2, lineHeight: 18 }}>
-                    {MODE_INFO[key].desc}
+                    {t(MODE_INFO[key].desc)}
                   </Text>
                 </View>
                 {selected && <Check size={22} color={c.accentText} />}
@@ -211,11 +217,11 @@ export default function ModeScreen() {
         {mode === 'explain' && (
           <>
             <View>
-              <SectionTitle>Style</SectionTitle>
+              <SectionTitle>{t('Style')}</SectionTitle>
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Chip label="Single narrator" selected={style === 'single'} onPress={() => setStyle('single')} />
+                <Chip label={t('Single narrator')} selected={style === 'single'} onPress={() => setStyle('single')} />
                 <Chip
-                  label={`Podcast (two hosts)${podcastAllowed ? '' : ' · Plus'}`}
+                  label={`${t('Podcast (two hosts)')}${podcastAllowed ? '' : ' · Plus'}`}
                   selected={style === 'podcast'}
                   onPress={() => (podcastAllowed ? setStyle('podcast') : setPodcastNote(true))}
                 />
@@ -223,18 +229,18 @@ export default function ModeScreen() {
               {!podcastAllowed && podcastNote && (
                 <TouchableOpacity onPress={() => router.push('/plans' as never)}>
                   <Text style={{ color: c.muted, fontSize: 12, marginTop: 8 }}>
-                    The two-host podcast is part of the trial week and the Plus and Pro plans.{' '}
-                    <Text style={{ color: c.accentText, fontWeight: '700' }}>See plans</Text>
+                    {t('The two-host podcast is part of the trial week and the Plus and Pro plans.')}{' '}
+                    <Text style={{ color: c.accentText, fontWeight: '700' }}>{t('See plans')}</Text>
                   </Text>
                 </TouchableOpacity>
               )}
             </View>
             <View>
-              <SectionTitle>Length</SectionTitle>
+              <SectionTitle>{t('Length')}</SectionTitle>
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Chip label="Short" selected={length === 'short'} onPress={() => setLength('short')} />
-                <Chip label="Normal" selected={length === 'normal'} onPress={() => setLength('normal')} />
-                <Chip label="Full" selected={length === 'full'} onPress={() => setLength('full')} />
+                <Chip label={t('Short')} selected={length === 'short'} onPress={() => setLength('short')} />
+                <Chip label={t('Normal')} selected={length === 'normal'} onPress={() => setLength('normal')} />
+                <Chip label={t('Full')} selected={length === 'full'} onPress={() => setLength('full')} />
               </View>
             </View>
           </>
@@ -242,12 +248,12 @@ export default function ModeScreen() {
 
         {doc && doc.page_selectable !== false && maxPage > 1 && (
           <View>
-            <SectionTitle note={`(${maxPage} ${paged ? 'pages' : 'sections'})`}>
-              {paged ? 'Pages' : 'Sections'}
+            <SectionTitle note={`(${paged ? tn('{n} page', '{n} pages', maxPage) : tn('{n} section', '{n} sections', maxPage)})`}>
+              {paged ? t('Pages') : t('Sections')}
             </SectionTitle>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Chip
-                label="All"
+                label={t('All')}
                 selected={pageMode === 'all'}
                 onPress={() => {
                   setPageMode('all');
@@ -255,7 +261,7 @@ export default function ModeScreen() {
                 }}
               />
               <Chip
-                label={paged ? 'Selected pages' : 'Selected sections'}
+                label={paged ? t('Selected pages') : t('Selected sections')}
                 selected={pageMode === 'some'}
                 onPress={() => setPageMode('some')}
               />
@@ -291,8 +297,8 @@ export default function ModeScreen() {
             {pageMode === 'some' && !paged && doc.parts && (
               <Text style={{ color: pageSpec ? c.muted : c.danger, fontSize: 12, marginTop: 6 }}>
                 {pageCheck.pages
-                  ? `${pageCheck.pages.length} ${pageCheck.pages.length === 1 ? 'section' : 'sections'} selected`
-                  : 'Choose at least one section.'}
+                  ? tn('{n} section selected', '{n} sections selected', pageCheck.pages.length)
+                  : t('Choose at least one section.')}
               </Text>
             )}
 
@@ -332,51 +338,57 @@ export default function ModeScreen() {
 
         {doc && (doc.image_count ?? 0) > 0 && mode !== 'abstract' && (
           <View>
-            <SectionTitle note={`(${doc.image_count} ${doc.file_type === 'pdf' ? 'page images' : 'images/charts'})`}>
-              Describe images
+            <SectionTitle note={`(${
+                doc.file_type === 'pdf'
+                  ? tn('{n} page image', '{n} page images', doc.image_count ?? 0)
+                  : tn('{n} image or chart', '{n} images/charts', doc.image_count ?? 0)
+              })`}>
+              {t('Describe images')}
             </SectionTitle>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Chip
-                label="On"
+                label={t('On')}
                 selected={describeImages}
                 onPress={() => setImagesChoice((x) => ({ ...x, [mode]: true }))}
               />
               <Chip
-                label="Off"
+                label={t('Off')}
                 selected={!describeImages}
                 onPress={() => setImagesChoice((x) => ({ ...x, [mode]: false }))}
               />
             </View>
             <Text style={{ color: c.muted, fontSize: 12, marginTop: 8, lineHeight: 17 }}>
-              Charts, diagrams and photos are briefly described aloud. The first listen takes a few extra
-              seconds to prepare.
+              {t(
+                'Charts, diagrams and photos are briefly described aloud. The first listen takes a few extra seconds to prepare.'
+              )}
             </Text>
           </View>
         )}
 
         {doc && (doc.image_count ?? 0) === 0 && doc.file_type !== 'images' && (
           <Text style={{ color: c.muted, fontSize: 12, marginTop: -8 }}>
-            No charts or images were found in this document, so there is nothing to describe.
+            {t('No charts or images were found in this document, so there is nothing to describe.')}
           </Text>
         )}
         {doc && (doc.image_count ?? 0) > 0 && mode === 'abstract' && (
           <Text style={{ color: c.muted, fontSize: 12, marginTop: -8 }}>
-            Abstract always takes the charts and images into account.
+            {t('Abstract always takes the charts and images into account.')}
           </Text>
         )}
 
         <View>
-          <SectionTitle>{mode === 'read' ? 'Read in' : 'Listening language'}</SectionTitle>
+          <SectionTitle>{mode === 'read' ? t('Read in') : t('Listening language')}</SectionTitle>
           <Select
-            title={mode === 'read' ? 'Read in' : 'Listening language'}
+            title={mode === 'read' ? t('Read in') : t('Listening language')}
             value={language}
             options={languageOptions}
             onChange={setLanguage}
           />
           {mode === 'read' && language !== 'auto' && (
             <Text style={{ color: c.muted, fontSize: 12, marginTop: 8 }}>
-              The text is translated into {langName(language)} and then read aloud. Preparing takes a little
-              longer.
+              {t('The text is translated into {language} and then read aloud. Preparing takes a little longer.', {
+                language: langName(language),
+              })}
             </Text>
           )}
         </View>
@@ -384,11 +396,12 @@ export default function ModeScreen() {
         {(doc?.file_type === 'pptx' || doc?.file_type === 'docx') && (
           <View style={{ backgroundColor: c.accentSoft, borderRadius: 14, padding: 14, gap: 4 }}>
             <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>
-              {doc.file_type === 'pptx' ? 'Want to see your slides too?' : 'Want to see the pages too?'}
+              {doc.file_type === 'pptx' ? t('Want to see your slides too?') : t('Want to see the pages too?')}
             </Text>
             <Text style={{ color: c.muted, fontSize: 13, lineHeight: 19 }}>
-              Pages are shown while you listen for PDFs and photos. Save this file as a PDF and add it again to see
-              them here.
+              {t(
+                'Pages are shown while you listen for PDFs and photos. Save this file as a PDF and add it again to see them here.'
+              )}
             </Text>
           </View>
         )}
@@ -396,7 +409,7 @@ export default function ModeScreen() {
         <ErrorBox message={error} />
         <UsageNote />
         <PrimaryButton
-          label={starting ? 'Starting…' : 'Listen now'}
+          label={starting ? t('Starting…') : t('Listen now')}
           onPress={() => void start()}
           disabled={!doc || noAllowance}
           busy={starting}

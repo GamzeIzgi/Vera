@@ -22,6 +22,7 @@ import {
   type StorePlan,
 } from '@/utils/purchases';
 import { Chip, ErrorBox, Header, PrimaryButton, UsageNote } from '@/components/ui';
+import { locale, useT } from '@/i18n';
 
 const FEATURES: Record<PlanKey, string[]> = {
   plus: ['8 hours of new audio a month', 'Two-host podcast', 'Download the text as a Word file', 'Photos and scanned PDFs up to 30 pages'],
@@ -29,9 +30,10 @@ const FEATURES: Record<PlanKey, string[]> = {
 };
 
 const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function PlansScreen() {
+  const { t } = useT();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -70,18 +72,18 @@ export default function PlansScreen() {
     if (!p) return;
     setError(null);
     setNotice(null);
-    setBusy('Waiting for the App Store…');
+    setBusy(t('Waiting for the App Store…'));
     try {
       if (!(await buy(p))) return;
-      setBusy('Activating your plan…');
+      setBusy(t('Activating your plan…'));
       const s = await refresh();
       setNotice(
         s.plan === 'plus' || s.plan === 'pro'
-          ? `Thank you! ${PLAN_NAME[s.plan]} is active.`
-          : 'Thank you! Your plan will be active in a moment.'
+          ? t('Thank you! {plan} is active.', { plan: PLAN_NAME[s.plan] })
+          : t('Thank you! Your plan will be active in a moment.')
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The purchase did not go through.');
+      setError(e instanceof Error ? e.message : t('The purchase did not go through.'));
     } finally {
       setBusy(null);
     }
@@ -90,17 +92,17 @@ export default function PlansScreen() {
   const doRestore = async () => {
     setError(null);
     setNotice(null);
-    setBusy('Restoring…');
+    setBusy(t('Restoring…'));
     try {
       await restore();
       const s = await refresh();
       setNotice(
         s.plan === 'plus' || s.plan === 'pro'
-          ? `${PLAN_NAME[s.plan]} restored.`
-          : 'No active subscription was found for your Apple ID.'
+          ? t('{plan} restored.', { plan: PLAN_NAME[s.plan] })
+          : t('No active subscription was found for your Apple ID.')
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Restore failed.');
+      setError(e instanceof Error ? e.message : t('Restore failed.'));
     } finally {
       setBusy(null);
     }
@@ -123,23 +125,25 @@ export default function PlansScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Header title="Plans" />
+      <Header title={t('Plans')} />
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40, gap: 16 }}>
         <UsageNote showPlans={false} />
 
         {active && b?.plan && (
           <View style={{ backgroundColor: c.card, borderRadius: 16, padding: 16, gap: 6 }}>
             <Text style={{ color: c.text, fontSize: 17, fontWeight: '800' }}>
-              {PLAN_NAME[b.plan]}, {b.interval === 'year' ? 'yearly' : 'monthly'}
+              {PLAN_NAME[b.plan]}, {b.interval === 'year' ? t('yearly') : t('monthly')}
             </Text>
             {b.renewsAt && (
               <Text style={{ color: c.muted, fontSize: 13 }}>
-                {b.cancelAtPeriodEnd ? 'Ends' : 'Renews'} on {fmtDate(b.renewsAt)}.
+                {b.cancelAtPeriodEnd
+                  ? t('Ends on {date}.', { date: fmtDate(b.renewsAt) })
+                  : t('Renews on {date}.', { date: fmtDate(b.renewsAt) })}
               </Text>
             )}
             {fromWeb && (
               <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>
-                This plan was bought on the HeyVera website and is managed there.
+                {t('This plan was bought on the HeyVera website and is managed there.')}
               </Text>
             )}
             {fromApple && (
@@ -147,7 +151,7 @@ export default function PlansScreen() {
                 onPress={() => void manageSubscriptions().catch(() => {})}
                 style={{ marginTop: 6, backgroundColor: c.cardLight, borderRadius: 12, paddingVertical: 11, alignItems: 'center' }}
               >
-                <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>Manage subscription</Text>
+                <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{t('Manage subscription')}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -156,7 +160,7 @@ export default function PlansScreen() {
         {!fromWeb && (
           <>
             {!purchasesAvailable() ? (
-              <Text style={{ color: c.muted, fontSize: 14 }}>Subscriptions are not available in this version.</Text>
+              <Text style={{ color: c.muted, fontSize: 14 }}>{t('Subscriptions are not available in this version.')}</Text>
             ) : plans === null ? (
               <ActivityIndicator color={c.accent} style={{ paddingVertical: 30 }} />
             ) : plans.length === 0 ? (
@@ -164,8 +168,8 @@ export default function PlansScreen() {
                 <ErrorBox
                   message={
                     loadError
-                      ? 'The plans could not be loaded from the App Store right now. Please try again later.'
-                      : 'The plans are not available in the App Store in your country yet. Please try again later.'
+                      ? t('The plans could not be loaded from the App Store right now. Please try again later.')
+                      : t('The plans are not available in the App Store in your country yet. Please try again later.')
                   }
                 />
                 {loadError && (
@@ -177,14 +181,14 @@ export default function PlansScreen() {
                   onPress={() => setAttempt((n) => n + 1)}
                   style={{ backgroundColor: c.cardLight, borderRadius: 12, paddingVertical: 11, alignItems: 'center' }}
                 >
-                  <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>Try again</Text>
+                  <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>{t('Try again')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
               <>
                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <Chip label="Yearly" selected={interval === 'year'} onPress={() => setInterval('year')} />
-                  <Chip label="Monthly" selected={interval === 'month'} onPress={() => setInterval('month')} />
+                  <Chip label={t('Yearly')} selected={interval === 'year'} onPress={() => setInterval('year')} />
+                  <Chip label={t('Monthly')} selected={interval === 'month'} onPress={() => setInterval('month')} />
                 </View>
                 {(['plus', 'pro'] as PlanKey[]).map((p) => {
                   const on = chosen === p;
@@ -209,15 +213,15 @@ export default function PlansScreen() {
                         <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>
                           {priceOf(p, interval) ?? '–'}
                           <Text style={{ color: c.muted, fontSize: 13, fontWeight: '400' }}>
-                            {interval === 'year' ? ' / year' : ' / month'}
+                            {interval === 'year' ? t(' / year') : t(' / month')}
                           </Text>
                         </Text>
                       </View>
-                      {current && <Text style={{ color: c.accentText, fontSize: 13, fontWeight: '700' }}>Your current plan</Text>}
+                      {current && <Text style={{ color: c.accentText, fontSize: 13, fontWeight: '700' }}>{t('Your current plan')}</Text>}
                       {FEATURES[p].map((f) => (
                         <View key={f} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                           <Check size={15} color={c.accentText} />
-                          <Text style={{ color: c.muted, fontSize: 14 }}>{f}</Text>
+                          <Text style={{ color: c.muted, fontSize: 14 }}>{t(f)}</Text>
                         </View>
                       ))}
                     </TouchableOpacity>
@@ -233,30 +237,31 @@ export default function PlansScreen() {
                   label={
                     busy ??
                     (fromApple && b?.plan === chosen && b?.interval === interval
-                      ? 'Your current plan'
-                      : `${fromApple ? 'Switch to' : 'Subscribe to'} ${PLAN_NAME[chosen]}${selected ? ` · ${selected.price}` : ''}`)
+                      ? t('Your current plan')
+                      : `${t(fromApple ? 'Switch to {plan}' : 'Subscribe to {plan}', { plan: PLAN_NAME[chosen] })}${selected ? ` · ${selected.price}` : ''}`)
                   }
                   onPress={() => void subscribe()}
                   busy={!!busy}
                   disabled={!selected || (fromApple && b?.plan === chosen && b?.interval === interval)}
                 />
                 <Text style={{ color: c.muted, fontSize: 12, lineHeight: 17 }}>
-                  Payment is charged to your Apple ID. The subscription renews automatically at the same price
-                  for the same period ({interval === 'year' ? 'one year' : 'one month'}) unless you cancel at
-                  least 24 hours before the end of the current period. Manage or cancel it in your App Store
-                  account settings.
+                  {t(
+                    interval === 'year'
+                      ? 'Payment is charged to your Apple ID. The subscription renews automatically at the same price for the same period (one year) unless you cancel at least 24 hours before the end of the current period. Manage or cancel it in your App Store account settings.'
+                      : 'Payment is charged to your Apple ID. The subscription renews automatically at the same price for the same period (one month) unless you cancel at least 24 hours before the end of the current period. Manage or cancel it in your App Store account settings.'
+                  )}
                 </Text>
               </>
             )}
             <TouchableOpacity onPress={() => void doRestore()} disabled={!!busy} style={{ alignItems: 'center', padding: 8 }}>
-              <Text style={{ color: c.accentText, fontSize: 15, fontWeight: '700' }}>Restore purchases</Text>
+              <Text style={{ color: c.accentText, fontSize: 15, fontWeight: '700' }}>{t('Restore purchases')}</Text>
             </TouchableOpacity>
           </>
         )}
 
         <View style={{ flexDirection: 'row', gap: 18, justifyContent: 'center' }}>
-          {link('Terms of Use', 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')}
-          {link('Privacy Policy', 'https://heyvera.live/privacy')}
+          {link(t('Terms of Use'), 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')}
+          {link(t('Privacy Policy'), 'https://heyvera.live/privacy')}
         </View>
       </ScrollView>
     </View>

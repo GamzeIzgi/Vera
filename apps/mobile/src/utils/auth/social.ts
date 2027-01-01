@@ -5,6 +5,7 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as WebBrowser from 'expo-web-browser';
 import { useAuthStore, type User } from './store';
+import { t, tServer } from '@/i18n';
 
 const APP_URL = (process.env.EXPO_PUBLIC_APP_URL || 'https://heyvera.live').replace(/\/$/, '');
 const RETURN_URL = 'heyvera://auth';
@@ -29,7 +30,7 @@ async function finish(token: string) {
     credentials: 'omit',
   });
   const data = await res.json().catch(() => null);
-  if (!res.ok || !data?.user) throw new Error('Sign-in did not finish. Please try again.');
+  if (!res.ok || !data?.user) throw new Error(t('Sign-in did not finish. Please try again.'));
   const user: User = {
     id: data.user.id,
     email: data.user.email,
@@ -46,11 +47,11 @@ export async function signInWithGoogle(): Promise<boolean> {
   const result = await WebBrowser.openAuthSessionAsync(start, RETURN_URL);
   if (result.type !== 'success' || !result.url) return false;
   const q = new URL(result.url).searchParams;
-  if (q.get('state') !== state) throw new Error('Sign-in could not be verified. Please try again.');
+  if (q.get('state') !== state) throw new Error(t('Sign-in could not be verified. Please try again.'));
   const error = q.get('error');
-  if (error) throw new Error(ERROR_TEXT[error] ?? `Sign-in failed (${error}).`);
+  if (error) throw new Error(ERROR_TEXT[error] ? t(ERROR_TEXT[error]) : t('Sign-in failed ({error}).', { error }));
   const token = q.get('token');
-  if (!token) throw new Error('Sign-in did not finish. Please try again.');
+  if (!token) throw new Error(t('Sign-in did not finish. Please try again.'));
   await finish(token);
   return true;
 }
@@ -69,9 +70,9 @@ export async function signInWithApple(): Promise<boolean> {
     });
   } catch (e) {
     if ((e as { code?: string })?.code === 'ERR_REQUEST_CANCELED') return false;
-    throw new Error('Sign in with Apple is not available right now.');
+    throw new Error(t('Sign in with Apple is not available right now.'));
   }
-  if (!credential.identityToken) throw new Error('Apple did not return a sign-in token.');
+  if (!credential.identityToken) throw new Error(t('Apple did not return a sign-in token.'));
   const firstName = credential.fullName?.givenName ?? '';
   const lastName = credential.fullName?.familyName ?? '';
   const res = await fetch(`${APP_URL}/api/auth/sign-in/social`, {
@@ -94,7 +95,7 @@ export async function signInWithApple(): Promise<boolean> {
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.token) {
     const code = data?.code ? String(data.code).toLowerCase() : '';
-    throw new Error(ERROR_TEXT[code] ?? data?.message ?? 'Sign in with Apple failed. Please try again.');
+    throw new Error(tServer(ERROR_TEXT[code] ?? data?.message ?? 'Sign in with Apple failed. Please try again.'));
   }
   await finish(data.token);
   return true;

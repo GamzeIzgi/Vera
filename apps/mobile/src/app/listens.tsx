@@ -10,12 +10,14 @@ import { Play, Smartphone } from 'lucide-react-native';
 import { useRequireAuth } from '@/utils/auth/useAuth';
 import { useAuthStore } from '@/utils/auth/store';
 import { useTheme } from '@/utils/theme';
-import { niceTitle, useNarrations } from '@/utils/vera';
+import { niceTitle, showLabel, useNarrations } from '@/utils/vera';
 import { belongsTo, useDownloads } from '@/utils/downloads';
 import { Chip, Header, Select } from '@/components/ui';
 import { ListenRow } from '@/components/ListenRow';
+import { useT } from '@/i18n';
 
 export default function ListensScreen() {
+  const { t, tn, lang } = useT();
   const { c } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -36,8 +38,9 @@ export default function ListensScreen() {
   const docOptions = useMemo(() => {
     const seen = new Map<string, string>();
     for (const n of all) if (!seen.has(n.document_id)) seen.set(n.document_id, niceTitle(n.document_title));
-    return [{ value: 'all', label: 'All documents' }, ...[...seen].map(([value, label]) => ({ value, label }))];
-  }, [all]);
+    return [{ value: 'all', label: t('All documents') }, ...[...seen].map(([value, label]) => ({ value, label }))];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t changes with lang only
+  }, [all, lang]);
 
   const list = all.filter((n) => (doc === 'all' || n.document_id === doc) && (!onlySaved || downloads[n.id]));
   const offlineList = Object.values(downloads)
@@ -49,15 +52,15 @@ export default function ListensScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Header title="Your listens" />
+      <Header title={t('Your listens')} />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: insets.bottom + 40, gap: 10 }}>
         {q.isError && !q.data ? (
           <>
             <Text style={{ color: c.muted, fontSize: 14, marginBottom: 4 }}>
-              You are offline. These listens are saved on this phone:
+              {t('You are offline. These listens are saved on this phone:')}
             </Text>
             {offlineList.length === 0 && (
-              <Text style={{ color: c.muted, fontSize: 14 }}>Nothing saved yet. In the player, tap “Save for offline listening”.</Text>
+              <Text style={{ color: c.muted, fontSize: 14 }}>{t('Nothing saved yet. In the player, tap “Save for offline listening”.')}</Text>
             )}
             {offlineList.map((s) => (
               <TouchableOpacity
@@ -68,7 +71,7 @@ export default function ListensScreen() {
                 <Smartphone size={18} color={c.success} />
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={2} style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>{niceTitle(s.documentTitle)}</Text>
-                  <Text style={{ color: c.muted, fontSize: 13 }}>{s.label} · {s.parts.length} parts</Text>
+                  <Text style={{ color: c.muted, fontSize: 13 }}>{showLabel(s.label)} · {tn('{n} part', '{n} parts', s.parts.length)}</Text>
                 </View>
                 <Play size={20} color={c.accentText} />
               </TouchableOpacity>
@@ -78,20 +81,20 @@ export default function ListensScreen() {
           <ActivityIndicator color={c.accent} style={{ paddingVertical: 40 }} />
         ) : (
           <>
-            <Select title="Document" value={doc} options={docOptions} onChange={setDoc} />
+            <Select title={t('Document')} value={doc} options={docOptions} onChange={setDoc} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Chip label="All listens" selected={!onlySaved} onPress={() => setOnlySaved(false)} />
-              <Chip label="Saved on phone" selected={onlySaved} onPress={() => setOnlySaved(true)} />
+              <Chip label={t('All listens')} selected={!onlySaved} onPress={() => setOnlySaved(false)} />
+              <Chip label={t('Saved on phone')} selected={onlySaved} onPress={() => setOnlySaved(true)} />
             </View>
             <Text style={{ color: c.muted, fontSize: 13 }}>
-              {list.length} {list.length === 1 ? 'listen' : 'listens'}
+              {tn('{n} listen', '{n} listens', list.length)}
             </Text>
             {list.map((n) => (
               <ListenRow key={n.id} n={n} showDocument={doc === 'all'} />
             ))}
             {list.length === 0 && (
               <Text style={{ color: c.muted, fontSize: 14, textAlign: 'center', paddingVertical: 30 }}>
-                {onlySaved ? 'No listens saved on this phone yet.' : 'No listens yet.'}
+                {onlySaved ? t('No listens saved on this phone yet.') : t('No listens yet.')}
               </Text>
             )}
           </>

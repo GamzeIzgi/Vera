@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "HeyVera opens your photos so you can choose pages to listen to.",
+    "NSCameraUsageDescription": "HeyVera uses the camera to photograph pages you want to listen to."
+  }
+}

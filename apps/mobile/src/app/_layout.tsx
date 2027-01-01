@@ -23,6 +23,7 @@ import { View } from 'react-native';
 import { ThemeProvider, useTheme } from '@/utils/theme';
 import { useAuthStore } from '@/utils/auth/store';
 import { syncPurchasesUser } from '@/utils/purchases';
+import { useLang } from '@/i18n';
 void SplashScreen.preventAutoHideAsync();
 
 export const unstable_settings = { initialRouteName: 'index' };
@@ -69,10 +70,14 @@ function ThemedStack() {
 export default function RootLayout() {
   const { initiate, isReady } = useAuth();
   const [timedOut, setTimedOut] = useState(false);
+  // The chosen language, so the first screen is already in it.
+  const loadLang = useLang((s) => s.load);
+  const langLoaded = useLang((s) => s.loaded);
 
   useEffect(() => {
     initiate();
-  }, [initiate]);
+    void loadLang();
+  }, [initiate, loadLang]);
 
   // In-app purchases follow the signed-in user.
   const userId = useAuthStore((st) => st.auth?.user?.id ?? null);
@@ -86,12 +91,12 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (isReady || timedOut) {
+    if ((isReady && langLoaded) || timedOut) {
       void SplashScreen.hideAsync();
     }
-  }, [isReady, timedOut]);
+  }, [isReady, langLoaded, timedOut]);
 
-  if (!isReady && !timedOut) {
+  if (!(isReady && langLoaded) && !timedOut) {
     return null;
   }
 

@@ -4,9 +4,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { authFetch } from '@/utils/auth/getSession';
 import { useAuthStore } from '@/utils/auth/store';
+import { locale, t, tServer } from '@/i18n';
 
 const NO_CONNECTION = 'No connection. Check your internet and try again.';
-export const isNoConnection = (e: unknown) => e instanceof Error && e.message === NO_CONNECTION;
+class NoConnection extends Error {
+  readonly noConnection = true;
+}
+export const isNoConnection = (e: unknown) => e instanceof NoConnection;
 
 /** "Jobs_Report_2027" → "Jobs Report 2027": file names without spaces break mid-word. */
 export const niceTitle = (title: string) =>
@@ -20,11 +24,11 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await authFetch(path, { ...init, headers });
   } catch {
-    throw new Error(NO_CONNECTION);
+    throw new NoConnection(t(NO_CONNECTION));
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error((data && data.error) || `Something went wrong (${res.status}).`);
+    throw new Error(tServer((data && data.error) || `Something went wrong (${res.status}).`));
   }
   return data as T;
 }
@@ -58,7 +62,7 @@ export const LANGS: [string, string][] = [
   ['pl', 'Polish'],
   ['id', 'Indonesian'],
 ];
-export const langName = (code: string) => LANGS.find(([c]) => c === code)?.[1] ?? code;
+export const langName = (code: string) => t(LANGS.find(([c]) => c === code)?.[1] ?? code);
 
 export const FILE_TYPE_LABEL: Record<string, string> = {
   pdf: 'PDF',
@@ -85,15 +89,15 @@ export function parsePages(spec: string, max: number): { pages: number[] | null;
     .replace(/\s*-\s*/g, '-')
     .split(/[,;\s]+/)
     .filter(Boolean);
-  if (parts.length === 0) return { pages: null, error: 'Enter page numbers, e.g. 1-3, 5' };
+  if (parts.length === 0) return { pages: null, error: t('Enter page numbers, e.g. 1-3, 5') };
   const set = new Set<number>();
   for (const part of parts) {
     const m = part.match(/^(\d+)-(\d+)$/) || part.match(/^(\d+)$/);
-    if (!m) return { pages: null, error: `Invalid: "${part}"` };
+    if (!m) return { pages: null, error: t('Invalid: "{part}"', { part }) };
     const a = Number(m[1]);
     const b = m[2] !== undefined ? Number(m[2]) : a;
     const [from, to] = a <= b ? [a, b] : [b, a];
-    if (from < 1 || to > max) return { pages: null, error: `Pages must be between 1 and ${max}` };
+    if (from < 1 || to > max) return { pages: null, error: t('Pages must be between 1 and {max}', { max }) };
     for (let p = from; p <= to; p++) set.add(p);
   }
   return { pages: [...set].sort((x, y) => x - y), error: null };
@@ -144,28 +148,26 @@ export function fmtAllowance(seconds: number): string {
   const min = Math.max(0, Math.floor(seconds / 60));
   const h = Math.floor(min / 60);
   const m = min % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  if (h === 0) return t('{m} min', { m });
+  return m === 0 ? t('{h} h', { h }) : t('{h} h {m} min', { h, m });
 }
 
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const fmtDay = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-};
+const fmtDay = (iso: string) =>
+  new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 // One line about the plan, e.g. "Trial week: 2 h 40 min of new audio left, until 13 December."
 export function usageLine(u: Usage): string | null {
   if (u.plan === 'unlimited' || u.remainingSeconds === null) return null;
   const left = fmtAllowance(u.remainingSeconds);
   const until = u.periodEndsAt ? fmtDay(u.periodEndsAt) : '';
-  if (u.plan === 'trial') return `Trial week: ${left} of new audio left, until ${until}.`;
+  if (u.plan === 'trial') return t('Trial week: {left} of new audio left, until {until}.', { left, until });
   if (u.plan === 'plus' || u.plan === 'pro')
-    return `${u.plan === 'plus' ? 'Plus' : 'Pro'}: ${left} of new audio left this month (renews ${until}).`;
-  return `Free plan: ${left} of new audio left this month (renews ${until}).`;
+    return t('{plan}: {left} of new audio left this month (renews {until}).', {
+      plan: u.plan === 'plus' ? 'Plus' : 'Pro',
+      left,
+      until,
+    });
+  return t('Free plan: {left} of new audio left this month (renews {until}).', { left, until });
 }
 
 export const PLAN_NAME: Record<Usage['plan'], string> = {
@@ -198,7 +200,11 @@ export function useNarrations() {
   });
 }
 
+/** Also kept with saved listens, so it stays in English; shown with `showLabel`. */
 export const listenLabel = (mode: Mode, style: string | null) =>
   mode === 'explain'
     ? `Explain · ${style === 'podcast' ? 'Podcast' : 'Single narrator'}`
     : `${MODE_INFO[mode]?.name ?? ''} · ${MODE_INFO[mode]?.tr ?? ''}`;
+
+/** "Explain · Podcast" in the app's language. */
+export const showLabel = (label: string) => label.split(' · ').map((part) => t(part)).join(' · ');

@@ -4,6 +4,7 @@
  * Plans show allowances only; paid plans will be bought in the app (in-app purchase).
  */
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import { useT } from '@/i18n';
 import { useTheme } from '@/utils/theme';
 
 export function LogoMark({ size = 40 }: { size?: number }) {
@@ -89,6 +90,7 @@ const FAQ = [
 ];
 
 export function Hero({ children }: { children?: React.ReactNode }) {
+  const { t } = useT();
   const { c } = useTheme();
   return (
     <View style={{ gap: 14 }}>
@@ -97,12 +99,12 @@ export function Hero({ children }: { children?: React.ReactNode }) {
         <Text style={{ color: c.text, fontSize: 24, fontWeight: '800' }}>HeyVera</Text>
       </View>
       <Text style={{ color: c.text, fontSize: 34, fontWeight: '800', lineHeight: 40, marginTop: 8 }}>
-        Documents you can listen to.
+        {t('Documents you can listen to.')}
       </Text>
       <Text style={{ color: c.muted, fontSize: 16, lineHeight: 23 }}>
-        HeyVera reads your PDFs, slide decks, Word files and web articles out loud. Word for word, explained
-        in plain language, or summed up in five minutes. For the commute, the drive and every hour away from a
-        screen.
+        {t(
+          'HeyVera reads your PDFs, slide decks, Word files and web articles out loud. Word for word, explained in plain language, or summed up in five minutes. For the commute, the drive and every hour away from a screen.'
+        )}
       </Text>
       {children}
     </View>
@@ -115,21 +117,22 @@ function Heading({ children }: { children: string }) {
 }
 
 export function AboutSections() {
+  const { t } = useT();
   const { c } = useTheme();
   const card = { backgroundColor: c.card, borderRadius: 16, padding: 16, gap: 4 } as const;
   const title = { color: c.text, fontSize: 16, fontWeight: '700' } as const;
   const body = { color: c.muted, fontSize: 14, lineHeight: 20 } as const;
   return (
     <View style={{ gap: 12 }}>
-      <Heading>Three ways to listen</Heading>
+      <Heading>{t('Three ways to listen')}</Heading>
       {MODES.map(([name, text]) => (
         <View key={name} style={{ ...card, borderLeftWidth: 4, borderLeftColor: c.accent }}>
-          <Text style={title}>{name}</Text>
-          <Text style={body}>{text}</Text>
+          <Text style={title}>{t(name)}</Text>
+          <Text style={body}>{t(text)}</Text>
         </View>
       ))}
 
-      <Heading>How it works</Heading>
+      <Heading>{t('How it works')}</Heading>
       {STEPS.map(([name, text], i) => (
         <View key={name} style={{ flexDirection: 'row', gap: 12 }}>
           <View
@@ -145,46 +148,46 @@ export function AboutSections() {
             <Text style={{ color: c.accentText, fontWeight: '800' }}>{i + 1}</Text>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={title}>{name}</Text>
-            <Text style={body}>{text}</Text>
+            <Text style={title}>{t(name)}</Text>
+            <Text style={body}>{t(text)}</Text>
           </View>
         </View>
       ))}
 
-      <Heading>Who it is for</Heading>
+      <Heading>{t('Who it is for')}</Heading>
       <View style={{ ...card, gap: 12 }}>
         {PEOPLE.map(([name, text]) => (
           <View key={name}>
-            <Text style={title}>{name}</Text>
-            <Text style={body}>{text}</Text>
+            <Text style={title}>{t(name)}</Text>
+            <Text style={body}>{t(text)}</Text>
           </View>
         ))}
       </View>
 
-      <Heading>Plans</Heading>
+      <Heading>{t('Plans')}</Heading>
       {PLANS.map(([name, note, points]) => (
         <View key={name} style={card}>
-          <Text style={{ ...title, fontSize: 18 }}>{name}</Text>
-          <Text style={{ color: c.accentText, fontSize: 13, fontWeight: '600', marginBottom: 4 }}>{note}</Text>
+          <Text style={{ ...title, fontSize: 18 }}>{t(name)}</Text>
+          <Text style={{ color: c.accentText, fontSize: 13, fontWeight: '600', marginBottom: 4 }}>{t(note)}</Text>
           {points.map((p) => (
             <Text key={p} style={body}>
-              • {p}
+              • {t(p)}
             </Text>
           ))}
         </View>
       ))}
 
-      <Heading>Questions</Heading>
+      <Heading>{t('Questions')}</Heading>
       {FAQ.map(([q, a]) => (
         <View key={q} style={card}>
-          <Text style={title}>{q}</Text>
-          <Text style={body}>{a}</Text>
+          <Text style={title}>{t(q)}</Text>
+          <Text style={body}>{t(a)}</Text>
         </View>
       ))}
 
       <View style={{ flexDirection: 'row', gap: 18, justifyContent: 'center', marginTop: 16 }}>
         <TouchableOpacity onPress={() => void Linking.openURL('https://heyvera.live/privacy')}>
-          <Text style={{ color: c.muted, fontSize: 13, textDecorationLine: 'underline' }}>Privacy</Text>
+          <Text style={{ color: c.muted, fontSize: 13, textDecorationLine: 'underline' }}>{t('Privacy')}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => void Linking.openURL('mailto:info@heyvera.live')}>
           <Text style={{ color: c.muted, fontSize: 13, textDecorationLine: 'underline' }}>info@heyvera.live</Text>

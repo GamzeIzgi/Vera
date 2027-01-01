@@ -10,6 +10,7 @@ import { X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/utils/theme';
 import { api } from '@/utils/vera';
+import { useT } from '@/i18n';
 
 interface PageSpan {
   page: number;
@@ -44,6 +45,7 @@ export function pageAt(pages: PageSpan[] | undefined, position: number) {
 }
 
 export function PageView({ page }: { page: NonNullable<ReturnType<typeof pageAt>> }) {
+  const { t } = useT();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
@@ -71,13 +73,13 @@ export function PageView({ page }: { page: NonNullable<ReturnType<typeof pageAt>
   // A picture that doesn't load (offline, for example): just the player.
   if (failed === page.image) return null;
 
-  const label = `Page ${page.page}`;
+  const label = t('Page {n}', { n: page.page });
   return (
     <View style={{ paddingHorizontal: 20, paddingTop: 14 }}>
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="imagebutton"
-        accessibilityLabel={`${label}. Show the whole page`}
+        accessibilityLabel={`${label}. ${t('Show the whole page')}`}
         style={{ height, borderRadius: 14, overflow: 'hidden', backgroundColor: '#FFFFFF' }}
       >
         <Animated.View style={{ width, height: width * ratio, transform: [{ translateY: shift }] }}>
@@ -114,7 +116,7 @@ export function PageView({ page }: { page: NonNullable<ReturnType<typeof pageAt>
         <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 }}>
             <Text style={{ color: c.text, fontSize: 17, fontWeight: '800' }}>{label}</Text>
-            <TouchableOpacity onPress={() => setOpen(false)} accessibilityLabel="Close" style={{ padding: 12 }}>
+            <TouchableOpacity onPress={() => setOpen(false)} accessibilityLabel={t('Close')} style={{ padding: 12 }}>
               <X size={24} color={c.text} />
             </TouchableOpacity>
           </View>
