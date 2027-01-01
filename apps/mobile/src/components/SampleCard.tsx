@@ -1,5 +1,5 @@
 /**
- * "Hear it first" — a short sample on the sign-in screen, before any account: the voice and
+ * "Try it first" — a short sample on the sign-in screen, before any account: the voice and
  * the pages it reads, as in the player. Audio and pages are part of the app, so it works
  * offline and uses no server time. A real HeyVera "Read" listen of our own sample document.
  */
@@ -72,7 +72,7 @@ export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
     >
       <View style={{ gap: 3 }}>
         <Text style={{ color: c.text, fontSize: 20, fontWeight: '800' }}>
-          {ended ? 'Now try it with your own document.' : 'Hear it first'}
+          {ended ? 'Now try it with your own document.' : 'Try it first'}
         </Text>
         <Text style={{ color: ended ? c.accentText : c.muted, fontSize: 15, fontWeight: ended ? '700' : '400' }}>
           {ended ? 'Free for 7 days.' : 'A 40-second sample. No account needed.'}

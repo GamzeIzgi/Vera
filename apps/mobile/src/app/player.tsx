@@ -160,7 +160,10 @@ export default function PlayerScreen() {
       ? `${audioUri}${audioUri.includes('?') ? '&' : '?'}r=${loadKey}`
       : audioUri;
   const player = useAudioPlayer(sourceUri ? { uri: sourceUri } : null);
-  const status = useAudioPlayerStatus(player);
+  // Just after a part changes, the hook still gives the LAST status of the part before
+  // (finished, 1:12 of 1:12). Until the new player reports, its own status is used.
+  const reported = useAudioPlayerStatus(player);
+  const status = reported.id === player.id ? reported : player.currentStatus;
 
   // A part that is ready but doesn't load (streaming refused or stalled): download it
   // and play the file; if that fails too, say so instead of a silent Play button.
@@ -328,12 +331,19 @@ export default function PlayerScreen() {
     }
   }, [segments, segmentIdx, requestGenerate, lastEnd, limitMsg, offline, prepareAll]);
 
-  // Auto-advance to the next part when the current one ends
+  // Auto-advance to the next part when the current one ends. Once per ending: "finished"
+  // can still be set when the next part is shown, and used to run on to the last part.
+  const finishHandled = useRef(false);
   useEffect(() => {
-    if (!status.didJustFinish) return;
+    if (!status.didJustFinish) {
+      finishHandled.current = false;
+      return;
+    }
+    if (finishHandled.current) return;
+    finishHandled.current = true;
     if (segmentIdx < segments.length - 1) {
       setAutoPlayNext(true);
-      setSegmentIdx((i) => i + 1);
+      setSegmentIdx(segmentIdx + 1);
     }
   }, [status.didJustFinish, segmentIdx, segments.length]);
 
