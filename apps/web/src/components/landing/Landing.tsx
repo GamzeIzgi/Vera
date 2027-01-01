@@ -237,7 +237,7 @@ export default function Landing({
           <div className={s.heroText}>
             <h1 className={s.h1}>{t("Documents you can listen to.")}</h1>
             <p className={s.lede}>
-              {t("HeyVera reads your PDFs, slide decks, Word files and web articles out loud. Word for word, explained in plain language, or summed up in five minutes. For the commute, the drive and every hour away from a screen.")}
+              {t("HeyVera reads your PDFs, slide decks, Word files and web articles out loud. Word for word, explained in plain language, or summed up in five minutes. On the commute, in the car, on a plane.")}
             </p>
             <div className={s.ctas}>
               {signedIn ? (

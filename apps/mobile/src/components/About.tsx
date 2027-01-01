@@ -103,7 +103,7 @@ export function Hero({ children }: { children?: React.ReactNode }) {
       </Text>
       <Text style={{ color: c.muted, fontSize: 16, lineHeight: 23 }}>
         {t(
-          'HeyVera reads your PDFs, slide decks, Word files and web articles out loud. Word for word, explained in plain language, or summed up in five minutes. For the commute, the drive and every hour away from a screen.'
+          'HeyVera reads your PDFs, slide decks, Word files and web articles out loud. Word for word, explained in plain language, or summed up in five minutes. On the commute, in the car, on a plane.'
         )}
       </Text>
       {children}
