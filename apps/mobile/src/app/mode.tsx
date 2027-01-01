@@ -381,6 +381,18 @@ export default function ModeScreen() {
           )}
         </View>
 
+        {(doc?.file_type === 'pptx' || doc?.file_type === 'docx') && (
+          <View style={{ backgroundColor: c.accentSoft, borderRadius: 14, padding: 14, gap: 4 }}>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>
+              {doc.file_type === 'pptx' ? 'Want to see your slides too?' : 'Want to see the pages too?'}
+            </Text>
+            <Text style={{ color: c.muted, fontSize: 13, lineHeight: 19 }}>
+              Pages are shown while you listen for PDFs and photos. Save this file as a PDF and add it again to see
+              them here.
+            </Text>
+          </View>
+        )}
+
         <ErrorBox message={error} />
         <UsageNote />
         <PrimaryButton

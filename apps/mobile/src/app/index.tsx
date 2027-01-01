@@ -449,6 +449,9 @@ export default function LibraryScreen() {
         <Text style={{ color: c.muted, fontSize: 12, textAlign: 'center' }}>
           PDF, Word, PowerPoint, TXT, Markdown, RTF or photos of pages · up to 25 MB
         </Text>
+        <Text style={{ color: c.accentText, fontSize: 13, fontWeight: '600', textAlign: 'center' }}>
+          Want to see the pages while you listen? Add a PDF or photos.
+        </Text>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View
