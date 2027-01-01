@@ -434,6 +434,18 @@ export default function ModePage() {
             </div>
           )}
 
+          {(doc.file_type === "pptx" || doc.file_type === "docx") && (
+            <div className="mt-7 rounded-xl bg-[var(--c-accent-soft)] p-4">
+              <div className="text-[14px] font-bold">
+                {doc.file_type === "pptx" ? "Want to see your slides too?" : "Want to see the pages too?"}
+              </div>
+              <p className="mt-1 text-[13px] text-[var(--c-muted)]">
+                Pages are shown while you listen for PDFs and photos. Save this file as a PDF and add
+                it again to see them here.
+              </p>
+            </div>
+          )}
+
           <UsageNote className="mt-7" />
           <button
             onClick={() => void start()}

@@ -42,11 +42,10 @@ export function documentPages(sections: Section[]): Map<number, { text: string; 
   return pages;
 }
 
-// A full A4 page has about 42 lines below its top margin; photos are taken as full.
+// A full A4 page has about 42 lines below its top margin; a photo shows some table around it.
 function fillOf(text: string, fileType: string): number {
-  if (fileType !== "pdf") return 1;
   const lines = text.split("\n").filter((l) => l.trim()).length;
-  return Math.min(1, Math.round((0.12 + lines * 0.022) * 100) / 100);
+  return Math.min(1, Math.round(((fileType === "pdf" ? 0.12 : 0.17) + lines * 0.022) * 100) / 100);
 }
 
 /** Pages of one new Read/Explain part with the share of the part before each of them. */

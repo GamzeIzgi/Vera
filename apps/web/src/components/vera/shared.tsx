@@ -168,10 +168,13 @@ export function fmtTime(sec: number | null | undefined): string {
 export function Shell({
   children,
   back,
+  wide = false,
 }: {
   children: ReactNode;
   back?: string;
+  wide?: boolean; // room for the page next to the player on a computer
 }) {
+  const width = wide ? "max-w-[760px] lg:max-w-[1180px]" : "max-w-[760px]";
   const { data: session } = authClient.useSession();
   return (
     <div className="min-h-screen bg-[var(--c-bg)] text-[var(--c-text)]">
@@ -179,7 +182,7 @@ export function Shell({
       {/* Plain links (full page loads): they always work, also right after a new
           version goes live while an older page is still open on the phone. */}
       <header className="sticky top-0 z-20 border-b border-[var(--c-line)] bg-[color-mix(in_srgb,var(--c-bg)_95%,transparent)] backdrop-blur">
-        <div className="mx-auto flex max-w-[760px] items-center gap-3 px-5 py-3">
+        <div className={`mx-auto flex ${width} items-center gap-3 px-5 py-3`}>
           {back ? (
             <a
               href={back}
@@ -206,7 +209,7 @@ export function Shell({
           ) : null}
         </div>
       </header>
-      <main className="mx-auto max-w-[760px] px-5 pb-16">{children}</main>
+      <main className={`mx-auto ${width} px-5 pb-16`}>{children}</main>
     </div>
   );
 }

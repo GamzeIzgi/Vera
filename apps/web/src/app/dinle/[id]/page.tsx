@@ -17,6 +17,7 @@ import {
   useUsage,
   type Mode,
 } from "@/components/vera/shared";
+import { PageView, pageAt, useListenPages } from "@/components/vera/PageView";
 
 interface Segment {
   id: string;
@@ -79,6 +80,20 @@ export default function PlayerPage() {
   const segments = q.data?.segments || [];
   const current = segments[segmentIdx];
   const audioUrl = current?.status === "ready" ? current.audio_url : null;
+  // Page view: a summary's pages are known only once its parts are written.
+  const listenPages = useListenPages(
+    id,
+    `${segments.length}-${
+      q.data?.narration.mode === "read" ? "" : segments.filter((s) => s.status === "ready").length
+    }`,
+    segments.length > 0
+  );
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const found = pageAt(
+    current && listenPages?.parts.find((p) => p.idx === current.idx)?.pages,
+    time / (duration || current?.duration || Infinity)
+  );
+  const page = found?.image && found.image !== failedImage ? found : null;
 
   // Resume once: jump to the saved segment/position.
   useEffect(() => {
@@ -311,7 +326,7 @@ export default function PlayerPage() {
     "mt-3 rounded-xl border-2 border-[var(--c-line)] px-4 py-2.5 text-[14px] font-bold hover:bg-[var(--c-surface2)] disabled:opacity-50";
 
   return (
-    <Shell back="/library">
+    <Shell back="/library" wide={!!page}>
       <audio
         ref={audioRef}
         preload="auto"
@@ -338,6 +353,13 @@ export default function PlayerPage() {
             </div>
           )}
 
+          <div className={page ? "lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-6" : ""}>
+          {page && (
+            <div className="mt-4 lg:sticky lg:top-[78px]">
+              <PageView page={page} onFail={setFailedImage} />
+            </div>
+          )}
+          <div className="min-w-0">
           <Card className="mt-4 text-center">
             <div className="text-[22px] font-extrabold [overflow-wrap:anywhere]">
               {current?.title || "…"}
@@ -539,6 +561,8 @@ export default function PlayerPage() {
                 </button>
               );
             })}
+          </div>
+          </div>
           </div>
         </>
       )}

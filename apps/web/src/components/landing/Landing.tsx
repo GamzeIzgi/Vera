@@ -5,6 +5,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import s from "./landing.module.css";
 import { SiteFooter, SOCIAL } from "./GuidePage";
 import { APP_STORE_URL } from "./appStore";
+import { DemoVideo } from "./DemoVideo";
 
 
 const MODES = [
@@ -100,13 +101,12 @@ const FAQ = [
   ],
 ];
 
-// A sentence from a report, shown as text, then as word-shaped blocks, then as sound.
-const SAMPLE_LINES = [
-  "Revenue grew 12 percent in the third quarter,",
-  "driven by new contracts in Germany and Poland.",
+// The same pictures as on the App Store.
+const SHOTS = [
+  ["/demo/pdf-to-audio.webp", "Turn any PDF into audio"],
+  ["/demo/three-ways.webp", "Word for word, explained or summed up"],
+  ["/demo/german-letter.webp", "A letter in German, explained in English"],
 ];
-const FADING_WORDS = "Operating costs stayed flat while the team doubled its output and".split(" ");
-const WAVE = [6, 11, 17, 9, 22, 14, 27, 19, 12, 24, 30, 18, 10, 21, 26, 15, 8, 19, 23, 13, 7, 16, 25, 20, 11, 28, 17, 9, 14, 22, 12, 6];
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -208,36 +208,7 @@ export default function Landing({
             </a>
           </div>
 
-          <figure className={s.specimen} aria-label="A page of a report turning into audio">
-            <div className={s.sheet}>
-              <p className={s.sheetLine}>{SAMPLE_LINES.join(" ")}</p>
-              <p className={s.blocks} aria-hidden="true">
-                {FADING_WORDS.map((w, i) => (
-                  <span key={i} style={{ width: `${w.length * 0.52 + 0.4}em` }} />
-                ))}
-              </p>
-              <div className={s.wave} aria-hidden="true">
-                {WAVE.map((h, i) => (
-                  <span key={i} style={{ height: `${h}px`, animationDelay: `${(i % 8) * 0.11}s` }} />
-                ))}
-              </div>
-            </div>
-            <div className={s.player} aria-hidden="true">
-              <span className={s.play}>
-                <svg width="14" height="14" viewBox="0 0 14 14">
-                  <path d="M3 1.8v10.4L12 7z" fill="currentColor" />
-                </svg>
-              </span>
-              <span className={s.playerText}>
-                <span className={s.playerTitle}>Quarterly report</span>
-                <span className={s.playerMeta}>Explain, part 2 of 5</span>
-              </span>
-              <span className={s.progress}>
-                <span />
-              </span>
-              <span className={s.time}>3:12</span>
-            </div>
-          </figure>
+          <DemoVideo />
         </section>
 
         <section className={s.section} aria-labelledby="modes">
@@ -253,6 +224,33 @@ export default function Landing({
             ))}
           </div>
         </section>
+
+        <section className={s.section} aria-labelledby="pages">
+          <div>
+            <h2 id="pages" className={s.h2}>
+              See the page while you listen
+            </h2>
+            <p className={s.sectionText}>
+              For PDFs and photos, the page follows the voice, on the web and in the iPhone app. Have a
+              PowerPoint or Word file? Save it as a PDF first.
+            </p>
+          </div>
+          <div className={s.shots}>
+            {SHOTS.map(([src, alt]) => (
+              <img key={src} src={src} alt={alt} width={640} height={1385} loading="lazy" />
+            ))}
+          </div>
+        </section>
+
+        <div className={s.photo}>
+          <img
+            src="/demo/on-the-way.webp"
+            alt="A woman listens to a document with earbuds on a plane"
+            width={1800}
+            height={769}
+            loading="lazy"
+          />
+        </div>
 
         <section className={s.section} aria-labelledby="people">
           <h2 id="people" className={s.h2}>

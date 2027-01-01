@@ -302,6 +302,9 @@ export default function Library() {
       <p className="mt-2 text-center text-[12px] text-[var(--c-muted)]">
         PDF, Word, PowerPoint, TXT, Markdown, RTF or photos of pages · up to {MAX_DOCUMENT_MB} MB
       </p>
+      <p className="mt-1 text-center text-[13px] font-semibold text-[var(--c-accent-soft-text)]">
+        Want to see the pages while you listen? Add a PDF or photos.
+      </p>
       <form
         className="mt-4 flex gap-2"
         onSubmit={(e) => {
