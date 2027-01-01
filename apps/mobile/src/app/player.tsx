@@ -29,6 +29,7 @@ import { useRequireAuth } from '@/utils/auth/useAuth';
 import { useTheme } from '@/utils/theme';
 import { api, fmtAllowance, fmtTime, isNoConnection, MODE_INFO, niceTitle, useUsage, type Mode } from '@/utils/vera';
 import { Header } from '@/components/ui';
+import { SeekBar } from '@/components/SeekBar';
 import { PageView, pageAt, useListenPages } from '@/components/PageView';
 import { downloadListen, localPartUri, useDownloads } from '@/utils/downloads';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -400,6 +401,21 @@ export default function PlayerScreen() {
     [player, status.currentTime, status.duration]
   );
 
+  const [drag, setDrag] = useState<number | null>(null);
+  const seekTo = useCallback(
+    (at: number) => {
+      const dur = status.duration || 0;
+      // Not the very end: that would go straight on to the next part.
+      player
+        .seekTo(Math.max(0, Math.min(dur > 1 ? dur - 0.5 : 0, at * dur)))
+        .catch(() => {})
+        // The bar stays under the finger's last place until the player reports the new one.
+        .finally(() => setTimeout(() => setDrag(null), 300));
+    },
+    [player, status.duration]
+  );
+  useEffect(() => setDrag(null), [segmentIdx]);
+
   const goTo = useCallback(
     (idx: number) => {
       setAutoPlayNext(status.playing);
@@ -523,12 +539,14 @@ export default function PlayerScreen() {
     return <Circle size={16} color={c.muted} />;
   };
 
+  // Where the finger is on the bar (0–1); after letting go, until the audio is there.
+  const length = status.duration || current?.duration || 0;
+  const shownTime = drag !== null ? drag * length : status.currentTime || 0;
   const page = pageAt(
     current && listenPages?.parts.find((p) => p.idx === current.idx)?.pages,
-    (status.currentTime || 0) / (status.duration || current?.duration || Infinity)
+    shownTime / (length || Infinity)
   );
 
-  const progressPct = Math.min(100, ((status.currentTime || 0) / (status.duration || 1)) * 100);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
@@ -583,21 +601,17 @@ export default function PlayerScreen() {
           {current?.title || '…'}
         </Text>
         <Text style={{ color: c.muted, fontSize: 14, marginTop: 6 }}>
-          Part {segmentIdx + 1}/{segments.length || 1} · {fmtTime(status.currentTime)} /{' '}
+          Part {segmentIdx + 1}/{segments.length || 1} · {fmtTime(shownTime)} /{' '}
           {fmtTime(status.duration || current?.duration)}
         </Text>
-        <View
-          style={{
-            width: '100%',
-            height: 6,
-            backgroundColor: c.cardLight,
-            borderRadius: 3,
-            marginTop: 16,
-            overflow: 'hidden',
-          }}
-        >
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: c.accent, width: `${progressPct}%` }} />
-        </View>
+        <SeekBar
+          value={length > 0 ? shownTime / length : 0}
+          disabled={!audioUri || !status.isLoaded}
+          label={`${fmtTime(shownTime)} of ${fmtTime(length)}`}
+          onDrag={setDrag}
+          onSeek={seekTo}
+          onStep={seekBy}
+        />
 
         {audioUri && !status.isLoaded && !loadError && (
           <Text style={{ color: c.muted, fontSize: 14, marginTop: 14, textAlign: 'center' }}>
