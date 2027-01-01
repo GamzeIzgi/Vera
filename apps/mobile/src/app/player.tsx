@@ -29,6 +29,7 @@ import { useRequireAuth } from '@/utils/auth/useAuth';
 import { useTheme } from '@/utils/theme';
 import { api, fmtAllowance, fmtTime, isNoConnection, MODE_INFO, niceTitle, useUsage, type Mode } from '@/utils/vera';
 import { Header } from '@/components/ui';
+import { PageView, pageAt, useListenPages } from '@/components/PageView';
 import { downloadListen, localPartUri, useDownloads } from '@/utils/downloads';
 import { Directory, File, Paths } from 'expo-file-system';
 import { noteListened } from '@/utils/review';
@@ -127,6 +128,12 @@ export default function PlayerScreen() {
   const narration = data?.narration;
   const segments: Segment[] = useMemo(() => data?.segments || [], [data]);
   const current = segments[segmentIdx];
+  // Page view: a summary's pages are known only once its parts are written.
+  const listenPages = useListenPages(
+    narrationId,
+    `${segments.length}-${narration?.mode === 'read' ? '' : segments.filter((s) => s.status === 'ready').length}`,
+    !!q.data && segments.length > 0
+  );
   const localUri = current ? localPartUri(saved, current.idx) : null;
   // Streaming fallback: a part that would not load is downloaded to the cache and played
   // from there. loadKey > 0 forces a fresh player (Try again).
@@ -499,6 +506,11 @@ export default function PlayerScreen() {
     return <Circle size={16} color={c.muted} />;
   };
 
+  const page = pageAt(
+    current && listenPages?.parts.find((p) => p.idx === current.idx)?.pages,
+    (status.currentTime || 0) / (status.duration || current?.duration || Infinity)
+  );
+
   const progressPct = Math.min(100, ((status.currentTime || 0) / (status.duration || 1)) * 100);
 
   return (
@@ -625,13 +637,15 @@ export default function PlayerScreen() {
         )}
       </View>
 
+      {page?.image ? <PageView page={page} /> : null}
+
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: 18,
-          paddingVertical: 24,
+          paddingVertical: page?.image ? 14 : 24,
         }}
       >
         <TouchableOpacity
@@ -676,78 +690,79 @@ export default function PlayerScreen() {
         </TouchableOpacity>
       </View>
 
-      <View style={{ paddingHorizontal: 20, paddingBottom: 12, gap: 6 }}>
-        {dlProgress !== undefined ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}>
-            <ActivityIndicator color={c.accent} />
-            <Text style={{ color: c.muted, fontSize: 14 }}>
-              Saving for offline… {dlProgress}/{segments.filter((x) => x.status === 'ready').length}
-            </Text>
-          </View>
-        ) : saved && saved.parts.length >= readyCount && readyCount === segments.length ? (
-          <TouchableOpacity
-            onPress={confirmRemove}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}
-          >
-            <Smartphone size={18} color={c.success} />
-            <Text style={{ color: c.muted, fontSize: 14 }}>
-              Saved on this phone · <Text style={{ color: c.accentText, fontWeight: '700' }}>Remove</Text>
-            </Text>
-          </TouchableOpacity>
-        ) : !offline && readyCount > 0 ? (
-          <TouchableOpacity
-            onPress={() => void startDownload()}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              padding: 11,
-              borderRadius: 14,
-              borderWidth: 1.5,
-              borderColor: c.line,
-            }}
-          >
-            <Download size={18} color={c.accentText} />
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>
-              {saved
-                ? `Update offline copy (${readyCount}/${segments.length} parts)`
-                : readyCount < segments.length
-                  ? `Save ready parts for offline (${readyCount}/${segments.length})`
-                  : 'Save for offline listening'}
-            </Text>
-          </TouchableOpacity>
-        ) : null}
-        {!offline && usage && segments.length > 0 && (
-          <TouchableOpacity
-            onPress={() => void onText()}
-            disabled={textBusy}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              padding: 11,
-              borderRadius: 14,
-              borderWidth: 1.5,
-              borderColor: c.line,
-            }}
-          >
-            {textBusy ? <ActivityIndicator color={c.accent} /> : <FileText size={18} color={c.accentText} />}
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{textLabel}</Text>
-          </TouchableOpacity>
-        )}
-        {dlError && <Text style={{ color: c.danger, fontSize: 12, textAlign: 'center' }}>{dlError}</Text>}
-      </View>
-
       <FlatList
         data={segments}
         keyExtractor={(s) => s.id}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24, gap: 8 }}
         ListHeaderComponent={
-          <Text style={{ color: c.muted, fontSize: 14, fontWeight: '700', marginBottom: 8 }}>
-            Parts{totalDuration > 0 ? ` · about ${fmtTime(totalDuration)} in total` : ''} · tap a part to listen
-          </Text>
+          <View>
+            <View style={{ paddingBottom: 12, gap: 6 }}>
+              {dlProgress !== undefined ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}>
+                  <ActivityIndicator color={c.accent} />
+                  <Text style={{ color: c.muted, fontSize: 14 }}>
+                    Saving for offline… {dlProgress}/{segments.filter((x) => x.status === 'ready').length}
+                  </Text>
+                </View>
+              ) : saved && saved.parts.length >= readyCount && readyCount === segments.length ? (
+                <TouchableOpacity
+                  onPress={confirmRemove}
+                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}
+                >
+                  <Smartphone size={18} color={c.success} />
+                  <Text style={{ color: c.muted, fontSize: 14 }}>
+                    Saved on this phone · <Text style={{ color: c.accentText, fontWeight: '700' }}>Remove</Text>
+                  </Text>
+                </TouchableOpacity>
+              ) : !offline && readyCount > 0 ? (
+                <TouchableOpacity
+                  onPress={() => void startDownload()}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    padding: 11,
+                    borderRadius: 14,
+                    borderWidth: 1.5,
+                    borderColor: c.line,
+                  }}
+                >
+                  <Download size={18} color={c.accentText} />
+                  <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>
+                    {saved
+                      ? `Update offline copy (${readyCount}/${segments.length} parts)`
+                      : readyCount < segments.length
+                        ? `Save ready parts for offline (${readyCount}/${segments.length})`
+                        : 'Save for offline listening'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+              {!offline && usage && segments.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => void onText()}
+                  disabled={textBusy}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    padding: 11,
+                    borderRadius: 14,
+                    borderWidth: 1.5,
+                    borderColor: c.line,
+                  }}
+                >
+                  {textBusy ? <ActivityIndicator color={c.accent} /> : <FileText size={18} color={c.accentText} />}
+                  <Text style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{textLabel}</Text>
+                </TouchableOpacity>
+              )}
+              {dlError && <Text style={{ color: c.danger, fontSize: 12, textAlign: 'center' }}>{dlError}</Text>}
+            </View>
+            <Text style={{ color: c.muted, fontSize: 14, fontWeight: '700', marginBottom: 8 }}>
+              Parts{totalDuration > 0 ? ` · about ${fmtTime(totalDuration)} in total` : ''} · tap a part to listen
+            </Text>
+          </View>
         }
         renderItem={({ item }) => {
           const active = item.idx === segmentIdx;

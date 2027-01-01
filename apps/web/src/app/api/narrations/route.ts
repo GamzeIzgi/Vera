@@ -1,27 +1,15 @@
 import sql from "@/app/api/utils/sql";
 import { getUserId } from "@/app/api/utils/authUser";
-import {
-  splitIntoParts,
-  PART_MAX_CHARS,
-  EXPLAIN_PART_MAX_CHARS,
-  EXPLAIN_PAGE_HARD_MAX,
-  visualsOn,
-} from "@/app/api/utils/narrate";
-import {
-  parsePageSpec,
-  formatPages,
-  filterSectionsByPages,
-  stripPageMarkers,
-  splitByPages,
-} from "@/app/api/utils/pages";
-import { renderImages } from "@/app/api/utils/images";
+import { parsePageSpec, formatPages, filterSectionsByPages } from "@/app/api/utils/pages";
+import { partDrafts } from "@/app/api/utils/listen-parts";
+import { spansOf } from "@/app/api/utils/part-pages";
+import { visualsOn } from "@/app/api/utils/narrate";
 import { after } from "next/server";
 import { randomUUID } from "crypto";
 import { isLanguage } from "@/app/api/utils/lang";
 import { documentLanguage } from "@/app/api/utils/doc-language";
 import { planStatus, limitMessage } from "@/app/api/utils/plan";
 import { partTitles, repeatedLines } from "@/app/api/utils/titles";
-import { forListening } from "@/app/api/utils/references";
 import { improveTitles, needsAiTitles } from "@/app/api/utils/ai-titles";
 
 // One listen can have at most this many parts (~2 min each, so about 5 hours).
@@ -115,7 +103,7 @@ export async function POST(request: Request) {
     // Create pending segments. Read/Explain: each section is split into short parts
     // (~2–3 min of audio each) so every generate request stays fast. The part's source
     // text is kept in "script" until the audio is made. Abstract: one segment.
-    const segments: { title: string; source: string | null }[] = [];
+    const segments: { title: string; source: string | null; pages?: string }[] = [];
     if (mode === "abstract") {
       // The summary reads at most ABSTRACT_MAX_CHARS. Longer selections used to be cut
       // silently (only the first pages were summarized); now the listener is told.
@@ -147,35 +135,12 @@ export async function POST(request: Request) {
         SELECT title, content FROM document_sections
         WHERE "documentId" = ${documentId} ORDER BY idx
       `) as unknown as { title: string; content: string }[];
-      const selected = filterSectionsByPages(allSections, pageList);
-      // PDFs: footnotes, reference lists and page headers are not read out.
-      const sections = docs[0].file_type === "pdf" ? forListening(selected) : selected;
-      const imagesOn = visualsOn(mode, describe);
-      const drafts: { text: string; sectionTitle: string }[] = [];
-      let carryPage = 0;
-      for (const sec of sections) {
-        // Explain: smaller parts so the written script fits one TTS call
-        // (podcast/"full" scripts can be longer than the source). Parts follow page
-        // boundaries; in Explain a page up to EXPLAIN_PAGE_HARD_MAX stays whole, so the
-        // explanation of one page isn't cut in the middle.
-        const max = mode === "explain" ? EXPLAIN_PART_MAX_CHARS : PART_MAX_CHARS;
-        const split = splitByPages(
-          sec.content || "",
-          max,
-          mode === "explain" ? EXPLAIN_PAGE_HARD_MAX : max,
-          splitIntoParts,
-          carryPage
-        );
-        carryPage = split.lastPage;
-        for (const part of split.parts) {
-          // A part with nothing to say (e.g. only a picture while visuals are off) is skipped.
-          const text = stripPageMarkers(part);
-          const keep = imagesOn ? text.trim() !== "" : renderImages(text, "strip").trim() !== "";
-          // A PDF's section titles are guesses too (chart rows in older uploads): not used.
-          const sectionTitle = docs[0].file_type === "pdf" ? "" : sec.title;
-          if (keep) drafts.push({ text: part, sectionTitle });
-        }
-      }
+      const drafts = partDrafts(allSections, {
+        fileType: String(docs[0].file_type),
+        mode,
+        describe,
+        pageList,
+      });
       if (drafts.length > MAX_PARTS) {
         await sql`DELETE FROM narrations WHERE id = ${narrationId}`;
         const hours = Math.round((drafts.length * 2) / 60);
@@ -190,7 +155,16 @@ export async function POST(request: Request) {
       // running headers are ignored), otherwise the pages ("Page 24").
       const repeated = repeatedLines(allSections.map((s) => s.content || ""));
       const titles = partTitles(drafts, repeated);
-      drafts.forEach((d, i) => segments.push({ title: titles[i], source: d.text }));
+      const speakImages = visualsOn(mode, describe);
+      drafts.forEach((d, i) =>
+        segments.push({
+          title: titles[i],
+          source: d.text,
+          pages: JSON.stringify(
+            spansOf(d.text, speakImages).map((x) => [x.page, Math.round(x.from * 1000) / 1000])
+          ),
+        })
+      );
     }
     if (segments.length === 0) {
       await sql`UPDATE narrations SET status = 'error' WHERE id = ${narrationId}`;
@@ -212,6 +186,16 @@ export async function POST(request: Request) {
                   ${segments.map((s) => s.title)}::text[], ${segments.map((s) => s.source)}::text[])
            AS t(id, idx, title, script)
     `;
+
+    // Pages of each part, for the page view (migration 2027-01-01). Listening works without.
+    if (mode !== "abstract") {
+      await sql`
+        UPDATE narration_segments s SET pages = t.pages
+        FROM unnest(${segments.map((_, i) => i)}::int[], ${segments.map((s) => s.pages ?? null)}::text[])
+             AS t(idx, pages)
+        WHERE s."narrationId" = ${narrationId} AND s.idx = t.idx
+      `.catch((e: unknown) => console.warn("Pages of the parts were not saved", e));
+    }
 
     // Better titles from each part's content, after the response (the listen doesn't wait).
     if (mode !== "abstract" && needsAiTitles(docs[0].file_type)) {

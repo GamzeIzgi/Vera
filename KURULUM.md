@@ -242,6 +242,14 @@ Editor'de **kodu canlıya almadan önce** bir kez çalıştırın (hepsi tekrar 
   (`references.ts`; sadece yeni dinlemelerde). Sahibine giden uyarı e-postası ilkinden sonra
   hiç gitmiyordu (`email_log` birincil anahtarı); artık 6 saatte bir tekrar gidebiliyor.
 
+- **v3.16 (sunucu + uygulama 1.0.5):** Oynatıcıda dinlenen sayfa görünüyor ve sesle birlikte
+  değişiyor (`GET /api/narrations/[id]/pages`, `part-pages.ts`, `PageView.tsx`). PDF ve fotoğraf
+  belgelerinde, ilk 30 sayfa. Read: metin sayfayla eşleştiriliyor (eski dinlemelerde de);
+  Explain: sayfalar dinleme oluşturulurken kaydediliyor (yeni dinlemeler); Abstract: cümleler en
+  çok benzeyen sayfaya bağlanıyor. **Gerekli migration:** `2027-01-01_segment_pages.sql`
+  (çalıştırılmazsa dinleme bozulmaz, yalnızca Explain'de sayfa görünmez). Giriş ekranında hesapsız
+  dinlenen örnek ses (`SampleCard.tsx`, `assets/audio/sample.mp3`).
+
 ## Yapılacaklar
 
 - [x] **App Store öncesi zorunlu:** uygulama içinden hesap silme (Apple kuralı 5.1.1(v)) — v0.9.
