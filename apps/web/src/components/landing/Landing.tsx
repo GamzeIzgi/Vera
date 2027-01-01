@@ -37,6 +37,40 @@ const MODES = [
   },
 ];
 
+// What people would miss if they never got to the questions: [icon, title, text].
+const FEATURES = [
+  [
+    "M4 6h9M8.5 4v2M11 6c-.8 3.5-3.3 6.2-6.5 7.5M6.5 9c1 2 3 3.7 5 4.5M12.5 20l4-9.5 4 9.5M14 17h5",
+    "Foreign document, your language",
+    "Add a letter in German or a report in English and hear it in your language. Choose any of 10 languages.",
+  ],
+  [
+    "M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z",
+    "Have it explained",
+    "HeyVera goes through a difficult text part by part in plain language. Charts are described too.",
+  ],
+  [
+    "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5",
+    "Follow the page on screen",
+    "For PDFs and photos, the page moves with the voice. Save PowerPoint and Word files as a PDF first.",
+  ],
+  [
+    "M12 4v10M8 10.5l4 4 4-4M5 19.5h14",
+    "Listen offline",
+    "Save a listen in the iPhone app and play it on a plane or in the underground.",
+  ],
+  [
+    "M5 5h14M5 10h14M5 15h9M5 20h6",
+    "Take the text with you",
+    "Download the summary, the explanation or the full text as a Word file, in the language you listened in. In the trial week, Plus and Pro.",
+  ],
+  [
+    "M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5zM12 9a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7",
+    "Photograph it, hear it",
+    "A photo of a printed page or a letter is enough. Web links work too.",
+  ],
+];
+
 const PEOPLE = [
   ["Commuters and drivers", "Finish the reading before you reach the office."],
   ["Students", "Go through lecture notes and assigned readings on the way to campus, and again before the exam."],
@@ -232,6 +266,30 @@ export default function Landing({
           <DemoVideo />
         </section>
 
+        <section className={s.section} aria-labelledby="features">
+          <h2 id="features" className={s.h2}>
+            {t("What HeyVera does for you")}
+          </h2>
+          <div>
+            <ul className={s.features}>
+              {FEATURES.map(([icon, title, text]) => (
+                <li key={title}>
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={icon} />
+                  </svg>
+                  <h3>{t(title)}</h3>
+                  <p>{t(text)}</p>
+                </li>
+              ))}
+            </ul>
+            <div className={s.shots}>
+              {SHOTS.map(([src, alt]) => (
+                <img key={src} src={lang === "en" ? `/demo/${src}` : `/demo/${lang}/${src}`} alt={t(alt)} width={640} height={1385} loading="lazy" />
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className={s.section} aria-labelledby="modes">
           <h2 id="modes" className={s.h2}>
             {t("Three ways to listen")}
@@ -242,22 +300,6 @@ export default function Landing({
                 <h3 className={s.modeName}>{t(m.name)}</h3>
                 <p>{t(m.text)}</p>
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section className={s.section} aria-labelledby="pages">
-          <div>
-            <h2 id="pages" className={s.h2}>
-              {t("See the page while you listen")}
-            </h2>
-            <p className={s.sectionText}>
-              {t("For PDFs and photos, the page follows the voice, on the web and in the iPhone app. Have a PowerPoint or Word file? Save it as a PDF first.")}
-            </p>
-          </div>
-          <div className={s.shots}>
-            {SHOTS.map(([src, alt]) => (
-              <img key={src} src={lang === "en" ? `/demo/${src}` : `/demo/${lang}/${src}`} alt={t(alt)} width={640} height={1385} loading="lazy" />
             ))}
           </div>
         </section>

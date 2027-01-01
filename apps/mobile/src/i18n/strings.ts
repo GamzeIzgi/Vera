@@ -1217,7 +1217,7 @@ export const STRINGS: Record<string, readonly string[]> = {
     "Satu suara",
   ],
   "Podcast (two hosts)": [
-    "Podcast (iki sunucu)",
+    "Podcast (iki anlatıcı)",
     "Podcast (zwei Stimmen)",
     "Podcast (deux voix)",
     "Pódcast (dos voces)",
@@ -1228,7 +1228,7 @@ export const STRINGS: Record<string, readonly string[]> = {
     "Podcast (dua suara)",
   ],
   "The two-host podcast is part of the trial week and the Plus and Pro plans.": [
-    "İki sunuculu podcast, deneme haftasında ve Plus ile Pro planlarında var.",
+    "İki anlatıcılı podcast, deneme haftasında ve Plus ile Pro planlarında var.",
     "Den Podcast mit zwei Stimmen gibt es in der Testwoche und in den Tarifen Plus und Pro.",
     "Le podcast à deux voix est inclus dans la semaine d’essai et dans les formules Plus et Pro.",
     "El pódcast a dos voces está incluido en la semana de prueba y en los planes Plus y Pro.",
@@ -1547,7 +1547,7 @@ export const STRINGS: Record<string, readonly string[]> = {
     "8 jam audio baru per bulan",
   ],
   "Two-host podcast": [
-    "İki sunuculu podcast",
+    "İki anlatıcılı podcast",
     "Podcast mit zwei Stimmen",
     "Podcast à deux voix",
     "Pódcast a dos voces",
@@ -2526,7 +2526,7 @@ export const STRINGS: Record<string, readonly string[]> = {
     "Jelaskan",
   ],
   "A walk-through in plain language, part by part, with charts and diagrams described. One narrator or two hosts.": [
-    "Belgeyi bölüm bölüm, sade bir dille anlatır; grafikleri ve şemaları da betimler. Tek anlatıcı ya da iki sunucu.",
+    "Belgeyi bölüm bölüm, sade bir dille anlatır; grafikleri ve şemaları da betimler. Tek ya da iki anlatıcı.",
     "Führt dich Teil für Teil in einfacher Sprache durch das Dokument und beschreibt Diagramme und Grafiken. Mit einer oder zwei Stimmen.",
     "Un parcours partie par partie en langage simple, avec les graphiques et schémas décrits. Une ou deux voix.",
     "Un recorrido parte por parte en lenguaje sencillo, con los gráficos y diagramas descritos. Una o dos voces.",
@@ -2812,7 +2812,7 @@ export const STRINGS: Record<string, readonly string[]> = {
     "3 jam audio baru",
   ],
   "Every mode, including the two-host podcast": [
-    "İki sunuculu podcast dahil tüm seçenekler",
+    "İki anlatıcılı podcast dahil tüm seçenekler",
     "Alle Arten zu hören, auch der Podcast mit zwei Stimmen",
     "Tous les modes, y compris le podcast à deux voix",
     "Todos los modos, incluido el pódcast a dos voces",
@@ -2999,7 +2999,7 @@ export const STRINGS: Record<string, readonly string[]> = {
     "Hingga 25 MB per file.",
   ],
   "Documents you can listen to.": [
-    "Dinleyebileceğin belgeler.",
+    "Dokümanları okuma, dinle.",
     "Dokumente zum Anhören.",
     "Vos documents à écouter.",
     "Documentos para escuchar.",
@@ -3824,7 +3824,7 @@ export const STRINGS: Record<string, readonly string[]> = {
     "Dokumen belum siap",
   ],
   "The two-host podcast style is part of the trial and the Plus and Pro plans. Choose Single narrator to listen now.": [
-    "İki sunuculu podcast, deneme haftasında ve Plus ile Pro planlarında var. Şimdi dinlemek için Tek anlatıcı'yı seç.",
+    "İki anlatıcılı podcast, deneme haftasında ve Plus ile Pro planlarında var. Şimdi dinlemek için Tek anlatıcı'yı seç.",
     "Den Podcast mit zwei Stimmen gibt es in der Testwoche und in den Tarifen Plus und Pro. Wähle „Eine Stimme“, um jetzt zu hören.",
     "Le podcast à deux voix est inclus dans la semaine d’essai et dans les formules Plus et Pro. Choisissez Une seule voix pour écouter maintenant.",
     "El pódcast a dos voces está incluido en la semana de prueba y en los planes Plus y Pro. Elige Una voz para escuchar ahora.",
