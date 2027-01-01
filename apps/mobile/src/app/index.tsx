@@ -29,6 +29,7 @@ import { belongsTo, useDownloads } from '@/utils/downloads';
 import { ListenRow } from '@/components/ListenRow';
 import { ErrorBox, PrimaryButton, UsageNote } from '@/components/ui';
 import { AboutSections, Hero, LogoMark } from '@/components/About';
+import { SampleCard } from '@/components/SampleCard';
 import useUpload from '@/utils/useUpload';
 import { ensureAiConsent } from '@/utils/aiConsent';
 
@@ -69,11 +70,13 @@ function SignInScreen() {
   const [busy, setBusy] = useState<'google' | 'apple' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [apple, setApple] = useState(false);
+  const [stopSample, setStopSample] = useState(0);
   useEffect(() => {
     if (Platform.OS === 'ios') void appleSignInAvailable().then(setApple);
   }, []);
 
   const run = async (which: 'google' | 'apple') => {
+    setStopSample((n) => n + 1);
     setError(null);
     setBusy(which);
     try {
@@ -83,6 +86,11 @@ function SignInScreen() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const withEmail = (open: () => void) => {
+    setStopSample((n) => n + 1);
+    open();
   };
 
   const outline = {
@@ -104,7 +112,9 @@ function SignInScreen() {
     >
       <Stack.Screen options={{ headerShown: false }} />
       <Hero />
-      <View style={{ height: 8 }} />
+      <View style={{ height: 4 }} />
+      <SampleCard stopKey={stopSample} />
+      <View style={{ height: 4 }} />
 
       {apple && (
         <AppleAuthentication.AppleAuthenticationButton
@@ -123,11 +133,11 @@ function SignInScreen() {
         {busy === 'google' && <ActivityIndicator color={c.text} />}
         <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Continue with Google</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={signIn} disabled={!!busy} style={outline}>
+      <TouchableOpacity onPress={() => withEmail(signIn)} disabled={!!busy} style={outline}>
         <Mail size={19} color={c.text} />
         <Text style={{ color: c.text, fontSize: 17, fontWeight: '700' }}>Sign in with email</Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={signUp} disabled={!!busy} style={{ padding: 10, alignItems: 'center' }}>
+      <TouchableOpacity onPress={() => withEmail(signUp)} disabled={!!busy} style={{ padding: 10, alignItems: 'center' }}>
         <Text style={{ color: c.accentText, fontSize: 15, fontWeight: '700' }}>Create an account with email</Text>
       </TouchableOpacity>
       <ErrorBox message={error} />
