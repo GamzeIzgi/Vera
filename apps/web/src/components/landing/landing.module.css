@@ -311,11 +311,53 @@
   margin: 0 auto;
   padding: 0 24px 72px;
 }
-.photo img {
+.photoFrame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  aspect-ratio: 2 / 1;
+  background: #1a2130;
+}
+.photoFrame img {
   display: block;
   width: 100%;
-  height: auto;
-  border-radius: 20px;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+/* Dark behind the words, so they read on the bright cabin. Same colours in both themes. */
+.photoFrame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10, 17, 30, 0.86) 0%, rgba(10, 17, 30, 0.66) 30%, rgba(10, 17, 30, 0) 52%);
+}
+.photoText {
+  position: absolute;
+  z-index: 1;
+  left: 44px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(36%, 380px);
+  color: #ffffff;
+}
+.photoText h2 {
+  margin: 0;
+  font-size: clamp(30px, 3.7vw, 46px);
+  line-height: 1.06;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.photoText em {
+  font-style: normal;
+  white-space: nowrap;
+  color: #96dede;
+}
+.photoText p {
+  margin: 16px 0 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.88);
 }
 @media (max-width: 860px) {
   .shots {
@@ -331,9 +373,25 @@
     width: 230px;
     scroll-snap-align: center;
   }
-  .photo img {
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
+  .photoFrame {
+    aspect-ratio: 4 / 5.4;
+  }
+  .photoFrame img {
+    object-position: 47% 100%;
+  }
+  .photoFrame::after {
+    background: linear-gradient(180deg, rgba(10, 17, 30, 0.9) 0%, rgba(10, 17, 30, 0.72) 26%, rgba(10, 17, 30, 0) 50%);
+  }
+  .photoText {
+    left: 24px;
+    right: 24px;
+    top: 24px;
+    transform: none;
+    width: auto;
+  }
+  .photoText p {
+    margin-top: 10px;
+    font-size: 15px;
   }
 }
 

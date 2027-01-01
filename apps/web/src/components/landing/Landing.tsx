@@ -242,15 +242,23 @@ export default function Landing({
           </div>
         </section>
 
-        <div className={s.photo}>
-          <img
-            src="/demo/on-the-way.webp"
-            alt="A woman listens to a document with earbuds on a plane"
-            width={1800}
-            height={769}
-            loading="lazy"
-          />
-        </div>
+        <section className={s.photo} aria-labelledby="on-the-way">
+          <div className={s.photoFrame}>
+            <img
+              src="/demo/on-the-way.webp"
+              alt="A woman listens to a document with earbuds on a plane"
+              width={2000}
+              height={1125}
+              loading="lazy"
+            />
+            <div className={s.photoText}>
+              <h2 id="on-the-way">
+                Your PDFs, read to you <em>on the way.</em>
+              </h2>
+              <p>On the train, in the car or on a plane. The iPhone app plays saved listens offline.</p>
+            </div>
+          </div>
+        </section>
 
         <section className={s.section} aria-labelledby="people">
           <h2 id="people" className={s.h2}>
