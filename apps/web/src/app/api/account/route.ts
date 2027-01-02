@@ -60,6 +60,14 @@ export async function DELETE(request: Request) {
     const ctx = await auth.$context;
     await ctx.internalAdapter.deleteUser(userId);
 
+    // Which emails were sent, and the language of the emails.
+    try {
+      await sql`DELETE FROM email_log WHERE "userId" = ${userId}`;
+      await sql`DELETE FROM email_prefs WHERE "userId" = ${userId}`;
+    } catch (e) {
+      console.error("Could not remove email records on account deletion", e);
+    }
+
     return Response.json({ ok: true });
   } catch (e) {
     console.error("DELETE /api/account error", e);
