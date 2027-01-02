@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { homeLanguages, homePath } from "@/components/landing/home";
 import { shotUrls } from "@/components/landing/Landing";
 import { LANGS } from "@/i18n/core";
-import { GUIDES } from "@/components/landing/guides";
+import { guideLanguages, guidePath, guidesFor } from "@/components/landing/guides";
 
 // The day the public pages last changed in a way that matters; update it with them.
 const UPDATED = "2027-01-02";
@@ -19,10 +19,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     { url: "https://heyvera.live/privacy", changeFrequency: "yearly", priority: 0.3 },
     { url: "https://heyvera.live/impressum", changeFrequency: "yearly", priority: 0.2 },
-    ...GUIDES.map((g) => ({
-      url: `https://heyvera.live/${g.slug}`,
-      changeFrequency: "monthly" as const,
-      priority: 0.7,
-    })),
+    ...LANGS.flatMap(([code]) =>
+      guidesFor(code).map((g) => {
+        const languages = guideLanguages(g, "https://heyvera.live");
+        return {
+          url: `https://heyvera.live${guidePath(code, g)}`,
+          lastModified: UPDATED,
+          changeFrequency: "monthly" as const,
+          priority: 0.7,
+          ...(languages && { alternates: { languages } }),
+        };
+      })
+    ),
   ];
 }
