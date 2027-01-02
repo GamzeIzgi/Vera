@@ -4,7 +4,7 @@ import { deleteStoredFiles } from "@/lib/uploads/delete-files";
 // Files stored for documents (the upload, page images and pictures) and for their
 // narrations (audio). Used to delete them from storage when the rows are deleted.
 
-const IMG_URL_RE = /\[\[IMG:(https?:[^\]|]+)/g;
+const IMG_URL_RE = /\[\[IMG:(https?:[^\]|#]+)/g;
 
 export async function documentFileUrls(documentIds: string[]): Promise<string[]> {
   if (documentIds.length === 0) return [];

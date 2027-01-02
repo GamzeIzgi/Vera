@@ -6,6 +6,8 @@
 //   [[IMG:<url>]]               → not described yet
 //   [[IMG:<url>|<description>]] → described (cached in document_sections.content)
 //   [[IMG:<url>|SKIP]]          → nothing worth saying (logo, decoration, text-only page)
+// A PDF page's address ends with where its text ends, in percent of the page: "…png#end=52"
+// (for the page view, part-pages.ts).
 // Descriptions are made later, at the first narration that needs them (see narrate.ts),
 // a few per request, so no request runs into the gateway timeout.
 
@@ -329,6 +331,47 @@ async function uploadAll(assets: ImageAsset[]): Promise<(string | null)[]> {
   return urls;
 }
 
+/** How far down a page picture there is something on it (0–1), a page number aside. */
+export async function pageEnd(png: Buffer): Promise<number | null> {
+  try {
+    const { createCanvas, loadImage } = await import("@napi-rs/canvas");
+    const img = await loadImage(png);
+    const w = 220;
+    const h = Math.round((img.height / img.width) * w);
+    const ctx = createCanvas(w, h).getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const px = ctx.getImageData(0, 0, w, h).data;
+    // A row has something on it when it isn't one even colour.
+    const used: boolean[] = [];
+    for (let y = 0; y < h; y++) {
+      let min = 255;
+      let max = 0;
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const light = (px[i] + px[i + 1] + px[i + 2]) / 3;
+        if (light < min) min = light;
+        if (light > max) max = light;
+      }
+      used.push(max - min > 40);
+    }
+    let end = used.lastIndexOf(true);
+    if (end < 0) return null;
+    // A page number or footer line alone at the bottom does not count.
+    if (end > h * 0.88) {
+      let top = end;
+      while (top > 0 && used.slice(Math.max(0, top - Math.round(h * 0.02)), top).includes(true)) top--;
+      const before = used.lastIndexOf(true, top - 1);
+      if (end - top < h * 0.05 && before >= 0 && top - before > h * 0.06) end = before;
+    }
+    return Math.min(1, (end + 1) / h);
+  } catch (e) {
+    console.warn("End of the page not found", e);
+    return null;
+  }
+}
+
 // Finds the visuals of the document, uploads them and appends markers to the page/slide
 // text. Returns the number of visuals added. Failures never break the text extraction.
 export async function attachVisuals(
@@ -360,6 +403,12 @@ export async function attachVisuals(
 
     const limited = items.slice(0, MAX_IMAGES_PER_DOCUMENT);
     const urls = await uploadAll(limited.map((x) => x.asset));
+    if (doc.fileType === "pdf") {
+      for (let i = 0; i < limited.length; i++) {
+        const end = urls[i] ? await pageEnd(limited[i].asset.data) : null;
+        if (end !== null) urls[i] = `${urls[i]}#end=${Math.round(end * 100)}`;
+      }
+    }
     const markers = new Map<number, string[]>(chartMarkers);
     limited.forEach((item, i) => {
       if (!urls[i]) return;

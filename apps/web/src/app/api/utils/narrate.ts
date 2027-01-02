@@ -346,7 +346,7 @@ async function pageImageUrls(documentId: string, pages: number[]): Promise<strin
         continue;
       }
       if (!wanted.has(page) || found.has(page)) continue;
-      const im = line.match(/\[\[IMG:(https?:[^\]|]+)/);
+      const im = line.match(/\[\[IMG:(https?:[^\]|#]+)/);
       if (im) found.set(page, im[1]);
     }
   }

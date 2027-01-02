@@ -25,8 +25,10 @@ type Span = { page: number; from: number };
 type Section = { title: string; content: string };
 
 /** Text and picture of every page, in document order. */
-export function documentPages(sections: Section[]): Map<number, { text: string; image: string | null }> {
-  const pages = new Map<number, { text: string; image: string | null }>();
+export function documentPages(
+  sections: Section[]
+): Map<number, { text: string; image: string | null; end?: number }> {
+  const pages = new Map<number, { text: string; image: string | null; end?: number }>();
   let page = 0;
   for (const sec of sections) {
     for (const line of (sec.content || "").split("\n")) {
@@ -35,7 +37,11 @@ export function documentPages(sections: Section[]): Map<number, { text: string; 
       if (page === 0) continue;
       const entry = pages.get(page) ?? { text: "", image: null };
       if (!m) {
-        entry.image ??= line.match(/\[\[IMG:(https?:[^\]|]+)/)?.[1] ?? null;
+        const found = entry.image ? null : line.match(/\[\[IMG:(https?:[^\]|#]+)(?:#end=(\d+))?/);
+        if (found) {
+          entry.image = found[1];
+          if (found[2]) entry.end = Number(found[2]) / 100;
+        }
         entry.text += `${line}\n`;
       }
       pages.set(page, entry);
@@ -45,6 +51,7 @@ export function documentPages(sections: Section[]): Map<number, { text: string; 
   return pages;
 }
 
+// Only for documents from before the end of the text was measured (pageEnd in images.ts).
 // A full A4 page has about 42 lines below its top margin; a photo shows some table around it.
 function fillOf(text: string, fileType: string): number {
   const lines = text.split("\n").filter((l) => l.trim()).length;
@@ -247,7 +254,7 @@ export function listenPages(input: {
       page,
       image: pages.get(page)?.image ?? "",
       from: Math.round(from * 1000) / 1000,
-      fill: fillOf(pages.get(page)?.text ?? "", fileType),
+      fill: pages.get(page)?.end ?? fillOf(pages.get(page)?.text ?? "", fileType),
     })),
   }));
 }
