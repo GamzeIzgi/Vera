@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Image, Text, TouchableOpacity, View } from 'react-native';
 import { useAudioPlayer, useAudioPlayerStatus, setAudioModeAsync } from 'expo-audio';
 import { Pause, Play, RotateCcw } from 'lucide-react-native';
+import { countStep } from '@/utils/count';
 import { useTheme } from '@/utils/theme';
 import { t as translate, useT } from '@/i18n';
 
@@ -56,6 +57,7 @@ export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
       await player.seekTo(0).catch(() => {});
     }
     player.play();
+    countStep('sample');
   };
 
   const started = status.playing || (status.currentTime || 0) > 0;

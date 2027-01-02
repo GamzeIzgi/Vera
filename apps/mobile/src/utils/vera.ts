@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { authFetch } from '@/utils/auth/getSession';
 import { useAuthStore } from '@/utils/auth/store';
 import { locale, t, tServer, useLang } from '@/i18n';
+import { countStep } from '@/utils/count';
 
 const NO_CONNECTION = 'No connection. Check your internet and try again.';
 class NoConnection extends Error {
@@ -30,6 +31,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     throw new Error(tServer((data && data.error) || `Something went wrong (${res.status}).`));
   }
+  if (path === '/api/documents' && init?.method === 'POST') countStep('document');
   return data as T;
 }
 

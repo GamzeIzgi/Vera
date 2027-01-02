@@ -102,6 +102,9 @@ export default function PrivacyPage() {
             (Vercel Web Analytics, without cookies: page views, referring site, country and
             device type).
             If you choose a language, a cookie remembers that choice for a year.
+            The iPhone app also counts four steps once per install (first open, sample played,
+            sign-in tapped, first document). We keep only daily totals by app version and
+            country, without a user, device ID or IP address.
           </li>
           <li>
             <strong>Neon:</strong> database (European Union, Frankfurt).
@@ -239,7 +242,7 @@ export default function PrivacyPage() {
               <strong>Apple ile Giriş:</strong> iPhone uygulamasında Apple kimliğinizle giriş yapmayı seçerseniz. Apple adınızı ve bir e-posta adresini (gizli yönlendirme adresi olabilir) paylaşır.
             </li>
             <li>
-              <strong>Vercel:</strong> web sitesi ve uygulama sunucusu; ayrıca çerez kullanmayan anonim ziyaretçi istatistikleri (Vercel Web Analytics: sayfa görüntüleme, gelinen site, ülke ve cihaz türü). Bir dil seçerseniz bu seçim bir yıl boyunca bir çerezde saklanır.
+              <strong>Vercel:</strong> web sitesi ve uygulama sunucusu; ayrıca çerez kullanmayan anonim ziyaretçi istatistikleri (Vercel Web Analytics: sayfa görüntüleme, gelinen site, ülke ve cihaz türü). Bir dil seçerseniz bu seçim bir yıl boyunca bir çerezde saklanır. iPhone uygulaması ayrıca dört adımı kurulum başına bir kez sayar (ilk açılış, örneğin dinlenmesi, giriş düğmesine basılması, ilk doküman). Yalnızca uygulama sürümüne ve ülkeye göre günlük toplamları tutarız; kullanıcı, cihaz kimliği ya da IP adresi saklamayız.
           </li>
             <li>
               <strong>Neon:</strong> veritabanı (Avrupa Birliği, Frankfurt).

@@ -32,6 +32,7 @@ import { AboutSections, Hero, LogoMark } from '@/components/About';
 import { SampleCard } from '@/components/SampleCard';
 import useUpload from '@/utils/useUpload';
 import { ensureAiConsent } from '@/utils/aiConsent';
+import { countStep } from '@/utils/count';
 import { t, tn, tServer, useLang } from '@/i18n';
 
 const MAX_SIZE = 25 * 1024 * 1024; // 25 MB, same as the web app
@@ -74,10 +75,12 @@ function SignInScreen() {
   const [apple, setApple] = useState(false);
   const [stopSample, setStopSample] = useState(0);
   useEffect(() => {
+    countStep('open');
     if (Platform.OS === 'ios') void appleSignInAvailable().then(setApple);
   }, []);
 
   const run = async (which: 'google' | 'apple') => {
+    countStep('signin');
     setStopSample((n) => n + 1);
     setError(null);
     setBusy(which);
@@ -91,6 +94,7 @@ function SignInScreen() {
   };
 
   const withEmail = (open: () => void) => {
+    countStep('signin');
     setStopSample((n) => n + 1);
     open();
   };
