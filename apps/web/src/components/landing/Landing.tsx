@@ -155,7 +155,14 @@ const SHOTS = [
   ["german-letter.webp", "A letter in another language, explained in yours"],
 ];
 
-const jsonLd = {
+/** The pictures of the app, in the language of the page (also in sitemap.ts). */
+export const shotUrls = (lang: Lang) => SHOTS.map(([src]) => (lang === "en" ? `/demo/${src}` : `/demo/${lang}/${src}`));
+
+/** Also the page's description for search engines (home.tsx). */
+export const HOME_DESCRIPTION =
+  "Listen to PDFs, Word files, slides and photos in your language. Follow the page on screen, have it explained or summed up, download the text, play offline.";
+
+const appLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "HeyVera",
@@ -165,8 +172,8 @@ const jsonLd = {
   sameAs: [SOCIAL.x, SOCIAL.instagram, SOCIAL.tiktok, APP_STORE_URL],
   applicationCategory: "ProductivityApplication",
   operatingSystem: "Web, iOS",
-  description:
-    "HeyVera turns PDFs, PowerPoint decks, Word files and web articles into audio: read word for word, explained in plain language, or summarized in a short briefing.",
+  image: "https://heyvera.live/icon-512.png",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, // the free plan
   inLanguage: LANGS.map(([code]) => code),
 };
 
@@ -186,6 +193,13 @@ export default function Landing({
   const { t } = tr;
   // The sign-in pages follow the language of this page (LangProvider reads ?lang=).
   const inLang = lang === "en" ? "" : `&lang=${lang}`;
+  const jsonLd = {
+    ...appLd,
+    description: t(HOME_DESCRIPTION),
+    url: `https://heyvera.live${lang === "en" ? "/" : `/${lang}`}`,
+    featureList: FEATURES.map(([, title, text]) => `${t(title)}: ${t(text)}`),
+    screenshot: shotUrls(lang).map((path) => `https://heyvera.live${path}`),
+  };
   const faqLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",

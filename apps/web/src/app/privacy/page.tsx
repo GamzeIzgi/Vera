@@ -1,6 +1,14 @@
 // HeyVera — Privacy Policy, English first, Turkish below (public page, no sign-in needed).
 // Linked from the Google sign-in consent screen and the App Store listing.
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "What HeyVera collects, how it is used, who processes it and how to delete it. In English and Turkish.",
+  alternates: { canonical: "/privacy" },
+};
+
 const CONTACT = "info@heyvera.live";
 const UPDATED = "12 Aralık 2026";
 const UPDATED_EN = "December 12, 2026";

@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { billingEnabled } from "@/lib/stripe";
 import { LANGS, LOCALE, translator, type Lang } from "@/i18n/core";
 import { dictFor } from "@/i18n/server";
-import Landing from "./Landing";
+import Landing, { HOME_DESCRIPTION } from "./Landing";
 
 export type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -19,10 +19,8 @@ export const homeLanguages = (base = ""): Record<string, string> => ({
 
 export function homeMetadata(lang: Lang): Metadata {
   const { t } = translator(lang, dictFor(lang));
-  const title = t("HeyVera: listen to your documents");
-  const description = t(
-    "HeyVera turns your PDFs, slide decks, Word files and web articles into audio. Listen word for word, explained in plain language, or as a five-minute summary, on the commute, the drive or the run."
-  );
+  const title = t("Read documents aloud: PDF, Word, slides | HeyVera");
+  const description = t(HOME_DESCRIPTION);
   const images = [{ url: "/og-heyvera.png", width: 1200, height: 630, alt: `HeyVera: ${t("Documents you can listen to.")}` }];
   return {
     title: { absolute: title },
