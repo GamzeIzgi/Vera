@@ -14,8 +14,10 @@ const SAMPLE = require('../../assets/audio/sample.mp3');
 // The top of each page, and the second of the sample where the voice gets to it.
 const PAGES = [
   { page: 1, from: 0, image: require('../../assets/images/sample/page-1.jpg') },
-  { page: 2, from: 3.3, image: require('../../assets/images/sample/page-2.jpg') },
-  { page: 3, from: 29.6, image: require('../../assets/images/sample/page-3.jpg') },
+  { page: 2, from: 6.8, image: require('../../assets/images/sample/page-2.jpg') },
+  { page: 3, from: 10.9, image: require('../../assets/images/sample/page-3.jpg') },
+  { page: 4, from: 32.6, image: require('../../assets/images/sample/page-4.jpg') },
+  { page: 5, from: 37.1, image: require('../../assets/images/sample/page-5.jpg') },
 ];
 
 /** `stopKey`: change it to pause the sample (e.g. when a sign-in button is tapped). */
@@ -84,14 +86,14 @@ export function SampleCard({ stopKey = 0 }: { stopKey?: number }) {
       </View>
 
       <View style={{ borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFFFFF', aspectRatio: 1100 / 560 }}>
-        {/* All three stay loaded, so a page change never flashes white. */}
+        {/* All stay loaded, so a page change never flashes white. */}
         {PAGES.map((p) => (
           <Image
             key={p.page}
             source={p.image}
             resizeMode="cover"
             accessible={p === shown}
-            accessibilityLabel={`Better Meetings Report, ${t('Page {n}', { n: p.page })}`}
+            accessibilityLabel={`The PDF You Keep Avoiding, ${t('Page {n}', { n: p.page })}`}
             style={{ position: 'absolute', width: '100%', height: '100%', opacity: p === shown ? 1 : 0 }}
           />
         ))}

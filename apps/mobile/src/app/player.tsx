@@ -142,10 +142,10 @@ export default function PlayerScreen() {
   const narration = data?.narration;
   const segments: Segment[] = useMemo(() => data?.segments || [], [data]);
   const current = segments[segmentIdx];
-  // Page view: a summary's pages are known only once its parts are written.
+  // Page view: when a part's audio is ready, the server knows when each page is heard.
   const listenPages = useListenPages(
     narrationId,
-    `${segments.length}-${narration?.mode === 'read' ? '' : segments.filter((s) => s.status === 'ready').length}`,
+    `${segments.length}-${segments.filter((s) => s.status === 'ready').length}`,
     !!q.data && segments.length > 0
   );
   const localUri = current ? localPartUri(saved, current.idx) : null;

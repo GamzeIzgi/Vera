@@ -22,13 +22,15 @@ interface ListenPages {
   parts: { idx: number; pages: PageSpan[] }[];
 }
 
-/** Pages of a listen. `partsKey` changes when a summary gets its parts. */
+/** Pages of a listen. `partsKey` changes when a part gets ready; until the new
+ *  answer is there, the old one stays (no flash). */
 export function useListenPages(narrationId: string | undefined, partsKey: string, enabled: boolean) {
   return useQuery({
     queryKey: ['narration-pages', narrationId, partsKey],
     queryFn: () => api<ListenPages>(`/api/narrations/${narrationId}/pages`),
     enabled: !!narrationId && enabled,
     staleTime: Infinity,
+    placeholderData: (old, query) => (query?.queryKey[1] === narrationId ? old : undefined),
     retry: 1,
   }).data;
 }

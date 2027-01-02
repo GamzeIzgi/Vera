@@ -23,6 +23,8 @@ export function useListenPages(id: string | undefined, partsKey: string, enabled
     queryFn: () => api<{ parts: { idx: number; pages: PageSpan[] }[] }>(`/api/narrations/${id}/pages`),
     enabled: !!id && enabled,
     staleTime: Infinity,
+    // Until the answer for newly ready parts is there, the old one stays (no flash).
+    placeholderData: (old, query) => (query?.queryKey[1] === id ? old : undefined),
     retry: 1,
   }).data;
 }

@@ -82,12 +82,10 @@ export default function PlayerPage() {
   const segments = q.data?.segments || [];
   const current = segments[segmentIdx];
   const audioUrl = current?.status === "ready" ? current.audio_url : null;
-  // Page view: a summary's pages are known only once its parts are written.
+  // Page view: when a part's audio is ready, the server knows when each page is heard.
   const listenPages = useListenPages(
     id,
-    `${segments.length}-${
-      q.data?.narration.mode === "read" ? "" : segments.filter((s) => s.status === "ready").length
-    }`,
+    `${segments.length}-${segments.filter((s) => s.status === "ready").length}`,
     segments.length > 0
   );
   const [failedImage, setFailedImage] = useState<string | null>(null);
