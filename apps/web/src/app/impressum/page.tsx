@@ -2,7 +2,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Impressum | HeyVera",
+  title: "Impressum",
+  alternates: { canonical: "/impressum" },
   description: "Legal notice for HeyVera (heyvera.live).",
 };
 

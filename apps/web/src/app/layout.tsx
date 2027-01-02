@@ -6,45 +6,27 @@ import { Providers } from "./providers";
 
 const SITE = "https://heyvera.live";
 const DESCRIPTION =
-  "HeyVera turns your PDFs, slide decks, Word files and web articles into audio. Listen word for word, explained in plain language, or as a five-minute summary, on the commute, the drive or the run.";
+  "Listen to PDFs, Word files, slides and photos in your language. Follow the page on screen, have it explained or summed up, download the text, play offline.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL || SITE),
   title: {
-    default: "HeyVera: listen to your documents",
+    default: "Read documents aloud: PDF, Word, slides | HeyVera",
     template: "%s | HeyVera",
   },
   description: DESCRIPTION,
   applicationName: "HeyVera",
-  keywords: [
-    "listen to PDF",
-    "PDF to audio",
-    "document reader",
-    "text to speech",
-    "read aloud app",
-    "PowerPoint to audio",
-    "Word to audio",
-    "article to audio",
-    "document summary",
-    "audio summary",
-    "commute learning",
-    "study by listening",
-    "Voice Enhanced Reading Assistant",
-    "heyvera",
-    "Hey Vera",
-  ],
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: SITE,
     siteName: "HeyVera",
-    title: "HeyVera: listen to your documents",
+    title: "Read documents aloud: PDF, Word, slides | HeyVera",
     description: DESCRIPTION,
     images: [{ url: "/og-heyvera.png", width: 1200, height: 630, alt: "HeyVera: documents you can listen to" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "HeyVera: listen to your documents",
+    title: "Read documents aloud: PDF, Word, slides | HeyVera",
     description: DESCRIPTION,
     images: ["/og-heyvera.png"],
   },

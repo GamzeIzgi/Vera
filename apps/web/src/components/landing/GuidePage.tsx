@@ -31,7 +31,9 @@ export function guideMetadata(slug: string): Metadata {
       siteName: "HeyVera",
       title: x.title,
       description: x.description,
+      images: [{ url: "/og-heyvera.png", width: 1200, height: 630, alt: "HeyVera" }],
     },
+    twitter: { card: "summary_large_image", title: x.title, description: x.description, images: ["/og-heyvera.png"] },
   };
 }
 
