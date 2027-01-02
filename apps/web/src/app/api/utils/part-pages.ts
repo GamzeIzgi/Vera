@@ -1,5 +1,7 @@
 // Page view: which page of the document is being heard, for the player.
 //
+// New listens: when the audio of a Read/Explain part is made, the start of each of its pages
+// is found in the sound (heardPages) and saved; the rest of this is for older ones.
 // Read: the spoken text IS the page's text, so each page's first words are looked up in it.
 // Explain and translated Read: the pages of each part are saved when the listen is created
 // (narration_segments.pages), with their share of the part's text. (They can't be worked out
@@ -10,6 +12,7 @@
 import { renderImages } from "./images";
 import { filterSectionsByPages, stripPageMarkers } from "./pages";
 import { forListening } from "./references";
+import { turnAt, type Heard } from "./heard";
 
 export interface PageSpan {
   page: number;
@@ -160,10 +163,48 @@ export function matchSummary(script: string, pages: Map<number, string>): Span[]
   return out;
 }
 
+/**
+ * The pages of a part by the sound itself, to be saved as narration_segments.pages:
+ * {"heard":[[1,0],[2,0.19]]}. `starts`: [page, character of the script where it begins].
+ */
+export function heardPages(starts: [number, number][], heard: Heard, duration: number): string | null {
+  if (!starts.length || heard.length < 2 || duration <= 0) return null;
+  return JSON.stringify({
+    heard: starts.map(([page, at]) => [page, Math.round(turnAt(heard, at, duration) * 10000) / 10000]),
+  });
+}
+
+/** Where each page begins in the text made from a part's source by `speak`. */
+export function pageStarts(source: string, speak: (text: string) => string): [number, number][] {
+  const script = speak(source);
+  const out: [number, number][] = [];
+  for (const m of source.matchAll(/^\[\[P:(\d+)\]\][ \t]*$/gm)) {
+    const page = Number(m[1]);
+    if (out.at(-1)?.[0] === page) continue;
+    // The text before the page, and the space after it. A page that goes on in the middle of
+    // a sentence starts a little inside the line.
+    let at = Math.min(speak(source.slice(0, m.index)).length, script.length);
+    while (at > 0 && /\s/.test(script[at] ?? "")) at++;
+    if (at >= script.length) continue; // nothing of it is read
+    // A page with nothing to read: the next one starts at the same place and takes over.
+    if (out.length && out.at(-1)![1] === at) out.pop();
+    out.push([page, at]);
+  }
+  return out;
+}
+
+/** The same from the saved shares, for scripts written by the AI (Explain, translations). */
+export function startsFromShares(value: string | null | undefined, length: number): [number, number][] {
+  if (isHeard(value)) return []; // already found in an earlier recording: times, not text
+  return (savedSpans(value) ?? []).map((s) => [s.page, Math.round(s.from * length)]);
+}
+
 /** Saved pages of a part ("[[2,0],[3,0.41]]"), or null. */
+const isHeard = (value: string | null | undefined) => !!value?.startsWith('{"heard":');
 function savedSpans(value: string | null | undefined): Span[] | null {
   try {
-    const list = JSON.parse(value ?? "null") as [number, number][] | null;
+    const saved = JSON.parse(value ?? "null") as [number, number][] | { heard: [number, number][] } | null;
+    const list = saved && "heard" in saved ? saved.heard : saved;
     return Array.isArray(list) ? list.map(([page, from]) => ({ page, from })) : null;
   } catch {
     return null;
@@ -198,7 +239,7 @@ export function listenPages(input: {
             texts(fileType === "pdf" ? forListening(chosen) : chosen)
           )
         : [];
-    spans = segments.map((s, i) => (aligned[i]?.length ? aligned[i] : savedSpans(s.pages) ?? []));
+    spans = segments.map((s, i) => (aligned[i]?.length && !isHeard(s.pages) ? aligned[i] : savedSpans(s.pages) ?? []));
   }
   return segments.map((s, i) => ({
     idx: s.idx,

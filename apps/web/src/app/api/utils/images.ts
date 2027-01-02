@@ -79,6 +79,45 @@ export function renderImages(
     .trim();
 }
 
+// The labels of a chart are also text on its page ("Mon", "Tue", …). Once the chart is
+// described aloud they would be read again, one by one. Left out: three or more short lines
+// in a row, without an end of sentence, whose words have all been said in the description.
+export function withoutChartLabels(text: string): string {
+  const wordsIn = (t: string) => t.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const lines = text.split("\n");
+  let said: string[] = []; // words of the descriptions of this page
+  let run: number[] = [];
+  const close = () => {
+    if (run.length >= 3) for (const i of run) lines[i] = "";
+    run = [];
+  };
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) return;
+    if (/^\[\[P:\d+\]\]$/.test(line)) {
+      close();
+      said = [];
+      return;
+    }
+    const descriptions = [...line.matchAll(MARKER_RE)].map((m) => m[2] ?? "");
+    if (descriptions.length) {
+      close();
+      for (const d of descriptions) if (d.trim().toUpperCase() !== "SKIP") said.push(...wordsIn(d));
+      return;
+    }
+    const words = line.split(/\s+/);
+    const isLabel =
+      said.length > 0 &&
+      words.length <= 8 &&
+      !/[.!?:;,…]["”’)]?$/.test(line) &&
+      wordsIn(line).every((w) => said.some((x) => (w.length < 3 ? x === w : x.startsWith(w))));
+    if (isLabel) run.push(i);
+    else close();
+  });
+  close();
+  return lines.join("\n");
+}
+
 // ---------- image helpers ----------
 
 function imageSize(buf: Buffer): { w: number; h: number } | null {

@@ -4,7 +4,8 @@
 import { listenerMessage, warnOwnerIfNeeded } from "./ai-errors";
 import sql from "./sql";
 import { generateText, generateTextWithImages, describeImage } from "./llm";
-import { undescribedImages, renderImages, imageMarker } from "./images";
+import { undescribedImages, renderImages, imageMarker, withoutChartLabels } from "./images";
+import { heardPages, pageStarts, startsFromShares } from "./part-pages";
 import {
   parsePageSpec,
   filterSectionsByPages,
@@ -435,6 +436,8 @@ export async function generateSegment(
     }
 
     let script: string;
+    // Read: [page, where it begins in the script], for the page view.
+    let starts: [number, number][] | null = null;
 
     if (stored && stored.startsWith(SCRIPT_MARK)) {
       // Script already written in an earlier call → go to audio.
@@ -472,6 +475,7 @@ export async function generateSegment(
 
       // Pages this part comes from (Explain looks at their page images).
       const partPages = pagesIn(content);
+      const withPages = content;
       // Page markers ("[[P:3]]") are only for page selection; never spoken or sent to the LLM.
       content = stripPageMarkers(content);
 
@@ -525,14 +529,18 @@ export async function generateSegment(
       if (mode === "read" && !readTranslated) {
         // Read mode needs no LLM: the text is read as it is → straight to audio.
         // Visuals: spoken as "Image: …" lines, or left out.
-        script = cleanForSpeech(
-          renderImages(content, imagesOn ? "speak" : "strip", language),
-          language
-        );
+        const speak = (text: string) =>
+          cleanForSpeech(
+            renderImages(stripPageMarkers(text), imagesOn ? "speak" : "strip", language),
+            language
+          );
+        const source = imagesOn ? withoutChartLabels(withPages) : withPages;
+        script = speak(source);
+        starts = pageStarts(source, speak);
       } else if (readTranslated) {
         // Read in another language: a faithful translation (STEP 1), audio next call.
         const source = cleanForSpeech(
-          renderImages(content, imagesOn ? "speak" : "strip", language),
+          renderImages(imagesOn ? stripPageMarkers(withoutChartLabels(withPages)) : content, imagesOn ? "speak" : "strip", language),
           language
         );
         const translated = source.trim()
@@ -635,9 +643,21 @@ export async function generateSegment(
     console.log(`[timing] part ${idx} upload ${Date.now() - uploadStart} ms`);
     if ("error" in up) throw new Error(`Audio upload failed: ${up.error}`);
 
+    // A part without page markers in its source (voiced again) keeps what was saved.
+    let pages: string | null = null;
+    if (mode !== "abstract") {
+      if (!starts?.length) {
+        const [saved] = (await sql`
+          SELECT pages FROM narration_segments WHERE id = ${segmentId}
+        `) as unknown as { pages: string | null }[];
+        starts = startsFromShares(saved?.pages, script.length);
+      }
+      pages = heardPages(starts, audio.heard, audio.duration);
+    }
+
     await sql`
       UPDATE narration_segments
-      SET script = ${script}, audio_url = ${up.url}, duration = ${audio.duration}, status = 'ready'
+      SET pages = COALESCE(${pages}::text, pages), script = ${script}, audio_url = ${up.url}, duration = ${audio.duration}, status = 'ready'
       WHERE id = ${segmentId}
     `;
     await recordUsage(userId, narrationId, audio.duration);

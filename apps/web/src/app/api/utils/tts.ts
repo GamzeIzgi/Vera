@@ -5,7 +5,8 @@ import {
 } from "@/app/api/utils/llm";
 import { pcmFromAnswer } from "./tts-audio";
 import { quotaKind, retryDelayMs, dayUsedUp, markDayUsedUp } from "./tts-quota";
-import { sliceScript, voiceSlices, joinPcm } from "./speech-slices";
+import { sliceScript, voiceSlices, joinSlices } from "./speech-slices";
+import { heardTimes, type Heard } from "./heard";
 // TTS provider — swap providers here. Default: Google Gemini TTS.
 // Uses TTS_API_KEY from project secrets.
 //
@@ -18,6 +19,9 @@ const PRIMARY_TTS_MODEL = "gemini-3.8-flash-tts";
 // Flash-Lite TTS is the cheaper 3.8 fallback.
 const FALLBACK_TTS_MODEL = "gemini-3.8-flash-lite-tts";
 const LEGACY_TTS_MODEL = "gemini-3.1-flash-tts-preview"; // older preview, last resort
+
+/** An MP3, its length in seconds, and when each place of the script is heard (heard.ts). */
+export type Speech = { mp3: Buffer; duration: number; heard: Heard };
 
 const SAMPLE_RATE = 24000;
 const CHUNK_MAX = 2500;
@@ -154,26 +158,33 @@ async function voiceScript(
   dialogue: boolean,
   speechConfig: object,
   instruction: string | null
-): Promise<{ mp3: Buffer; duration: number }> {
+): Promise<Speech> {
   // A slice without a place to cut can still be too long for one call → chunkScript.
   const slices = sliceScript(script, dialogue).flatMap((s) => chunkScript(s));
   const t0 = Date.now();
   const pcmParts = await voiceSlices(slices, (s) => callGeminiTts(s, speechConfig, instruction));
   const t1 = Date.now();
-  const pcm = joinPcm(pcmParts, SAMPLE_RATE);
+  const { pcm, places } = joinSlices(pcmParts, SAMPLE_RATE);
   const duration = pcm.length / (SAMPLE_RATE * 2);
   const mp3 = pcmToMp3(pcm, SAMPLE_RATE);
   console.log(
     `[timing] speech ${t1 - t0} ms, mp3 ${Date.now() - t1} ms, slices ${slices.length}, audio ${Math.round(duration)} s`
   );
-  return { mp3, duration };
+  // Only for the page view: a listen must never fail because of it.
+  let heard: Heard = [];
+  try {
+    heard = heardTimes(script, slices.map((text, k) => ({ text, ...places[k] })), pcm, SAMPLE_RATE);
+  } catch (e) {
+    console.warn("Times of the script not found", e);
+  }
+  return { mp3, duration, heard };
 }
 
 // Single-speaker TTS. Returns MP3 buffer + duration in seconds.
 export async function synthesizeSpeech(
   text: string,
   language: string
-): Promise<{ mp3: Buffer; duration: number }> {
+): Promise<Speech> {
   // The voices speak every supported language; the language comes from the text.
   const voice = language === "en" ? VOICE_EN : VOICE_TR;
   const speechConfig = {
@@ -191,7 +202,7 @@ export async function synthesizeSpeech(
 export async function synthesizeDialogue(
   script: string,
   _language: string
-): Promise<{ mp3: Buffer; duration: number }> {
+): Promise<Speech> {
   const speechConfig = {
     multiSpeakerVoiceConfig: {
       speakerVoiceConfigs: [

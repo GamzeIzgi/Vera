@@ -87,7 +87,18 @@ const KEEP_S = 0.04; // kept around the voice, so soft endings aren't clipped
 // Joins 16-bit mono PCM. The silence each call leaves at its ends varies; at the joins
 // it is replaced by one even pause. The very start and end stay as they are.
 export function joinPcm(parts: Buffer[], sampleRate: number): Buffer {
-  if (parts.length <= 1) return parts[0] ?? Buffer.alloc(0);
+  return joinSlices(parts, sampleRate).pcm;
+}
+
+/** Also tells where each slice starts and ends in the joined sound, in seconds. */
+export function joinSlices(parts: Buffer[], sampleRate: number): { pcm: Buffer; places: { start: number; end: number }[] } {
+  const seconds = (bytes: number) => bytes / 2 / sampleRate;
+  if (parts.length <= 1) {
+    const pcm = parts[0] ?? Buffer.alloc(0);
+    return { pcm, places: parts.length ? [{ start: 0, end: seconds(pcm.length) }] : [] };
+  }
+  const places: { start: number; end: number }[] = [];
+  let at = 0;
   const keep = Math.round(KEEP_S * sampleRate);
   const pause = Buffer.alloc(Math.round(JOIN_PAUSE_S * sampleRate) * 2);
   const out: Buffer[] = [];
@@ -104,8 +115,14 @@ export function joinPcm(parts: Buffer[], sampleRate: number): Buffer {
       while (to > from && !loud(to - 1)) to--;
       to = to === from ? total : Math.min(total, to + keep);
     }
-    if (k > 0) out.push(pause);
-    out.push(pcm.subarray(from * 2, to * 2));
+    if (k > 0) {
+      out.push(pause);
+      at += pause.length;
+    }
+    const piece = pcm.subarray(from * 2, to * 2);
+    out.push(piece);
+    places.push({ start: seconds(at), end: seconds(at + piece.length) });
+    at += piece.length;
   });
-  return Buffer.concat(out);
+  return { pcm: Buffer.concat(out), places };
 }
