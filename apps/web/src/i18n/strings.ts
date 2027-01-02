@@ -920,6 +920,17 @@ export const STRINGS: Record<string, readonly string[]> = {
     "Trzy sposoby słuchania",
     "Tiga cara mendengarkan",
   ],
+  "Try it free": [
+    "Ücretsiz dene",
+    "Kostenlos testen",
+    "Essayer gratuitement",
+    "Probar gratis",
+    "Prova gratis",
+    "Testar grátis",
+    "Gratis proberen",
+    "Wypróbuj za darmo",
+    "Coba gratis",
+  ],
   "How it works": [
     "Nasıl çalışır",
     "So funktioniert es",

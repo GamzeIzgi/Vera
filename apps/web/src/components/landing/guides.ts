@@ -1,9 +1,15 @@
 // HeyVera — content of the public use-case pages ("guides"). One entry per page; the
 // route folders under src/app/<slug>/page.tsx render them with <GuidePage>.
-// English first; keep every claim true to what the product does today.
+// English first; keep every claim true to what the product does today. German and Turkish:
+// guides-de.ts and guides-tr.ts, shown at /de/<slug> and /tr/<slug> by app/[lang]/[guide].
+import { LANGS, type Lang } from "@/i18n/core";
+import { GUIDES_DE } from "./guides-de";
+import { GUIDES_TR } from "./guides-tr";
 
 export type Guide = {
   slug: string;
+  /** translations: the slug of the same page in English */
+  en?: string;
   /** true = not linked from the site (footer); still in the sitemap for search */
   unlisted?: boolean;
   /** <title> and the main heading */
@@ -280,8 +286,26 @@ export const GUIDES: Guide[] = [
   },
 ];
 
-export function guide(slug: string): Guide {
-  const g = GUIDES.find((x) => x.slug === slug);
-  if (!g) throw new Error(`Unknown guide: ${slug}`);
+/** The guides in a language; the other languages have none yet. */
+export const guidesFor = (lang: Lang): Guide[] =>
+  lang === "en" ? GUIDES : lang === "de" ? GUIDES_DE : lang === "tr" ? GUIDES_TR : [];
+
+export const guidePath = (lang: Lang, g: Guide) => (lang === "en" ? `/${g.slug}` : `/${lang}/${g.slug}`);
+
+export const findGuide = (lang: Lang, slug: string) => guidesFor(lang).find((x) => x.slug === slug);
+
+export function guide(slug: string, lang: Lang = "en"): Guide {
+  const g = findGuide(lang, slug);
+  if (!g) throw new Error(`Unknown guide: ${lang}/${slug}`);
   return g;
+}
+
+/** hreflang: the same page in the languages that have it. Empty when it is only in English. */
+export function guideLanguages(g: Guide, base = ""): Record<string, string> | undefined {
+  const en = g.en ?? g.slug;
+  const found = LANGS.flatMap(([code]) => {
+    const x = guidesFor(code).find((y) => (y.en ?? y.slug) === en);
+    return x ? [[code, `${base}${guidePath(code, x)}`] as const] : [];
+  });
+  return found.length > 1 ? { ...Object.fromEntries(found), "x-default": `${base}/${en}` } : undefined;
 }

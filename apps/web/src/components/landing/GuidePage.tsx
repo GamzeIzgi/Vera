@@ -4,31 +4,34 @@
 import type { Metadata } from "next";
 import { Logo, LogoMark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
-import { GUIDES, guide, type Guide } from "./guides";
+import { guide, guideLanguages, guidePath, guidesFor, type Guide } from "./guides";
 import { APP_STORE_URL } from "./appStore";
-import { translator, type Translator } from "@/i18n/core";
+import { LOCALE, translator, type Lang, type Translator } from "@/i18n/core";
+import { dictFor } from "@/i18n/dict";
+import { LangProvider, LangSelect } from "@/i18n/client";
 import s from "./landing.module.css";
 import g from "./guide.module.css";
 
 const SITE = "https://heyvera.live";
 const CONTACT = "info@heyvera.live";
-const SIGNUP = "/account/signup?callbackUrl=/library";
 export const SOCIAL = {
   x: "https://x.com/heyveraapp",
   instagram: "https://www.instagram.com/heyveraapp/",
   tiktok: "https://www.tiktok.com/@heyveraapp",
 };
 
-export function guideMetadata(slug: string): Metadata {
-  const x = guide(slug);
+export function guideMetadata(slug: string, lang: Lang = "en"): Metadata {
+  const x = guide(slug, lang);
+  const path = guidePath(lang, x);
   return {
     title: { absolute: `${x.title} | HeyVera` },
     description: x.description,
-    alternates: { canonical: `/${x.slug}` },
+    alternates: { canonical: path, languages: guideLanguages(x) },
     openGraph: {
       type: "website",
-      url: `${SITE}/${x.slug}`,
+      url: `${SITE}${path}`,
       siteName: "HeyVera",
+      locale: LOCALE[lang].replace("-", "_"),
       title: x.title,
       description: x.description,
       images: [{ url: "/og-heyvera.png", width: 1200, height: 630, alt: "HeyVera" }],
@@ -37,14 +40,15 @@ export function guideMetadata(slug: string): Metadata {
   };
 }
 
-// The guides, the privacy policy and the Impressum are not translated.
+// The guides are in English, German and Turkish; the privacy policy and the Impressum only in English.
 export function SiteFooter({ tr = translator("en", {}) }: { tr?: Translator }) {
   const { t, lang } = tr;
+  const guides = guidesFor(lang).filter((x) => !x.unlisted);
   return (
     <footer className={s.footer}>
-      {lang === "en" && <span className={g.footerGuides}>
-        {GUIDES.filter((x) => !x.unlisted).map((x) => (
-          <a key={x.slug} href={`/${x.slug}`}>
+      {guides.length > 0 && <span className={g.footerGuides}>
+        {guides.map((x) => (
+          <a key={x.slug} href={guidePath(lang, x)}>
             {x.title.split(":")[0]}
           </a>
         ))}
@@ -69,11 +73,18 @@ export function SiteFooter({ tr = translator("en", {}) }: { tr?: Translator }) {
   );
 }
 
-export default function GuidePage({ slug }: { slug: string }) {
-  const x: Guide = guide(slug);
+export default function GuidePage({ slug, lang = "en" }: { slug: string; lang?: Lang }) {
+  const x: Guide = guide(slug, lang);
+  const tr = translator(lang, dictFor(lang));
+  const { t } = tr;
+  // The sign-in pages follow the language of this page (LangProvider reads ?lang=).
+  const inLang = lang === "en" ? "" : `&lang=${lang}`;
+  const signup = `/account/signup?callbackUrl=/library${inLang}`;
+  const browserTexts = ["Switch to light mode", "Switch to dark mode"];
   const faqLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    inLanguage: lang,
     mainEntity: x.faq.map(([q, a]) => ({
       "@type": "Question",
       name: q,
@@ -82,16 +93,18 @@ export default function GuidePage({ slug }: { slug: string }) {
   };
 
   return (
-    <div className={s.page}>
+    <LangProvider lang={lang} dict={Object.fromEntries(browserTexts.map((key) => [key, t(key)]))} fixed>
+    <div className={s.page} lang={lang}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       <header className={s.header}>
-        <a href="/" className={s.brand} aria-label="HeyVera home">
+        <a href={lang === "en" ? "/" : `/${lang}`} className={s.brand} aria-label={t("HeyVera home")}>
           <Logo size={28} />
         </a>
-        <nav className={s.nav} aria-label="Account">
+        <nav className={s.nav} aria-label={t("My account")}>
+          <LangSelect lang={lang} label={t("Language")} home className={s.langSelect} />
           <ThemeToggle className={s.iconButton} />
-          <a href="/account/signin?callbackUrl=/library" className={s.navLink}>
-            Sign in
+          <a href={`/account/signin?callbackUrl=/library${inLang}`} className={s.navLink}>
+            {t("Sign in")}
           </a>
         </nav>
       </header>
@@ -101,11 +114,11 @@ export default function GuidePage({ slug }: { slug: string }) {
           <h1 className={s.h1}>{x.h1}</h1>
           <p className={s.lede}>{x.lede}</p>
           <div className={s.ctas}>
-            <a href={SIGNUP} className={s.primary}>
-              Try it free
+            <a href={signup} className={s.primary}>
+              {t("Try it free")}
             </a>
             <a href={APP_STORE_URL} className={s.secondary}>
-              Get the iPhone app
+              {t("Get the iPhone app")}
             </a>
           </div>
         </section>
@@ -122,7 +135,7 @@ export default function GuidePage({ slug }: { slug: string }) {
         ))}
 
         <section className={s.section}>
-          <h2 className={s.h2}>How it works</h2>
+          <h2 className={s.h2}>{t("How it works")}</h2>
           <ol className={s.steps}>
             {x.steps.map(([title, text]) => (
               <li key={title}>
@@ -134,7 +147,7 @@ export default function GuidePage({ slug }: { slug: string }) {
         </section>
 
         <section className={s.section}>
-          <h2 className={s.h2}>Questions</h2>
+          <h2 className={s.h2}>{t("Questions")}</h2>
           <div className={s.faq}>
             {x.faq.map(([q, a]) => (
               <details key={q}>
@@ -148,13 +161,14 @@ export default function GuidePage({ slug }: { slug: string }) {
         <section className={s.closing}>
           <LogoMark size={44} />
           <p className={s.closingText}>{x.closing}</p>
-          <a href={SIGNUP} className={s.primary}>
-            Try it free
+          <a href={signup} className={s.primary}>
+            {t("Try it free")}
           </a>
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter tr={tr} />
     </div>
+    </LangProvider>
   );
 }

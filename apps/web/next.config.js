@@ -54,10 +54,10 @@ const nextConfig = {
     };
     return config;
   },
-  // The language of the translated home pages, for search engines (src/app/[lang]).
+  // The language of the translated home pages and guides, for search engines (src/app/[lang]).
   async headers() {
     return ["de", "es", "fr", "id", "it", "nl", "pl", "pt", "tr"].map((lang) => ({
-      source: `/${lang}`,
+      source: `/${lang}/:guide*`,
       headers: [{ key: "Content-Language", value: lang }],
     }));
   },
