@@ -5,7 +5,7 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as WebBrowser from 'expo-web-browser';
 import { useAuthStore, type User } from './store';
-import { t, tServer } from '@/i18n';
+import { t, tServer, useLang } from '@/i18n';
 
 const APP_URL = (process.env.EXPO_PUBLIC_APP_URL || 'https://heyvera.live').replace(/\/$/, '');
 const RETURN_URL = 'heyvera://auth';
@@ -78,7 +78,7 @@ export async function signInWithApple(): Promise<boolean> {
   const res = await fetch(`${APP_URL}/api/auth/sign-in/social`, {
     method: 'POST',
     // Origin: Better Auth checks it whenever a cookie travels along.
-    headers: { 'Content-Type': 'application/json', Origin: APP_URL },
+    headers: { 'Content-Type': 'application/json', Origin: APP_URL, 'x-vera-lang': useLang.getState().lang },
     credentials: 'omit',
     body: JSON.stringify({
       provider: 'apple',

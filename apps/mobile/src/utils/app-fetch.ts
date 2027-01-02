@@ -4,6 +4,7 @@
 // handler, never re-attach the bearer token to the redirected request.
 import { fetch as expoFetch } from 'expo/fetch';
 import { resolveAppURL } from './app-url';
+import { useLang } from '@/i18n';
 import { useAuthStore } from './auth/store';
 
 type FetchParams = Parameters<typeof expoFetch>;
@@ -34,6 +35,8 @@ const withAuthorization = (headersInit: HeadersInit | undefined) => {
   if (jwt && !headers.has('authorization')) {
     headers.set('authorization', 'Bearer ' + jwt);
   }
+  // The language of the emails (apps/web/src/lib/email-lang.ts).
+  headers.set('x-vera-lang', useLang.getState().lang);
   return headers;
 };
 
