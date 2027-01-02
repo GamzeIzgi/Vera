@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 };
 
 const CONTACT = "info@heyvera.live";
-const UPDATED = "12 Aralık 2026";
-const UPDATED_EN = "December 12, 2026";
+const UPDATED = "2 Ocak 2027";
+const UPDATED_EN = "January 2, 2027";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -59,6 +59,10 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Listening progress:</strong> where you stopped, so you can continue later.
+          </li>
+          <li>
+            <strong>Language:</strong> the language you use HeyVera in, so our emails reach you in
+            that language.
           </li>
           <li>
             <strong>Session details:</strong> the IP address and browser of the device you
@@ -198,6 +202,10 @@ export default function PrivacyPage() {
             <li>
               <strong>Dinleme ilerlemesi:</strong> hangi bölümde kaldığınız, böylece kaldığınız
               yerden devam edebilirsiniz.
+            </li>
+            <li>
+              <strong>Dil:</strong> HeyVera'yı kullandığınız dil, size e-postaları o dilde
+              gönderebilmek için.
             </li>
             <li>
               <strong>Oturum bilgileri:</strong> giriş yaptığınız cihazın IP adresi ve tarayıcı

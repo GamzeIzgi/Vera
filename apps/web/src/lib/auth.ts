@@ -17,6 +17,7 @@
  *           socialProviders block (a provider turns on when its OAuth
  *           credential env vars are set).
  */
+import { rememberEmailLang, requestLang } from '@/lib/email-lang';
 import { getDatabasePool } from '@/lib/database';
 import { argon2Verify } from 'argon2-wasm-edge';
 import { betterAuth } from 'better-auth';
@@ -122,9 +123,11 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        after: async (user) => {
+        after: async (user, ctx) => {
           try {
-            await sendWelcomeEmail({ email: user.email, name: user.name });
+            const lang = requestLang(ctx?.headers ?? ctx?.request?.headers);
+            await rememberEmailLang(user.id, lang);
+            await sendWelcomeEmail({ email: user.email, name: user.name }, lang);
           } catch (err) {
             console.error('[welcome-email]', err);
           }

@@ -1,5 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import sql from "@/app/api/utils/sql";
+import { emailLang, requestLang } from "@/lib/email-lang";
+import { EMAIL_TEXTS } from "@/lib/email-texts";
 import { unsubscribeToken } from "@/lib/trial-emails";
 
 // GET  /api/email/unsubscribe?u=<user id>&t=<token>  — the link in the trial emails
@@ -22,9 +24,9 @@ async function unsubscribe(request: Request): Promise<boolean> {
   return true;
 }
 
-const page = (title: string, body: string) =>
+const page = (lang: string, title: string, body: string) =>
   new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | HeyVera</title></head>
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | HeyVera</title></head>
 <body style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:480px;margin:64px auto;padding:0 20px;color:#0d1322;line-height:1.55">
 <h1 style="font-size:22px">${title}</h1><p>${body}</p><p><a href="https://heyvera.live" style="color:#0d1322">heyvera.live</a></p></body></html>`,
     { headers: { "Content-Type": "text/html; charset=utf-8" } }
@@ -32,9 +34,10 @@ const page = (title: string, body: string) =>
 
 export async function GET(request: Request) {
   const ok = await unsubscribe(request).catch(() => false);
-  return ok
-    ? page("You're unsubscribed", "You won't get any more tips or reminders from HeyVera. Your account and library stay as they are.")
-    : page("This link didn't work", "Please write to info@heyvera.live and we'll take you off the list.");
+  const u = new URL(request.url).searchParams.get("u");
+  const lang = ok && u ? await emailLang(u) : requestLang(request.headers);
+  const t = EMAIL_TEXTS[lang];
+  return ok ? page(lang, t.u_t, t.u_b) : page(lang, t.f_t, t.f_b);
 }
 
 export async function POST(request: Request) {

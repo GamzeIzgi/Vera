@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import sql from "@/app/api/utils/sql";
 import { LIMITS_START, planStatus, TRIAL_DAYS } from "@/app/api/utils/plan";
+import { emailLang } from "@/lib/email-lang";
 import { sendTrialEmail, type TrialEmailKind } from "@/lib/trial-emails";
 
 // GET /api/cron/trial-emails — run once a day by Vercel Cron (vercel.json). Sends each
@@ -83,6 +84,7 @@ export async function GET(request: Request) {
     if (!claimed.length) continue;
     const sent = await sendTrialEmail(kind, u, {
       listened,
+      lang: await emailLang(u.id),
       remainingSeconds: status.remainingSeconds ?? 0,
     });
     if (!sent) await sql`DELETE FROM email_log WHERE "userId" = ${u.id} AND kind = ${kind}`;
