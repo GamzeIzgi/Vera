@@ -166,7 +166,7 @@ export async function describeImage(
   language: Language,
   kind: "page" | "picture"
 ): Promise<string> {
-  const res = await exportFetch(imageUrl);
+  const res = await exportFetch(imageUrl.split("#")[0]);
   if (!res.ok) throw new Error(`Image fetch failed (${res.status})`);
   const bytes = Buffer.from(await res.arrayBuffer());
   const mimeType = (res.headers.get("content-type") || "image/png").split(

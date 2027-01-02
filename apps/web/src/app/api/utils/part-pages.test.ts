@@ -48,6 +48,14 @@ describe("page view", () => {
       { page: 2, from: 0.5 },
     ]);
   });
+  it("uses the measured end of a page's text", () => {
+    const parts = listenPages({
+      ...base, mode: "read",
+      sections: [{ title: "", content: "[[P:1]]\n\n[[IMG:https://x.r2.dev/1.png#end=52|SKIP]]\n\nBig letters." }],
+      segments: [{ idx: 0, script: "Big letters." }],
+    });
+    expect(parts[0].pages[0]).toMatchObject({ image: "https://x.r2.dev/1.png", fill: 0.52 });
+  });
   it("files without page pictures have no page view", () => {
     expect(listenPages({ ...base, fileType: "docx", sections, mode: "read", segments: [{ idx: 0, script: "x" }] })).toEqual([]);
     expect(documentPages(sections).get(31)?.image).toBeNull();
